@@ -7,6 +7,7 @@ import {
   GlobeIcon,
   LayersIcon,
   LogLinesIcon,
+  PowerIcon,
   RefreshIcon,
   SearchIcon,
   SettingsIcon,
@@ -28,6 +29,9 @@ interface CommandPaletteModalProps {
   containers: Container[];
   images: Image[];
   stacks: Stack[];
+  engineSleeping: boolean;
+  onRequestShutdown: () => void;
+  onWakeEngine: () => void;
   onNavigate: (tab: NavTab) => void;
   onToggleLanguage: () => void;
   onStartAll: () => void;
@@ -49,6 +53,9 @@ export function CommandPaletteModal({
   containers,
   images,
   stacks,
+  engineSleeping,
+  onRequestShutdown,
+  onWakeEngine,
   onNavigate,
   onToggleLanguage,
   onStartAll,
@@ -170,7 +177,24 @@ export function CommandPaletteModal({
         subtitle: "Reload workspace state",
         icon: <RefreshIcon size={14} />,
         run: onRefresh,
-      }
+      },
+      engineSleeping
+        ? {
+            id: "act-wake-engine",
+            group: t.paletteQuickActions,
+            label: t.wakeEngine,
+            subtitle: t.wakeEngineDesc,
+            icon: <PowerIcon size={14} />,
+            run: onWakeEngine,
+          }
+        : {
+            id: "act-shutdown-engine",
+            group: t.paletteQuickActions,
+            label: t.shutdownEngine,
+            subtitle: t.shutdownEngineDesc,
+            icon: <PowerIcon size={14} />,
+            run: onRequestShutdown,
+          }
     );
 
     list.push(
@@ -249,6 +273,9 @@ export function CommandPaletteModal({
     containers,
     images,
     stacks,
+    engineSleeping,
+    onRequestShutdown,
+    onWakeEngine,
     onNavigate,
     onToggleLanguage,
     onStartAll,

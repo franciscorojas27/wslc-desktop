@@ -7,6 +7,7 @@ import type {
   Container,
   ContainerInspect,
   ContainerStats,
+  EngineStateEvent,
   Image,
   LogClosedEvent,
   LogLine,
@@ -37,6 +38,7 @@ export function useHub() {
   const [settings, setSettings] = useState<AppSettings>({
     id: "",
     language: "en",
+    theme: "system",
     refreshIntervalMs: 5000,
     defaultShell: "sh",
     consoleFontSize: 13,
@@ -45,6 +47,7 @@ export function useHub() {
     wslcPath: "",
     composePath: "",
   });
+  const [engineSleeping, setEngineSleeping] = useState(false);
   const [summary, setSummary] = useState<SystemSummary>({
     runningContainers: 0,
     totalContainers: 0,
@@ -54,6 +57,7 @@ export function useHub() {
     stacksCount: 0,
     wslcReady: true,
     composeReady: true,
+    engineSleeping: false,
     error: "",
   });
   const [containers, setContainers] = useState<Container[]>([]);
@@ -99,6 +103,12 @@ export function useHub() {
         }
       })
       .catch(() => undefined);
+    void hubApi
+      .isEngineSleeping()
+      .then((sleeping) => {
+        setEngineSleeping(!!sleeping);
+      })
+      .catch(() => undefined);
   }, []);
 
   const updateSettings = useCallback(
@@ -116,7 +126,16 @@ export function useHub() {
     [showToast]
   );
 
+  const engineSleepingRef = useRef(engineSleeping);
+  useEffect(() => {
+    engineSleepingRef.current = engineSleeping;
+  }, [engineSleeping]);
+
   const refreshAll = useCallback(async () => {
+    if (engineSleepingRef.current) {
+      setLoading(false);
+      return;
+    }
     try {
       const [cList, sList, iList, vList, nList] = await Promise.all([
         hubApi.listContainers(),
@@ -125,6 +144,9 @@ export function useHub() {
         hubApi.listVolumes(),
         hubApi.listNetworks(),
       ]);
+      if (engineSleepingRef.current) {
+        return;
+      }
       const safeContainers = cList ?? [];
       const safeStacks = sList ?? [];
       const safeImages = iList ?? [];
@@ -148,6 +170,7 @@ export function useHub() {
         networksCount: safeNetworks.length,
         stacksCount: safeStacks.length,
         wslcReady: true,
+        engineSleeping: false,
         error: "",
       }));
     } catch (err) {
@@ -159,13 +182,18 @@ export function useHub() {
   }, []);
 
   useEffect(() => {
+    if (engineSleeping) {
+      return;
+    }
     void refreshAll();
     const intervalMs = settings.refreshIntervalMs >= 2000 ? settings.refreshIntervalMs : 5000;
     const interval = window.setInterval(() => {
-      void refreshAll();
+      if (!engineSleepingRef.current) {
+        void refreshAll();
+      }
     }, intervalMs);
     return () => window.clearInterval(interval);
-  }, [refreshAll, settings.refreshIntervalMs]);
+  }, [refreshAll, settings.refreshIntervalMs, engineSleeping]);
 
   const openLocalShell = useCallback(async () => {
     try {
@@ -254,9 +282,34 @@ export function useHub() {
       const data = unwrapEventData<SystemSummary>(ev);
       if (data) {
         setSummary(data);
+        if (typeof data.engineSleeping === "boolean") {
+          setEngineSleeping(data.engineSleeping);
+        }
         if (data.error) {
           setErrorBanner(data.error);
         }
+      }
+    });
+
+    const offEngineSleeping = Events.On("hub:engine:sleeping", (ev) => {
+      const data = unwrapEventData<EngineStateEvent>(ev);
+      if (!data) {
+        return;
+      }
+      const nextSleeping = !!data.sleeping;
+      engineSleepingRef.current = nextSleeping;
+      setEngineSleeping(nextSleeping);
+      if (nextSleeping) {
+        setContainers([]);
+        setStacks([]);
+        setStatsByContainer({});
+        setConsoleTabs([]);
+        setLogsBySession({});
+        setActiveConsoleTabId("");
+        setConsoleOpen(false);
+        setInspectData(null);
+      } else {
+        void refreshAll();
       }
     });
 
@@ -369,6 +422,7 @@ export function useHub() {
 
     return () => {
       offSummary();
+      offEngineSleeping();
       offSettings();
       offTrayCmd();
       offStats();
@@ -492,9 +546,39 @@ export function useHub() {
     }
   }, []);
 
+  const shutdownEngine = useCallback(async () => {
+    setBusyKey("engine:shutdown");
+    try {
+      await hubApi.shutdownWSLEngine();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setErrorBanner(msg);
+    } finally {
+      setBusyKey(null);
+    }
+  }, []);
+
+  const wakeEngine = useCallback(async () => {
+    setBusyKey("engine:wake");
+    try {
+      engineSleepingRef.current = false;
+      setEngineSleeping(false);
+      await hubApi.wakeWSLEngine();
+      await refreshAll();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setErrorBanner(msg);
+    } finally {
+      setBusyKey(null);
+    }
+  }, [refreshAll]);
+
   return {
     settings,
     updateSettings,
+    engineSleeping,
+    shutdownEngine,
+    wakeEngine,
     summary,
     containers,
     statsByContainer,

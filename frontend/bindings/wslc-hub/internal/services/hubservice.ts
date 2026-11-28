@@ -64,6 +64,10 @@ export function InspectNetwork(name: string): $CancellablePromise<domain$0.Netwo
     return $Call.ByID(3371849769, name);
 }
 
+export function IsEngineSleeping(): $CancellablePromise<boolean> {
+    return $Call.ByID(31367192);
+}
+
 export function ListContainers(): $CancellablePromise<domain$0.Container[] | null> {
     return $Call.ByID(3508721603);
 }
@@ -192,8 +196,16 @@ export function SearchRegistry(query: string): $CancellablePromise<domain$0.Regi
     return $Call.ByID(2700520792, query);
 }
 
+export function SetEngineStateCallback(fn: any): $CancellablePromise<void> {
+    return $Call.ByID(243822919, fn);
+}
+
 export function Shutdown(): $CancellablePromise<void> {
     return $Call.ByID(1977703797);
+}
+
+export function ShutdownWSLEngine(): $CancellablePromise<void> {
+    return $Call.ByID(3871172999);
 }
 
 export function StackDown(id: string): $CancellablePromise<void> {
@@ -262,6 +274,10 @@ export function TagImage(source: string, target: string): $CancellablePromise<vo
 
 export function UnregisterStack(id: string): $CancellablePromise<void> {
     return $Call.ByID(719170755, id);
+}
+
+export function WakeWSLEngine(): $CancellablePromise<void> {
+    return $Call.ByID(3663004025);
 }
 
 export function WriteTerminal(sessionID: string, data: string): $CancellablePromise<void> {

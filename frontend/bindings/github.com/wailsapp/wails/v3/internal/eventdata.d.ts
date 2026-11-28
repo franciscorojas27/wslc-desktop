@@ -15,6 +15,7 @@ import type * as domain$0 from "../../../../../wslc-hub/internal/domain/models.j
 declare module "@wailsio/runtime" {
     namespace Events {
         interface CustomEvents {
+            "hub:engine:sleeping": domain$0.EngineStateEvent;
             "hub:logs:closed": domain$0.LogClosedEvent;
             "hub:logs:line": domain$0.LogLine;
             "hub:operation": domain$0.OperationEvent;

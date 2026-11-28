@@ -33,6 +33,9 @@ function invoke<T>(method: string, ...args: unknown[]): Promise<T> {
 
 export const hubApi = {
   getSummary: () => invoke<SystemSummary>("GetSummary"),
+  isEngineSleeping: () => invoke<boolean>("IsEngineSleeping"),
+  shutdownWSLEngine: () => invoke<void>("ShutdownWSLEngine"),
+  wakeWSLEngine: () => invoke<void>("WakeWSLEngine"),
   listContainers: () => invoke<Container[]>("ListContainers"),
   inspectContainer: (id: string) => invoke<ContainerInspect>("InspectContainer", id),
   getStats: () => invoke<ContainerStats[]>("GetStats"),

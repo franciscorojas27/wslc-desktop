@@ -40,14 +40,45 @@ function serviceColor(name: string): string {
   return SERVICE_COLORS[Math.abs(hash) % SERVICE_COLORS.length];
 }
 
+const DARK_TERM_THEME = {
+  background: "#000000",
+  foreground: "#fafafa",
+  cursor: "#fafafa",
+  selectionBackground: "rgba(255, 255, 255, 0.2)",
+  black: "#09090b",
+  red: "#ef4444",
+  green: "#22c55e",
+  yellow: "#eab308",
+  blue: "#60a5fa",
+  magenta: "#c084fc",
+  cyan: "#22d3ee",
+  white: "#fafafa",
+};
+
+const LIGHT_TERM_THEME = {
+  background: "#fafafa",
+  foreground: "#09090b",
+  cursor: "#09090b",
+  selectionBackground: "rgba(9, 9, 11, 0.16)",
+  black: "#09090b",
+  red: "#dc2626",
+  green: "#16a34a",
+  yellow: "#ca8a04",
+  blue: "#2563eb",
+  magenta: "#9333ea",
+  cyan: "#0891b2",
+  white: "#fafafa",
+};
+
 interface TerminalPaneProps {
   tab: ConsoleTab;
   active: boolean;
   fontSize: number;
+  theme: "dark" | "light";
   onSessionClosed: (sessionId: string, reason: string) => void;
 }
 
-function TerminalPane({ tab, active, fontSize, onSessionClosed }: TerminalPaneProps) {
+function TerminalPane({ tab, active, fontSize, theme, onSessionClosed }: TerminalPaneProps) {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const fitRef = useRef<FitAddon | null>(null);
   const termRef = useRef<Terminal | null>(null);
@@ -62,20 +93,7 @@ function TerminalPane({ tab, active, fontSize, onSessionClosed }: TerminalPanePr
       cursorBlink: true,
       fontSize,
       fontFamily: '"JetBrains Mono", "Cascadia Code", Consolas, monospace',
-      theme: {
-        background: "#000000",
-        foreground: "#fafafa",
-        cursor: "#fafafa",
-        selectionBackground: "rgba(255, 255, 255, 0.2)",
-        black: "#09090b",
-        red: "#ef4444",
-        green: "#22c55e",
-        yellow: "#eab308",
-        blue: "#60a5fa",
-        magenta: "#c084fc",
-        cyan: "#22d3ee",
-        white: "#fafafa",
-      },
+      theme: theme === "light" ? LIGHT_TERM_THEME : DARK_TERM_THEME,
     });
     const fitAddon = new FitAddon();
     term.loadAddon(fitAddon);
@@ -152,6 +170,12 @@ function TerminalPane({ tab, active, fontSize, onSessionClosed }: TerminalPanePr
       }
     }
   }, [fontSize, tab.sessionId]);
+
+  useEffect(() => {
+    if (termRef.current) {
+      termRef.current.options.theme = theme === "light" ? LIGHT_TERM_THEME : DARK_TERM_THEME;
+    }
+  }, [theme]);
 
   useEffect(() => {
     if (active && fitRef.current && termRef.current) {
@@ -296,6 +320,7 @@ interface ConsoleDockProps {
   activeTabId: string;
   logsBySession: Record<string, LogLine[]>;
   fontSize: number;
+  theme: "dark" | "light";
   onSelectTab: (id: string) => void;
   onCloseTab: (tab: ConsoleTab) => void;
   onCloseAll: () => void;
@@ -310,6 +335,7 @@ export function ConsoleDock({
   activeTabId,
   logsBySession,
   fontSize,
+  theme,
   onSelectTab,
   onCloseTab,
   onCloseAll,
@@ -417,6 +443,7 @@ export function ConsoleDock({
                   tab={tab}
                   active={isActive}
                   fontSize={fontSize}
+                  theme={theme}
                   onSessionClosed={onSessionClosed}
                 />
               )}

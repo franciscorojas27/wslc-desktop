@@ -7,6 +7,7 @@ import {
   DiscIcon,
   LayersIcon,
   NetworkIcon,
+  PowerIcon,
   SearchIcon,
   SettingsIcon,
 } from "./Icons";
@@ -17,6 +18,9 @@ interface SidebarProps {
   onSelectTab: (tab: NavTab) => void;
   onOpenPalette: () => void;
   summary: SystemSummary;
+  engineSleeping: boolean;
+  onRequestShutdown: () => void;
+  onWakeEngine: () => void;
 }
 
 export function Sidebar({
@@ -25,6 +29,9 @@ export function Sidebar({
   onSelectTab,
   onOpenPalette,
   summary,
+  engineSleeping,
+  onRequestShutdown,
+  onWakeEngine,
 }: SidebarProps) {
   const navItems: {
     id: NavTab;
@@ -122,13 +129,41 @@ export function Sidebar({
 
       <div className="sidebar-footer">
         <div className="engine-status">
-          <span className="engine-status-left">
-            <span className={`status-dot ${engineHealthy ? "running" : "error"}`} />
-            <span>wslc</span>
-          </span>
-          <span className="mono muted">
-            {summary.runningContainers} {t.running}
-          </span>
+          {engineSleeping ? (
+            <>
+              <span className="engine-status-left">
+                <span className="status-dot" />
+                <span>{t.engineStopped}</span>
+              </span>
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={onWakeEngine}
+              >
+                {t.wake}
+              </button>
+            </>
+          ) : (
+            <>
+              <span className="engine-status-left">
+                <span className={`status-dot ${engineHealthy ? "running" : "error"}`} />
+                <span>wslc</span>
+              </span>
+              <div className="engine-status-right">
+                <span className="mono muted">
+                  {summary.runningContainers} {t.running}
+                </span>
+                <button
+                  type="button"
+                  className="engine-power-btn"
+                  title={t.shutdownEngine}
+                  onClick={onRequestShutdown}
+                >
+                  <PowerIcon size={12} />
+                </button>
+              </div>
+            </>
+          )}
         </div>
       </div>
     </aside>

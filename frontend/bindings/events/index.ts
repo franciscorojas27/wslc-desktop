@@ -9,6 +9,11 @@ import type {} from "../github.com/wailsapp/wails/v3/internal/eventdata.js";
 import "../github.com/wailsapp/wails/v3/internal/eventcreate.js";
 
 /**
+ * Name of the custom event "hub:engine:sleeping".
+ */
+export const HubEngineSleeping = "hub:engine:sleeping";
+
+/**
  * Name of the custom event "hub:logs:closed".
  */
 export const HubLogsClosed = "hub:logs:closed";

@@ -4,6 +4,7 @@
 export interface AppSettings {
     "id": string;
     "language": string;
+    "theme": string;
     "refreshIntervalMs": number;
     "defaultShell": string;
     "consoleFontSize": number;

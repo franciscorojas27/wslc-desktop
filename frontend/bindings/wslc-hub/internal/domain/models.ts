@@ -75,6 +75,10 @@ export interface CreateNetworkRequest {
     "ipv6": boolean;
 }
 
+export interface EngineStateEvent {
+    "sleeping": boolean;
+}
+
 export interface EnvVar {
     "key": string;
     "value": string;
@@ -335,6 +339,7 @@ export interface SystemSummary {
     "stacksCount": number;
     "wslcReady": boolean;
     "composeReady": boolean;
+    "engineSleeping": boolean;
     "error": string;
 }
 

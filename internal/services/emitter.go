@@ -5,6 +5,7 @@ type EventEmitter interface {
 }
 
 type DesktopHost interface {
+	EventEmitter
 	PickDirectory(title string) (string, error)
 	OpenURL(url string) error
 	CopyText(text string) bool

@@ -12,6 +12,7 @@ import {
   FolderPlusIcon,
   LogLinesIcon,
   PlayIcon,
+  PowerIcon,
   RefreshIcon,
   StopIcon,
   TrashIcon,
@@ -23,6 +24,8 @@ interface StacksViewProps {
   stacks: Stack[];
   statsByContainer: Record<string, ContainerStats>;
   busyKey: string | null;
+  engineSleeping: boolean;
+  onWakeEngine: () => void;
   onRefresh: () => void;
   onRunAction: (key: string, fn: () => Promise<unknown>, successMsg?: string) => void;
   onOpenLogs: (id: string, name: string) => void;
@@ -38,6 +41,8 @@ export function StacksView({
   stacks,
   statsByContainer,
   busyKey,
+  engineSleeping,
+  onWakeEngine,
   onRefresh,
   onRunAction,
   onOpenLogs,
@@ -93,7 +98,25 @@ export function StacksView({
         </div>
       </div>
 
-      {stacks.length === 0 ? (
+      {engineSleeping ? (
+        <div className="empty-state">
+          <div className="sleep-icon-wrap">
+            <PowerIcon size={18} />
+          </div>
+          <p className="empty-title">{t.sleepCardTitle}</p>
+          <p className="empty-desc">{t.sleepCardDesc}</p>
+          <button
+            type="button"
+            className="btn btn-primary"
+            style={{ marginTop: "8px" }}
+            disabled={busyKey === "engine:wake"}
+            onClick={onWakeEngine}
+          >
+            <PowerIcon size={13} />
+            {t.wakeEngine}
+          </button>
+        </div>
+      ) : stacks.length === 0 ? (
         <div className="empty-state">
           <p className="empty-title">{t.noStacks}</p>
           <p className="empty-desc">

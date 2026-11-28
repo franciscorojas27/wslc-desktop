@@ -8,6 +8,7 @@ export type {
     ContainerNetworkInfo,
     ContainerStats,
     CreateNetworkRequest,
+    EngineStateEvent,
     EnvVar,
     Image,
     ImageInspect,

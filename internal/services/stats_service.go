@@ -17,6 +17,7 @@ type StatsService struct {
 	emitter EventEmitter
 
 	visible  atomic.Bool
+	sleeping atomic.Bool
 	streamID string
 	mu       sync.Mutex
 	cancel   context.CancelFunc
@@ -34,6 +35,10 @@ func NewStatsService(wslc *platform.WSLCClient, emitter EventEmitter) *StatsServ
 
 func (s *StatsService) SetVisible(visible bool) {
 	s.visible.Store(visible)
+}
+
+func (s *StatsService) SetSleeping(sleeping bool) {
+	s.sleeping.Store(sleeping)
 }
 
 func (s *StatsService) Snapshot(ctx context.Context) ([]domain.ContainerStats, error) {
@@ -55,7 +60,7 @@ func (s *StatsService) Start() {
 		defer ticker.Stop()
 
 		poll := func() {
-			if !s.visible.Load() {
+			if !s.visible.Load() || s.sleeping.Load() {
 				return
 			}
 			pollCtx, pollCancel := context.WithTimeout(ctx, 5*time.Second)

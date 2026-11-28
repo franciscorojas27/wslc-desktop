@@ -24,6 +24,15 @@ func (c *WSLCClient) IsAvailable() bool {
 	return err == nil
 }
 
+func (c *WSLCClient) ShutdownWSL(ctx context.Context) error {
+	bin, err := c.runner.ResolveBinary("wsl.exe", "wsl")
+	if err != nil {
+		return err
+	}
+	_, err = c.runner.Run(ctx, bin, "", "--shutdown")
+	return err
+}
+
 func (c *WSLCClient) runWSLC(ctx context.Context, args ...string) (string, error) {
 	bin, err := c.runner.ResolveWSLC()
 	if err != nil {

@@ -3,6 +3,8 @@ package services
 import (
 	"context"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
 
 	"wslc-hub/internal/config"
@@ -11,19 +13,22 @@ import (
 )
 
 type HubService struct {
-	containers *ContainerService
-	stacks     *StackService
-	images     *ImageService
-	volumes    *VolumeService
-	networks   *NetworkService
-	logs       *LogService
-	terminal   *TerminalService
-	stats      *StatsService
-	prune      *PruneService
-	settings   *SettingsService
-	wslc       *platform.WSLCClient
-	compose    *platform.ComposeClient
-	host       DesktopHost
+	containers      *ContainerService
+	stacks          *StackService
+	images          *ImageService
+	volumes         *VolumeService
+	networks        *NetworkService
+	logs            *LogService
+	terminal        *TerminalService
+	stats           *StatsService
+	prune           *PruneService
+	settings        *SettingsService
+	wslc            *platform.WSLCClient
+	compose         *platform.ComposeClient
+	host            DesktopHost
+	engineSleeping  atomic.Bool
+	onEngineStateMu sync.RWMutex
+	onEngineState   func(bool)
 }
 
 func NewHubService(
@@ -62,10 +67,78 @@ func (h *HubService) commandContext(timeout time.Duration) (context.Context, con
 	return context.WithTimeout(context.Background(), timeout)
 }
 
+func (h *HubService) SetEngineStateCallback(fn func(bool)) {
+	h.onEngineStateMu.Lock()
+	h.onEngineState = fn
+	h.onEngineStateMu.Unlock()
+}
+
+func (h *HubService) IsEngineSleeping() bool {
+	return h.engineSleeping.Load()
+}
+
+func (h *HubService) setEngineSleeping(sleeping bool) {
+	prev := h.engineSleeping.Swap(sleeping)
+	h.stats.SetSleeping(sleeping)
+	if prev != sleeping {
+		if h.host != nil {
+			h.host.Emit("hub:engine:sleeping", domain.EngineStateEvent{Sleeping: sleeping})
+		}
+		h.onEngineStateMu.RLock()
+		cb := h.onEngineState
+		h.onEngineStateMu.RUnlock()
+		if cb != nil {
+			go cb(sleeping)
+		}
+	}
+}
+
+func (h *HubService) wakeIfSleeping() {
+	if h.engineSleeping.Load() {
+		h.setEngineSleeping(false)
+	}
+}
+
+func (h *HubService) ShutdownWSLEngine() error {
+	h.logs.Stop()
+	h.terminal.CloseAll()
+	h.images.CancelAllPulls()
+	h.setEngineSleeping(true)
+
+	ctx, cancel := h.commandContext(20 * time.Second)
+	defer cancel()
+	err := h.wslc.ShutdownWSL(ctx)
+
+	if h.host != nil {
+		h.host.Emit("hub:stats", domain.StatsSnapshotEvent{
+			StreamID: "sleep",
+			Items:    []domain.ContainerStats{},
+		})
+		h.host.Emit("hub:summary", domain.SystemSummary{
+			WSLCReady:      h.wslc.IsAvailable(),
+			ComposeReady:   h.compose.IsAvailable(),
+			EngineSleeping: true,
+		})
+	}
+	return err
+}
+
+func (h *HubService) WakeWSLEngine() error {
+	h.setEngineSleeping(false)
+	if h.host != nil {
+		h.host.Emit("hub:refresh", "wake")
+	}
+	return nil
+}
+
 func (h *HubService) GetSummary() domain.SystemSummary {
 	summary := domain.SystemSummary{
-		WSLCReady:    h.wslc.IsAvailable(),
-		ComposeReady: h.compose.IsAvailable(),
+		WSLCReady:      h.wslc.IsAvailable(),
+		ComposeReady:   h.compose.IsAvailable(),
+		EngineSleeping: h.engineSleeping.Load(),
+	}
+	if summary.EngineSleeping {
+		return summary
 	}
 	ctx, cancel := h.commandContext(10 * time.Second)
 	defer cancel()
@@ -102,6 +175,9 @@ func (h *HubService) GetSummary() domain.SystemSummary {
 }
 
 func (h *HubService) ListContainers() ([]domain.Container, error) {
+	if h.engineSleeping.Load() {
+		return []domain.Container{}, nil
+	}
 	ctx, cancel := h.commandContext(15 * time.Second)
 	defer cancel()
 	list, err := h.containers.List(ctx)
@@ -127,18 +203,23 @@ func (h *HubService) InspectContainer(id string) (domain.ContainerInspect, error
 }
 
 func (h *HubService) GetStats() ([]domain.ContainerStats, error) {
+	if h.engineSleeping.Load() {
+		return []domain.ContainerStats{}, nil
+	}
 	ctx, cancel := h.commandContext(10 * time.Second)
 	defer cancel()
 	return h.stats.Snapshot(ctx)
 }
 
 func (h *HubService) RunContainer(req domain.RunContainerRequest) (string, error) {
+	h.wakeIfSleeping()
 	ctx, cancel := h.commandContext(60 * time.Second)
 	defer cancel()
 	return h.containers.Run(ctx, req)
 }
 
 func (h *HubService) StartContainer(id string) error {
+	h.wakeIfSleeping()
 	ctx, cancel := h.commandContext(30 * time.Second)
 	defer cancel()
 	return h.containers.Start(ctx, id)
@@ -151,6 +232,7 @@ func (h *HubService) StopContainer(id string) error {
 }
 
 func (h *HubService) StartAllStoppedContainers() (int, error) {
+	h.wakeIfSleeping()
 	ctx, cancel := h.commandContext(60 * time.Second)
 	defer cancel()
 	return h.containers.StartAllStopped(ctx)
@@ -163,6 +245,7 @@ func (h *HubService) StopAllRunningContainers() (int, error) {
 }
 
 func (h *HubService) RestartContainer(id string) error {
+	h.wakeIfSleeping()
 	ctx, cancel := h.commandContext(45 * time.Second)
 	defer cancel()
 	return h.containers.Restart(ctx, id)
@@ -175,6 +258,9 @@ func (h *HubService) RemoveContainer(id string, force bool) error {
 }
 
 func (h *HubService) ListStacks() ([]domain.Stack, error) {
+	if h.engineSleeping.Load() {
+		return []domain.Stack{}, nil
+	}
 	ctx, cancel := h.commandContext(15 * time.Second)
 	defer cancel()
 	return h.stacks.List(ctx)
@@ -214,6 +300,7 @@ func (h *HubService) SaveStackEnv(id string, content string, recreate bool) erro
 }
 
 func (h *HubService) StackUp(id string, rebuild bool) error {
+	h.wakeIfSleeping()
 	ctx, cancel := h.commandContext(10 * time.Minute)
 	defer cancel()
 	return h.stacks.Up(ctx, id, rebuild)
@@ -226,12 +313,16 @@ func (h *HubService) StackDown(id string) error {
 }
 
 func (h *HubService) StackRestart(id string) error {
+	h.wakeIfSleeping()
 	ctx, cancel := h.commandContext(3 * time.Minute)
 	defer cancel()
 	return h.stacks.Restart(ctx, id)
 }
 
 func (h *HubService) ListImages() ([]domain.Image, error) {
+	if h.engineSleeping.Load() {
+		return []domain.Image{}, nil
+	}
 	ctx, cancel := h.commandContext(15 * time.Second)
 	defer cancel()
 	return h.images.List(ctx)
@@ -300,14 +391,19 @@ func (h *HubService) SearchRegistry(query string) ([]domain.RegistrySearchResult
 }
 
 func (h *HubService) PullImage(image string) (string, error) {
+	h.wakeIfSleeping()
 	return h.images.Pull(image)
 }
 
 func (h *HubService) PushImage(image string) (string, error) {
+	h.wakeIfSleeping()
 	return h.images.Push(image)
 }
 
 func (h *HubService) ListVolumes() ([]domain.Volume, error) {
+	if h.engineSleeping.Load() {
+		return []domain.Volume{}, nil
+	}
 	ctx, cancel := h.commandContext(15 * time.Second)
 	defer cancel()
 	return h.volumes.List(ctx)
@@ -320,6 +416,9 @@ func (h *HubService) RemoveVolume(name string, force bool) error {
 }
 
 func (h *HubService) ListNetworks() ([]domain.Network, error) {
+	if h.engineSleeping.Load() {
+		return []domain.Network{}, nil
+	}
 	ctx, cancel := h.commandContext(15 * time.Second)
 	defer cancel()
 	return h.networks.List(ctx)
@@ -332,6 +431,7 @@ func (h *HubService) InspectNetwork(name string) (domain.NetworkInspect, error) 
 }
 
 func (h *HubService) CreateNetwork(req domain.CreateNetworkRequest) error {
+	h.wakeIfSleeping()
 	ctx, cancel := h.commandContext(30 * time.Second)
 	defer cancel()
 	return h.networks.Create(ctx, req)
@@ -344,6 +444,7 @@ func (h *HubService) RemoveNetwork(name string, force bool) error {
 }
 
 func (h *HubService) ConnectNetwork(network string, container string) error {
+	h.wakeIfSleeping()
 	ctx, cancel := h.commandContext(30 * time.Second)
 	defer cancel()
 	return h.networks.Connect(ctx, network, container)
@@ -356,18 +457,21 @@ func (h *HubService) DisconnectNetwork(network string, container string) error {
 }
 
 func (h *HubService) PruneNetworks() error {
+	h.wakeIfSleeping()
 	ctx, cancel := h.commandContext(30 * time.Second)
 	defer cancel()
 	return h.networks.Prune(ctx)
 }
 
 func (h *HubService) PruneAll() (domain.PruneSummary, error) {
+	h.wakeIfSleeping()
 	ctx, cancel := h.commandContext(2 * time.Minute)
 	defer cancel()
 	return h.prune.PruneAll(ctx)
 }
 
 func (h *HubService) StartStackByProject(projectName string) error {
+	h.wakeIfSleeping()
 	ctx, cancel := h.commandContext(60 * time.Second)
 	defer cancel()
 	return h.stacks.StartProjectContainers(ctx, projectName)
@@ -388,12 +492,14 @@ func (h *HubService) SaveSettings(next config.AppSettings) (config.AppSettings, 
 }
 
 func (h *HubService) RestartStackByProject(projectName string) error {
+	h.wakeIfSleeping()
 	ctx, cancel := h.commandContext(60 * time.Second)
 	defer cancel()
 	return h.stacks.RestartProjectContainers(ctx, projectName)
 }
 
 func (h *HubService) StartGroupLogs(projectName string, tail string) (domain.LogSession, error) {
+	h.wakeIfSleeping()
 	ctx, cancel := h.commandContext(15 * time.Second)
 	defer cancel()
 	containers, err := h.containers.List(ctx)
@@ -417,6 +523,7 @@ func (h *HubService) StartGroupLogs(projectName string, tail string) (domain.Log
 }
 
 func (h *HubService) StartLogs(containerID string, containerName string, tail string) (domain.LogSession, error) {
+	h.wakeIfSleeping()
 	return h.logs.Start(containerID, containerName, tail)
 }
 
@@ -429,10 +536,12 @@ func (h *HubService) StopLogs() {
 }
 
 func (h *HubService) StartLocalShell(cols int, rows int) (domain.TerminalSession, error) {
+	h.wakeIfSleeping()
 	return h.terminal.StartLocalShell(cols, rows)
 }
 
 func (h *HubService) StartTerminal(containerID string, containerName string, cols int, rows int) (domain.TerminalSession, error) {
+	h.wakeIfSleeping()
 	shell := h.settings.Get().DefaultShell
 	return h.terminal.Start(containerID, containerName, shell, cols, rows)
 }

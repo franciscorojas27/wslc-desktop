@@ -19,95 +19,113 @@ import (
 )
 
 type trayStrings struct {
-	runningStatus string
-	stacks        string
-	containers    string
-	noStacks      string
-	noContainers  string
-	startUp       string
-	stopDown      string
-	restartGroup  string
-	groupLogs     string
-	start         string
-	stop          string
-	restart       string
-	openTerminal  string
-	openLogs      string
-	copyPort      string
-	openApp       string
-	openShell     string
-	stopAll       string
-	stopAllTitle  string
-	stopAllMsg    string
-	pruneUnused   string
-	pruneTitle    string
-	pruneMsg      string
-	confirm       string
-	cancel        string
-	quit          string
-	tooltipFmt    string
+	runningStatus       string
+	engineStoppedStatus string
+	stacks              string
+	containers          string
+	noStacks            string
+	noContainers        string
+	startUp             string
+	stopDown            string
+	restartGroup        string
+	groupLogs           string
+	start               string
+	stop                string
+	restart             string
+	openTerminal        string
+	openLogs            string
+	copyPort            string
+	openApp             string
+	openShell           string
+	stopAll             string
+	stopAllTitle        string
+	stopAllMsg          string
+	pruneUnused         string
+	pruneTitle          string
+	pruneMsg            string
+	shutdownEngine      string
+	shutdownEngineTitle string
+	shutdownEngineMsg   string
+	wakeEngine          string
+	confirm             string
+	cancel              string
+	quit                string
+	tooltipFmt          string
+	tooltipStopped      string
 }
 
 func getTrayStrings(lang string) trayStrings {
 	if lang == "es" {
 		return trayStrings{
-			runningStatus: "Activos: %d · %s RAM",
-			stacks:        "Stacks",
-			containers:    "Contenedores",
-			noStacks:      "Sin stacks",
-			noContainers:  "Sin contenedores",
-			startUp:       "Iniciar / Up",
-			stopDown:      "Detener / Down",
-			restartGroup:  "Reiniciar grupo",
-			groupLogs:     "Abrir logs del grupo",
-			start:         "Iniciar",
-			stop:          "Detener",
-			restart:       "Reiniciar",
-			openTerminal:  "Abrir terminal",
-			openLogs:      "Abrir logs",
-			copyPort:      "Copiar puerto (%s)",
-			openApp:       "Abrir wslc-hub",
-			openShell:     "Abrir consola",
-			stopAll:       "Detener todos los activos",
-			stopAllTitle:  "Detener contenedores",
-			stopAllMsg:    "¿Detener todos los contenedores WSL activos?",
-			pruneUnused:   "Limpiar recursos sin uso",
-			pruneTitle:    "Limpiar recursos",
-			pruneMsg:      "¿Eliminar contenedores detenidos, imágenes sin uso y volúmenes huérfanos?",
-			confirm:       "Confirmar",
-			cancel:        "Cancelar",
-			quit:          "Salir",
-			tooltipFmt:    "wslc-hub · %d activos · %s RAM",
+			runningStatus:       "Activos: %d · %s RAM",
+			engineStoppedStatus: "Motor apagado (modo reposo)",
+			stacks:              "Stacks",
+			containers:          "Contenedores",
+			noStacks:            "Sin stacks",
+			noContainers:        "Sin contenedores",
+			startUp:             "Iniciar / Up",
+			stopDown:            "Detener / Down",
+			restartGroup:        "Reiniciar grupo",
+			groupLogs:           "Abrir logs del grupo",
+			start:               "Iniciar",
+			stop:                "Detener",
+			restart:             "Reiniciar",
+			openTerminal:        "Abrir terminal",
+			openLogs:            "Abrir logs",
+			copyPort:            "Copiar puerto (%s)",
+			openApp:             "Abrir wslc-hub",
+			openShell:           "Abrir consola",
+			stopAll:             "Detener todos los activos",
+			stopAllTitle:        "Detener contenedores",
+			stopAllMsg:          "¿Detener todos los contenedores WSL activos?",
+			pruneUnused:         "Limpiar recursos sin uso",
+			pruneTitle:          "Limpiar recursos",
+			pruneMsg:            "¿Eliminar contenedores detenidos, imágenes sin uso y volúmenes huérfanos?",
+			shutdownEngine:      "Apagar motor WSL",
+			shutdownEngineTitle: "Apagar motor WSL",
+			shutdownEngineMsg:   "¿Apagar WSL2 (wsl --shutdown) para liberar RAM? Se detendrán todos los contenedores y terminales.",
+			wakeEngine:          "Encender motor WSL",
+			confirm:             "Confirmar",
+			cancel:              "Cancelar",
+			quit:                "Salir",
+			tooltipFmt:          "WSLC Hub · %d activos · %s RAM",
+			tooltipStopped:      "WSLC Hub · Motor apagado",
 		}
 	}
 	return trayStrings{
-		runningStatus: "Running: %d · %s RAM",
-		stacks:        "Stacks",
-		containers:    "Containers",
-		noStacks:      "No stacks",
-		noContainers:  "No containers",
-		startUp:       "Start / Up",
-		stopDown:      "Stop / Down",
-		restartGroup:  "Restart Group",
-		groupLogs:     "Open Group Logs",
-		start:         "Start",
-		stop:          "Stop",
-		restart:       "Restart",
-		openTerminal:  "Open Terminal",
-		openLogs:      "Open Logs",
-		copyPort:      "Copy Port (%s)",
-		openApp:       "Open wslc-hub",
-		openShell:     "Open Shell",
-		stopAll:       "Stop All Running",
-		stopAllTitle:  "Stop all containers",
-		stopAllMsg:    "Stop all currently running WSL containers?",
-		pruneUnused:   "Prune Unused",
-		pruneTitle:    "Prune unused resources",
-		pruneMsg:      "Remove all stopped containers, unused images, and orphan volumes?",
-		confirm:       "Confirm",
-		cancel:        "Cancel",
-		quit:          "Quit",
-		tooltipFmt:    "wslc-hub · %d running · %s RAM",
+		runningStatus:       "Running: %d · %s RAM",
+		engineStoppedStatus: "Engine stopped (sleep mode)",
+		stacks:              "Stacks",
+		containers:          "Containers",
+		noStacks:            "No stacks",
+		noContainers:        "No containers",
+		startUp:             "Start / Up",
+		stopDown:            "Stop / Down",
+		restartGroup:        "Restart Group",
+		groupLogs:           "Open Group Logs",
+		start:               "Start",
+		stop:                "Stop",
+		restart:             "Restart",
+		openTerminal:        "Open Terminal",
+		openLogs:            "Open Logs",
+		copyPort:            "Copy Port (%s)",
+		openApp:             "Open wslc-hub",
+		openShell:           "Open Shell",
+		stopAll:             "Stop All Running",
+		stopAllTitle:        "Stop all containers",
+		stopAllMsg:          "Stop all currently running WSL containers?",
+		pruneUnused:         "Prune Unused",
+		pruneTitle:          "Prune unused resources",
+		pruneMsg:            "Remove all stopped containers, unused images, and orphan volumes?",
+		shutdownEngine:      "Shutdown WSL Engine",
+		shutdownEngineTitle: "Shutdown WSL Engine",
+		shutdownEngineMsg:   "Shut down WSL2 (wsl --shutdown) to free RAM? All running containers and terminal sessions will stop.",
+		wakeEngine:          "Wake WSL Engine",
+		confirm:             "Confirm",
+		cancel:              "Cancel",
+		quit:                "Quit",
+		tooltipFmt:          "WSLC Hub · %d running · %s RAM",
+		tooltipStopped:      "WSLC Hub · Engine stopped",
 	}
 }
 
@@ -146,39 +164,48 @@ func newDynamicTray(
 	}
 }
 
-func (d *dynamicTray) Refresh(lang string, stacks []domain.Stack, containers []domain.Container, stats []domain.ContainerStats) {
+func (d *dynamicTray) Refresh(lang string, sleeping bool, stacks []domain.Stack, containers []domain.Container, stats []domain.ContainerStats) {
 	running := 0
-	for _, c := range containers {
-		if c.State == "running" {
-			running++
+	if !sleeping {
+		for _, c := range containers {
+			if c.State == "running" {
+				running++
+			}
 		}
 	}
 	totalMemLabel := formatTotalMemoryMB(stats)
 	tr := getTrayStrings(lang)
 
 	tooltip := fmt.Sprintf(tr.tooltipFmt, running, totalMemLabel)
-	hasActive := running > 0
+	hasActive := !sleeping && running > 0
+	if sleeping {
+		tooltip = tr.tooltipStopped
+	}
 
 	var sig strings.Builder
 	sig.WriteString(lang)
+	sig.WriteString("|sleep:")
+	sig.WriteString(strconv.FormatBool(sleeping))
 	sig.WriteString("|")
 	sig.WriteString(totalMemLabel)
-	for _, s := range stacks {
-		sig.WriteString("|s:")
-		sig.WriteString(s.ID)
-		sig.WriteString(":")
-		sig.WriteString(strconv.Itoa(s.RunningCount))
-		sig.WriteString("/")
-		sig.WriteString(strconv.Itoa(s.TotalCount))
-	}
-	for _, c := range containers {
-		sig.WriteString("|c:")
-		sig.WriteString(c.ID)
-		sig.WriteString(":")
-		sig.WriteString(c.State)
-		for _, p := range c.Ports {
+	if !sleeping {
+		for _, s := range stacks {
+			sig.WriteString("|s:")
+			sig.WriteString(s.ID)
 			sig.WriteString(":")
-			sig.WriteString(p.Address)
+			sig.WriteString(strconv.Itoa(s.RunningCount))
+			sig.WriteString("/")
+			sig.WriteString(strconv.Itoa(s.TotalCount))
+		}
+		for _, c := range containers {
+			sig.WriteString("|c:")
+			sig.WriteString(c.ID)
+			sig.WriteString(":")
+			sig.WriteString(c.State)
+			for _, p := range c.Ports {
+				sig.WriteString(":")
+				sig.WriteString(p.Address)
+			}
 		}
 	}
 	signature := sig.String()
@@ -207,6 +234,26 @@ func (d *dynamicTray) Refresh(lang string, stacks []domain.Stack, containers []d
 	d.lastSig = signature
 
 	menu := d.app.NewMenu()
+	if sleeping {
+		statusItem := menu.Add(tr.engineStoppedStatus)
+		statusItem.SetEnabled(false)
+		menu.AddSeparator()
+		menu.Add(tr.wakeEngine).OnClick(func(_ *application.Context) {
+			go func() {
+				_ = d.hubSvc.WakeWSLEngine()
+			}()
+		})
+		menu.Add(tr.openApp).OnClick(func(_ *application.Context) {
+			d.showWindow()
+		})
+		menu.AddSeparator()
+		menu.Add(tr.quit).OnClick(func(_ *application.Context) {
+			d.quitApp()
+		})
+		d.tray.SetMenu(menu)
+		return
+	}
+
 	statusItem := menu.Add(fmt.Sprintf(tr.runningStatus, running, totalMemLabel))
 	statusItem.SetEnabled(false)
 	menu.AddSeparator()
@@ -376,6 +423,22 @@ func (d *dynamicTray) Refresh(lang string, stacks []domain.Stack, containers []d
 			go func() {
 				_, _ = d.hubSvc.PruneAll()
 				d.app.Event.Emit("hub:refresh", "tray-prune")
+			}()
+		})
+		dlg.Show()
+	})
+
+	menu.Add(tr.shutdownEngine).OnClick(func(_ *application.Context) {
+		dlg := d.app.Dialog.Question().
+			SetTitle(tr.shutdownEngineTitle).
+			SetMessage(tr.shutdownEngineMsg)
+		confirmBtn := dlg.AddButton(tr.confirm)
+		cancelBtn := dlg.AddButton(tr.cancel)
+		dlg.SetDefaultButton(cancelBtn)
+		dlg.SetCancelButton(cancelBtn)
+		confirmBtn.OnClick(func() {
+			go func() {
+				_ = d.hubSvc.ShutdownWSLEngine()
 			}()
 		})
 		dlg.Show()

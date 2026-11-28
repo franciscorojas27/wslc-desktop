@@ -13,6 +13,7 @@ import (
 type AppSettings struct {
 	ID                string `json:"id"`
 	Language          string `json:"language"`
+	Theme             string `json:"theme"`
 	RefreshIntervalMs int    `json:"refreshIntervalMs"`
 	DefaultShell      string `json:"defaultShell"`
 	ConsoleFontSize   int    `json:"consoleFontSize"`
@@ -26,6 +27,7 @@ func DefaultSettings() AppSettings {
 	return AppSettings{
 		ID:                uuid.NewString(),
 		Language:          "en",
+		Theme:             "system",
 		RefreshIntervalMs: 5000,
 		DefaultShell:      "sh",
 		ConsoleFontSize:   13,
@@ -42,6 +44,11 @@ func NormalizeSettings(s AppSettings) AppSettings {
 	}
 	if s.Language != "es" {
 		s.Language = "en"
+	}
+	switch s.Theme {
+	case "system", "dark", "light":
+	default:
+		s.Theme = "system"
 	}
 	switch s.RefreshIntervalMs {
 	case 2000, 3000, 5000, 10000:

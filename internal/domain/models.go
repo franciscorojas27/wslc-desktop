@@ -276,7 +276,12 @@ type SystemSummary struct {
 	StacksCount       int    `json:"stacksCount"`
 	WSLCReady         bool   `json:"wslcReady"`
 	ComposeReady      bool   `json:"composeReady"`
+	EngineSleeping    bool   `json:"engineSleeping"`
 	Error             string `json:"error"`
+}
+
+type EngineStateEvent struct {
+	Sleeping bool `json:"sleeping"`
 }
 
 type OperationEvent struct {

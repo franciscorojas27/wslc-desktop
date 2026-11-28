@@ -1,14 +1,23 @@
 import { FormEvent, useEffect, useState } from "react";
 import type { Translations } from "../i18n/translations";
-import type { AppSettings } from "../types/models";
+import type { AppSettings, ThemeMode } from "../types/models";
+import { MonitorIcon, MoonIcon, SunIcon } from "./Icons";
 
 interface SettingsViewProps {
   settings: AppSettings;
+  resolvedTheme: "dark" | "light";
+  systemPrefersDark: boolean;
   t: Translations;
-  onSave: (next: AppSettings, msg: string) => void;
+  onSave: (next: AppSettings, msg?: string) => void;
 }
 
-export function SettingsView({ settings, t, onSave }: SettingsViewProps) {
+export function SettingsView({
+  settings,
+  resolvedTheme,
+  systemPrefersDark,
+  t,
+  onSave,
+}: SettingsViewProps) {
   const [form, setForm] = useState<AppSettings>(settings);
 
   useEffect(() => {
@@ -20,6 +29,16 @@ export function SettingsView({ settings, t, onSave }: SettingsViewProps) {
     onSave(form, t.settingsSaved);
   };
 
+  const applyTheme = (theme: ThemeMode) => {
+    const next = { ...form, theme };
+    setForm(next);
+    onSave(next);
+  };
+
+  const isSystemTheme = form.theme === "system";
+  const isDarkActive = resolvedTheme === "dark";
+  const systemToneLabel = systemPrefersDark ? t.themeDark : t.themeLight;
+
   return (
     <div>
       <div className="view-header">
@@ -30,6 +49,69 @@ export function SettingsView({ settings, t, onSave }: SettingsViewProps) {
       </div>
 
       <form className="settings-layout" onSubmit={handleSubmit}>
+        <section className="settings-section">
+          <h2 className="settings-section-title">{t.settingsAppearance}</h2>
+          <div className="settings-toggles">
+            <div className="theme-switch-row">
+              <div className="cell-stack">
+                <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                  <MonitorIcon size={14} />
+                  <span className="item-name">{t.settingsThemeSystem}</span>
+                  <span className="tag">
+                    {t.themeSystemActive} · {systemToneLabel}
+                  </span>
+                </div>
+                <span className="muted" style={{ fontSize: "11.5px" }}>
+                  {t.settingsThemeSystemDesc}
+                </span>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={isSystemTheme}
+                className={`switch-btn ${isSystemTheme ? "checked" : ""}`}
+                onClick={() => applyTheme(isSystemTheme ? resolvedTheme : "system")}
+              >
+                <span className="switch-knob" />
+              </button>
+            </div>
+
+            <div className="theme-switch-row">
+              <div className="cell-stack">
+                <span className="item-name">{t.settingsThemeManual}</span>
+                <span className="muted" style={{ fontSize: "11.5px" }}>
+                  {t.settingsThemeManualDesc}
+                </span>
+              </div>
+              <div className="theme-switch-controls">
+                <span
+                  className={isDarkActive ? "muted" : ""}
+                  style={{ display: "inline-flex", alignItems: "center", gap: "4px", fontSize: "12px" }}
+                >
+                  <SunIcon size={13} />
+                  {t.themeLight}
+                </span>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={isDarkActive}
+                  className={`switch-btn ${isDarkActive ? "checked" : ""}`}
+                  onClick={() => applyTheme(isDarkActive ? "light" : "dark")}
+                >
+                  <span className="switch-knob" />
+                </button>
+                <span
+                  className={isDarkActive ? "" : "muted"}
+                  style={{ display: "inline-flex", alignItems: "center", gap: "4px", fontSize: "12px" }}
+                >
+                  <MoonIcon size={13} />
+                  {t.themeDark}
+                </span>
+              </div>
+            </div>
+          </div>
+        </section>
+
         <section className="settings-section">
           <h2 className="settings-section-title">{t.settingsGeneral}</h2>
           <div className="settings-grid">

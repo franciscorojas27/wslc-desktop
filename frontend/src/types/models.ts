@@ -7,9 +7,12 @@ export type NavTab =
   | "registry"
   | "settings";
 
+export type ThemeMode = "system" | "dark" | "light";
+
 export interface AppSettings {
   id: string;
   language: "en" | "es";
+  theme: ThemeMode;
   refreshIntervalMs: number;
   defaultShell: "sh" | "bash";
   consoleFontSize: number;
@@ -17,6 +20,10 @@ export interface AppSettings {
   startOnLogin: boolean;
   wslcPath: string;
   composePath: string;
+}
+
+export interface EngineStateEvent {
+  sleeping: boolean;
 }
 
 export interface TrayCommandEvent {
@@ -299,6 +306,7 @@ export interface SystemSummary {
   stacksCount: number;
   wslcReady: boolean;
   composeReady: boolean;
+  engineSleeping: boolean;
   error: string;
 }
 

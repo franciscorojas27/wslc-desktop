@@ -59,6 +59,26 @@ export interface Translations {
   pruneUnused: string;
   noContainers: string;
   noStacks: string;
+  engineStopped: string;
+  wake: string;
+  shutdownEngine: string;
+  shutdownEngineDesc: string;
+  shutdownEngineConfirmTitle: string;
+  shutdownEngineConfirmMsg: string;
+  shutdownConfirmBtn: string;
+  cancel: string;
+  wakeEngine: string;
+  wakeEngineDesc: string;
+  sleepCardTitle: string;
+  sleepCardDesc: string;
+  settingsAppearance: string;
+  settingsThemeSystem: string;
+  settingsThemeSystemDesc: string;
+  settingsThemeManual: string;
+  settingsThemeManualDesc: string;
+  themeDark: string;
+  themeLight: string;
+  themeSystemActive: string;
 }
 
 const en: Translations = {
@@ -120,6 +140,28 @@ const en: Translations = {
   pruneUnused: "Prune Unused Resources",
   noContainers: "No containers found",
   noStacks: "No stacks detected yet",
+  engineStopped: "Engine stopped",
+  wake: "Wake",
+  shutdownEngine: "Shutdown WSL Engine",
+  shutdownEngineDesc: "Run wsl --shutdown and enter sleep mode to free RAM",
+  shutdownEngineConfirmTitle: "Shutdown WSL Engine",
+  shutdownEngineConfirmMsg:
+    "Shut down WSL2 (wsl --shutdown) to free system RAM? All running containers, logs, and terminal sessions will be closed.",
+  shutdownConfirmBtn: "Shutdown Engine",
+  cancel: "Cancel",
+  wakeEngine: "Wake WSL Engine",
+  wakeEngineDesc: "Resume polling and reconnect to the WSL container engine",
+  sleepCardTitle: "WSL engine is stopped",
+  sleepCardDesc:
+    "WSL2 was shut down to free system RAM. Wake the engine to manage your containers and stacks.",
+  settingsAppearance: "Appearance",
+  settingsThemeSystem: "Follow System Theme (Recommended)",
+  settingsThemeSystemDesc: "Always prioritize Windows light or dark mode automatically",
+  settingsThemeManual: "Light / Dark Mode",
+  settingsThemeManualDesc: "Switch between light and pure black dark mode manually",
+  themeDark: "Dark",
+  themeLight: "Light",
+  themeSystemActive: "System",
 };
 
 const es: Translations = {
@@ -181,6 +223,28 @@ const es: Translations = {
   pruneUnused: "Limpiar Recursos sin Uso",
   noContainers: "No se encontraron contenedores",
   noStacks: "No hay stacks detectados",
+  engineStopped: "Motor apagado",
+  wake: "Encender",
+  shutdownEngine: "Apagar motor WSL",
+  shutdownEngineDesc: "Ejecutar wsl --shutdown y entrar en modo reposo para liberar RAM",
+  shutdownEngineConfirmTitle: "Apagar motor WSL",
+  shutdownEngineConfirmMsg:
+    "¿Apagar WSL2 (wsl --shutdown) para liberar memoria RAM? Se detendrán todos los contenedores, logs y sesiones de terminal activas.",
+  shutdownConfirmBtn: "Apagar motor",
+  cancel: "Cancelar",
+  wakeEngine: "Encender motor WSL",
+  wakeEngineDesc: "Reanudar el sondeo y reconectar con el motor de contenedores WSL",
+  sleepCardTitle: "Motor WSL apagado",
+  sleepCardDesc:
+    "WSL2 se apagó para liberar memoria RAM. Enciende el motor para gestionar tus contenedores y stacks.",
+  settingsAppearance: "Apariencia",
+  settingsThemeSystem: "Usar tono del sistema (Recomendado)",
+  settingsThemeSystemDesc: "Prioriza siempre el modo claro u oscuro de Windows automáticamente",
+  settingsThemeManual: "Modo Claro / Oscuro",
+  settingsThemeManualDesc: "Cambia manualmente entre modo claro y modo oscuro negro puro",
+  themeDark: "Oscuro",
+  themeLight: "Claro",
+  themeSystemActive: "Sistema",
 };
 
 export function getTranslations(lang: string): Translations {

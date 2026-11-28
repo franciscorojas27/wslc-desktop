@@ -33,6 +33,7 @@ func init() {
 	application.RegisterEvent[domain.SystemSummary]("hub:summary")
 	application.RegisterEvent[config.AppSettings]("hub:settings")
 	application.RegisterEvent[domain.TrayCommandEvent]("hub:tray:command")
+	application.RegisterEvent[domain.EngineStateEvent]("hub:engine:sleeping")
 	application.RegisterEvent[string]("hub:refresh")
 }
 
@@ -230,16 +231,31 @@ func main() {
 	bridge.mu.Unlock()
 
 	triggerTraySync = func() {
+		sleeping := hubSvc.IsEngineSleeping()
+		if sleeping {
+			dynTray.Refresh(settingsSvc.Get().Language, true, nil, nil, nil)
+			return
+		}
 		containers, _ := hubSvc.ListContainers()
 		stacks, _ := hubSvc.ListStacks()
 		stats, _ := hubSvc.GetStats()
-		dynTray.Refresh(settingsSvc.Get().Language, stacks, containers, stats)
+		dynTray.Refresh(settingsSvc.Get().Language, false, stacks, containers, stats)
 	}
+
+	hubSvc.SetEngineStateCallback(func(_ bool) {
+		if triggerTraySync != nil {
+			go triggerTraySync()
+		}
+	})
 
 	statsSvc.Start()
 
 	go func() {
 		syncAll := func() {
+			if hubSvc.IsEngineSleeping() {
+				triggerTraySync()
+				return
+			}
 			summary := hubSvc.GetSummary()
 			app.Event.Emit("hub:summary", summary)
 			triggerTraySync()

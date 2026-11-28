@@ -3,7 +3,7 @@ import { hubApi } from "./api/hub";
 import { CommandPaletteModal } from "./components/CommandPaletteModal";
 import { ConsoleDock } from "./components/ConsoleDock";
 import { ContainersView } from "./components/ContainersView";
-import { ConsoleIcon } from "./components/Icons";
+import { CloseIcon, ConsoleIcon, PowerIcon } from "./components/Icons";
 import { ImagesView } from "./components/ImagesView";
 import { InspectDrawer } from "./components/InspectDrawer";
 import { NetworksView } from "./components/NetworksView";
@@ -23,8 +23,36 @@ export function App() {
   const [pruneOpen, setPruneOpen] = useState(false);
   const [pruneBusy, setPruneBusy] = useState(false);
   const [pruneResult, setPruneResult] = useState<PruneSummary | null>(null);
+  const [shutdownConfirmOpen, setShutdownConfirmOpen] = useState(false);
+  const [systemPrefersDark, setSystemPrefersDark] = useState<boolean>(() =>
+    typeof window !== "undefined"
+      ? window.matchMedia("(prefers-color-scheme: dark)").matches
+      : true
+  );
   const hub = useHub();
   const t = getTranslations(hub.settings.language);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const onChange = (ev: MediaQueryListEvent) => setSystemPrefersDark(ev.matches);
+    setSystemPrefersDark(mq.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+
+  const resolvedTheme: "dark" | "light" =
+    hub.settings.theme === "dark"
+      ? "dark"
+      : hub.settings.theme === "light"
+      ? "light"
+      : systemPrefersDark
+      ? "dark"
+      : "light";
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = resolvedTheme;
+    document.documentElement.style.colorScheme = resolvedTheme;
+  }, [resolvedTheme]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -73,6 +101,12 @@ export function App() {
     );
   };
 
+  const handleConfirmShutdown = async () => {
+    setShutdownConfirmOpen(false);
+    await hub.shutdownEngine();
+    hub.showToast(t.engineStopped);
+  };
+
   return (
     <div className="app-shell">
       <Sidebar
@@ -81,6 +115,9 @@ export function App() {
         onSelectTab={setActiveTab}
         onOpenPalette={() => setPaletteOpen(true)}
         summary={hub.summary}
+        engineSleeping={hub.engineSleeping}
+        onRequestShutdown={() => setShutdownConfirmOpen(true)}
+        onWakeEngine={() => void hub.wakeEngine()}
       />
 
       <main className="workspace">
@@ -127,6 +164,8 @@ export function App() {
               statsByContainer={hub.statsByContainer}
               loading={hub.loading}
               busyKey={hub.busyKey}
+              engineSleeping={hub.engineSleeping}
+              onWakeEngine={() => void hub.wakeEngine()}
               onRefresh={() => void hub.refreshAll()}
               onOpenPrune={() => setPruneOpen(true)}
               onRunAction={hub.runAction}
@@ -145,6 +184,8 @@ export function App() {
               stacks={hub.stacks}
               statsByContainer={hub.statsByContainer}
               busyKey={hub.busyKey}
+              engineSleeping={hub.engineSleeping}
+              onWakeEngine={() => void hub.wakeEngine()}
               onRefresh={() => void hub.refreshAll()}
               onRunAction={hub.runAction}
               onOpenLogs={(id, name) => void hub.openLogs(id, name)}
@@ -204,6 +245,8 @@ export function App() {
           {activeTab === "settings" && (
             <SettingsView
               settings={hub.settings}
+              resolvedTheme={resolvedTheme}
+              systemPrefersDark={systemPrefersDark}
               t={t}
               onSave={(next, msg) => void hub.updateSettings(next, msg)}
             />
@@ -216,6 +259,7 @@ export function App() {
             activeTabId={hub.activeConsoleTabId}
             logsBySession={hub.logsBySession}
             fontSize={hub.settings.consoleFontSize}
+            theme={resolvedTheme}
             onSelectTab={hub.setActiveConsoleTabId}
             onCloseTab={hub.closeConsoleTab}
             onCloseAll={hub.closeAllConsoleTabs}
@@ -242,7 +286,9 @@ export function App() {
             </button>
           </div>
           <span className="mono muted" style={{ fontSize: "11px" }}>
-            {hub.summary.runningContainers} {t.running} · {hub.summary.stacksCount} stacks
+            {hub.engineSleeping
+              ? t.engineStopped
+              : `${hub.summary.runningContainers} ${t.running} · ${hub.summary.stacksCount} stacks`}
           </span>
         </footer>
       </main>
@@ -267,6 +313,9 @@ export function App() {
           containers={hub.containers}
           images={hub.images}
           stacks={hub.stacks}
+          engineSleeping={hub.engineSleeping}
+          onRequestShutdown={() => setShutdownConfirmOpen(true)}
+          onWakeEngine={() => void hub.wakeEngine()}
           onNavigate={setActiveTab}
           onToggleLanguage={handleToggleLanguage}
           onStartAll={() =>
@@ -312,6 +361,48 @@ export function App() {
           onConfirm={() => void handleConfirmPrune()}
           onClose={closePruneModal}
         />
+      )}
+
+      {shutdownConfirmOpen && (
+        <div className="modal-backdrop" onClick={() => setShutdownConfirmOpen(false)}>
+          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <PowerIcon size={15} />
+                <h2 className="modal-title">{t.shutdownEngineConfirmTitle}</h2>
+              </div>
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => setShutdownConfirmOpen(false)}
+              >
+                <CloseIcon />
+              </button>
+            </div>
+            <div className="modal-body">
+              <p className="secondary" style={{ margin: 0, lineHeight: 1.55 }}>
+                {t.shutdownEngineConfirmMsg}
+              </p>
+            </div>
+            <div className="modal-footer">
+              <button
+                type="button"
+                className="btn"
+                onClick={() => setShutdownConfirmOpen(false)}
+              >
+                {t.cancel}
+              </button>
+              <button
+                type="button"
+                className="btn btn-danger"
+                onClick={() => void handleConfirmShutdown()}
+              >
+                <PowerIcon size={13} />
+                {t.shutdownConfirmBtn}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {hub.toast && <div className="toast">{hub.toast}</div>}

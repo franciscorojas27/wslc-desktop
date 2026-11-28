@@ -12,6 +12,7 @@ import {
   InspectIcon,
   LogLinesIcon,
   PlayIcon,
+  PowerIcon,
   RefreshIcon,
   SearchIcon,
   SparkleIcon,
@@ -25,6 +26,8 @@ interface ContainersViewProps {
   statsByContainer: Record<string, ContainerStats>;
   loading: boolean;
   busyKey: string | null;
+  engineSleeping: boolean;
+  onWakeEngine: () => void;
   onRefresh: () => void;
   onOpenPrune: () => void;
   onRunAction: (key: string, fn: () => Promise<unknown>, successMsg?: string) => void;
@@ -44,6 +47,8 @@ export function ContainersView({
   statsByContainer,
   loading,
   busyKey,
+  engineSleeping,
+  onWakeEngine,
   onRefresh,
   onOpenPrune,
   onRunAction,
@@ -365,7 +370,25 @@ export function ContainersView({
         </div>
       </div>
 
-      {loading && containers.length === 0 ? (
+      {engineSleeping ? (
+        <div className="empty-state">
+          <div className="sleep-icon-wrap">
+            <PowerIcon size={18} />
+          </div>
+          <p className="empty-title">{t.sleepCardTitle}</p>
+          <p className="empty-desc">{t.sleepCardDesc}</p>
+          <button
+            type="button"
+            className="btn btn-primary"
+            style={{ marginTop: "8px" }}
+            disabled={busyKey === "engine:wake"}
+            onClick={onWakeEngine}
+          >
+            <PowerIcon size={13} />
+            {t.wakeEngine}
+          </button>
+        </div>
+      ) : loading && containers.length === 0 ? (
         <div className="empty-state">
           <p className="empty-title">Loading containers...</p>
         </div>
