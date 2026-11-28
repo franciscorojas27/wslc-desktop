@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { hubApi } from "../api/hub";
 import type { Translations } from "../i18n/translations";
 import type { Image, Network, RunContainerRequest } from "../types/models";
@@ -58,6 +58,13 @@ export function RunImageModal({
   const [labelsText, setLabelsText] = useState((initialRequest?.labels ?? []).join("\n"));
   const [memory, setMemory] = useState(initialRequest?.memory ?? "");
   const [cpus, setCpus] = useState(initialRequest?.cpus ?? "");
+  const advancedRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (advancedOpen && advancedRef.current) {
+      advancedRef.current.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }, [advancedOpen]);
 
   const networkOptions = useMemo(() => {
     const seen = new Set<string>(["default"]);
@@ -371,7 +378,7 @@ export function RunImageModal({
             <span>{t.runAutoRemove}</span>
           </label>
 
-          <div className="accordion-box">
+          <div ref={advancedRef} className="accordion-box">
             <button
               type="button"
               className="accordion-toggle"
