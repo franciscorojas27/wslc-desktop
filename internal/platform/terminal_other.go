@@ -19,10 +19,10 @@ type TerminalProcess struct {
 }
 
 func StartLocalShell(parentCtx context.Context, runner *CommandRunner, cols int, rows int, onData func([]byte), onExit func(string)) (*TerminalProcess, error) {
-	return StartContainerTerminal(parentCtx, runner, "", cols, rows, onData, onExit)
+	return StartContainerTerminal(parentCtx, runner, "", "sh", cols, rows, onData, onExit)
 }
 
-func StartContainerTerminal(parentCtx context.Context, runner *CommandRunner, containerID string, _ int, _ int, onData func([]byte), onExit func(string)) (*TerminalProcess, error) {
+func StartContainerTerminal(parentCtx context.Context, runner *CommandRunner, containerID string, _ string, _ int, _ int, onData func([]byte), onExit func(string)) (*TerminalProcess, error) {
 	bin, err := runner.ResolveWSLC()
 	if err != nil {
 		return nil, err

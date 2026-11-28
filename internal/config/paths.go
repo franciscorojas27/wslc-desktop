@@ -16,6 +16,7 @@ type AppPaths struct {
 	ConfigDir      string
 	StacksFile     string
 	RegistriesFile string
+	SettingsFile   string
 }
 
 func ResolvePaths() (AppPaths, error) {
@@ -28,5 +29,6 @@ func ResolvePaths() (AppPaths, error) {
 		ConfigDir:      dir,
 		StacksFile:     filepath.Join(dir, "stacks.json"),
 		RegistriesFile: filepath.Join(dir, "registries.json"),
+		SettingsFile:   filepath.Join(dir, "settings.json"),
 	}, nil
 }

@@ -8,10 +8,12 @@ import { ImagesView } from "./components/ImagesView";
 import { InspectDrawer } from "./components/InspectDrawer";
 import { PruneModal } from "./components/PruneModal";
 import { RegistryView } from "./components/RegistryView";
+import { SettingsView } from "./components/SettingsView";
 import { Sidebar } from "./components/Sidebar";
 import { StacksView } from "./components/StacksView";
 import { VolumesView } from "./components/VolumesView";
 import { useHub } from "./hooks/useHub";
+import { getTranslations } from "./i18n/translations";
 import type { NavTab, PruneSummary } from "./types/models";
 
 export function App() {
@@ -21,6 +23,7 @@ export function App() {
   const [pruneBusy, setPruneBusy] = useState(false);
   const [pruneResult, setPruneResult] = useState<PruneSummary | null>(null);
   const hub = useHub();
+  const t = getTranslations(hub.settings.language);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -61,9 +64,18 @@ export function App() {
     setPruneResult(null);
   };
 
+  const handleToggleLanguage = () => {
+    const nextLang = hub.settings.language === "es" ? "en" : "es";
+    void hub.updateSettings(
+      { ...hub.settings, language: nextLang },
+      nextLang === "es" ? "Idioma: Español" : "Language: English"
+    );
+  };
+
   return (
     <div className="app-shell">
       <Sidebar
+        t={t}
         activeTab={activeTab}
         onSelectTab={setActiveTab}
         onOpenPalette={() => setPaletteOpen(true)}
@@ -109,6 +121,7 @@ export function App() {
 
           {activeTab === "containers" && (
             <ContainersView
+              t={t}
               containers={hub.containers}
               statsByContainer={hub.statsByContainer}
               loading={hub.loading}
@@ -117,6 +130,7 @@ export function App() {
               onOpenPrune={() => setPruneOpen(true)}
               onRunAction={hub.runAction}
               onOpenLogs={(id, name) => void hub.openLogs(id, name)}
+              onOpenGroupLogs={(proj) => void hub.openGroupLogs(proj)}
               onOpenTerminal={(id, name) => void hub.openTerminal(id, name)}
               onOpenInspect={(id) => void hub.openInspect(id)}
               onCopy={(text) => void hub.copyAddress(text)}
@@ -126,11 +140,14 @@ export function App() {
 
           {activeTab === "stacks" && (
             <StacksView
+              t={t}
               stacks={hub.stacks}
+              statsByContainer={hub.statsByContainer}
               busyKey={hub.busyKey}
               onRefresh={() => void hub.refreshAll()}
               onRunAction={hub.runAction}
               onOpenLogs={(id, name) => void hub.openLogs(id, name)}
+              onOpenGroupLogs={(proj) => void hub.openGroupLogs(proj)}
               onOpenTerminal={(id, name) => void hub.openTerminal(id, name)}
               onCopy={(text) => void hub.copyAddress(text)}
               onOpenUrl={(url) => void hub.openPortUrl(url)}
@@ -170,6 +187,14 @@ export function App() {
               onToast={(msg) => hub.showToast(msg)}
             />
           )}
+
+          {activeTab === "settings" && (
+            <SettingsView
+              settings={hub.settings}
+              t={t}
+              onSave={(next, msg) => void hub.updateSettings(next, msg)}
+            />
+          )}
         </div>
 
         {hub.consoleOpen && (
@@ -177,6 +202,7 @@ export function App() {
             tabs={hub.consoleTabs}
             activeTabId={hub.activeConsoleTabId}
             logsBySession={hub.logsBySession}
+            fontSize={hub.settings.consoleFontSize}
             onSelectTab={hub.setActiveConsoleTabId}
             onCloseTab={hub.closeConsoleTab}
             onCloseAll={hub.closeAllConsoleTabs}
@@ -196,13 +222,14 @@ export function App() {
             >
               <ConsoleIcon size={12} />
               <span>
-                Console{hub.consoleTabs.length > 0 ? ` (${hub.consoleTabs.length})` : ""}
+                {t.console}
+                {hub.consoleTabs.length > 0 ? ` (${hub.consoleTabs.length})` : ""}
               </span>
               <kbd className="kbd">Ctrl `</kbd>
             </button>
           </div>
           <span className="mono muted" style={{ fontSize: "11px" }}>
-            {hub.summary.runningContainers} running · {hub.summary.stacksCount} stacks
+            {hub.summary.runningContainers} {t.running} · {hub.summary.stacksCount} stacks
           </span>
         </footer>
       </main>
@@ -223,10 +250,12 @@ export function App() {
 
       {paletteOpen && (
         <CommandPaletteModal
+          t={t}
           containers={hub.containers}
           images={hub.images}
           stacks={hub.stacks}
           onNavigate={setActiveTab}
+          onToggleLanguage={handleToggleLanguage}
           onStartAll={() =>
             hub.runAction(
               "palette:start-all",
@@ -246,6 +275,17 @@ export function App() {
           onToggleConsole={hub.toggleConsole}
           onRefresh={() => void hub.refreshAll()}
           onOpenLogs={(id, name) => void hub.openLogs(id, name)}
+          onOpenGroupLogs={(proj) => void hub.openGroupLogs(proj)}
+          onRestartStack={(st) =>
+            hub.runAction(
+              `palette:restart:${st.id}`,
+              () =>
+                st.discovered
+                  ? hubApi.restartStackByProject(st.projectName)
+                  : hubApi.stackRestart(st.id),
+              `Restarted ${st.name}`
+            )
+          }
           onOpenTerminal={(id, name) => void hub.openTerminal(id, name)}
           onOpenInspect={(id) => void hub.openInspect(id)}
           onClose={() => setPaletteOpen(false)}

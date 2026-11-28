@@ -7,6 +7,9 @@ import type { Events } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import type * as config$0 from "../../../../../wslc-hub/internal/config/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import type * as domain$0 from "../../../../../wslc-hub/internal/domain/models.js";
 
 declare module "@wailsio/runtime" {
@@ -17,10 +20,12 @@ declare module "@wailsio/runtime" {
             "hub:operation": domain$0.OperationEvent;
             "hub:pull": domain$0.PullProgressEvent;
             "hub:refresh": string;
+            "hub:settings": config$0.AppSettings;
             "hub:stats": domain$0.StatsSnapshotEvent;
             "hub:summary": domain$0.SystemSummary;
             "hub:terminal:closed": domain$0.TerminalClosedEvent;
             "hub:terminal:data": domain$0.TerminalOutputEvent;
+            "hub:tray:command": domain$0.TrayCommandEvent;
         }
     }
 }

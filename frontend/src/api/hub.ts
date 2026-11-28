@@ -1,5 +1,6 @@
 import { Call } from "@wailsio/runtime";
 import type {
+  AppSettings,
   Container,
   ContainerInspect,
   ContainerStats,
@@ -52,6 +53,11 @@ export const hubApi = {
   stackRestart: (id: string) => invoke<void>("StackRestart", id),
   startStackByProject: (projectName: string) => invoke<void>("StartStackByProject", projectName),
   stopStackByProject: (projectName: string) => invoke<void>("StopStackByProject", projectName),
+  restartStackByProject: (projectName: string) =>
+    invoke<void>("RestartStackByProject", projectName),
+
+  getSettings: () => invoke<AppSettings>("GetSettings"),
+  saveSettings: (settings: AppSettings) => invoke<AppSettings>("SaveSettings", settings),
 
   listImages: () => invoke<Image[]>("ListImages"),
   inspectImage: (id: string) => invoke<ImageInspect>("InspectImage", id),
@@ -74,6 +80,8 @@ export const hubApi = {
   removeVolume: (name: string, force: boolean) => invoke<void>("RemoveVolume", name, force),
   pruneAll: () => invoke<PruneSummary>("PruneAll"),
 
+  startGroupLogs: (projectName: string, tail = "100") =>
+    invoke<LogSession>("StartGroupLogs", projectName, tail),
   startLogs: (containerId: string, containerName: string, tail = "200") =>
     invoke<LogSession>("StartLogs", containerId, containerName, tail),
   stopLogSession: (sessionId: string) => invoke<void>("StopLogSession", sessionId),

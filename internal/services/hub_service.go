@@ -2,8 +2,10 @@ package services
 
 import (
 	"context"
+	"strings"
 	"time"
 
+	"wslc-hub/internal/config"
 	"wslc-hub/internal/domain"
 	"wslc-hub/internal/platform"
 )
@@ -17,6 +19,7 @@ type HubService struct {
 	terminal   *TerminalService
 	stats      *StatsService
 	prune      *PruneService
+	settings   *SettingsService
 	wslc       *platform.WSLCClient
 	compose    *platform.ComposeClient
 	host       DesktopHost
@@ -31,6 +34,7 @@ func NewHubService(
 	terminal *TerminalService,
 	stats *StatsService,
 	prune *PruneService,
+	settings *SettingsService,
 	wslc *platform.WSLCClient,
 	compose *platform.ComposeClient,
 	host DesktopHost,
@@ -44,6 +48,7 @@ func NewHubService(
 		terminal:   terminal,
 		stats:      stats,
 		prune:      prune,
+		settings:   settings,
 		wslc:       wslc,
 		compose:    compose,
 		host:       host,
@@ -326,6 +331,43 @@ func (h *HubService) StopStackByProject(projectName string) error {
 	return h.stacks.StopProjectContainers(ctx, projectName)
 }
 
+func (h *HubService) GetSettings() config.AppSettings {
+	return h.settings.Get()
+}
+
+func (h *HubService) SaveSettings(next config.AppSettings) (config.AppSettings, error) {
+	return h.settings.Save(next)
+}
+
+func (h *HubService) RestartStackByProject(projectName string) error {
+	ctx, cancel := h.commandContext(60 * time.Second)
+	defer cancel()
+	return h.stacks.RestartProjectContainers(ctx, projectName)
+}
+
+func (h *HubService) StartGroupLogs(projectName string, tail string) (domain.LogSession, error) {
+	ctx, cancel := h.commandContext(15 * time.Second)
+	defer cancel()
+	containers, err := h.containers.List(ctx)
+	if err != nil {
+		return domain.LogSession{}, err
+	}
+	targets := make([]GroupLogTarget, 0)
+	for _, c := range containers {
+		if strings.EqualFold(c.ComposeProject, strings.TrimSpace(projectName)) {
+			svc := c.ComposeService
+			if svc == "" {
+				svc = c.Name
+			}
+			targets = append(targets, GroupLogTarget{
+				ContainerID: c.ID,
+				ServiceName: svc,
+			})
+		}
+	}
+	return h.logs.StartGroup(projectName, targets, tail)
+}
+
 func (h *HubService) StartLogs(containerID string, containerName string, tail string) (domain.LogSession, error) {
 	return h.logs.Start(containerID, containerName, tail)
 }
@@ -343,7 +385,8 @@ func (h *HubService) StartLocalShell(cols int, rows int) (domain.TerminalSession
 }
 
 func (h *HubService) StartTerminal(containerID string, containerName string, cols int, rows int) (domain.TerminalSession, error) {
-	return h.terminal.Start(containerID, containerName, cols, rows)
+	shell := h.settings.Get().DefaultShell
+	return h.terminal.Start(containerID, containerName, shell, cols, rows)
 }
 
 func (h *HubService) ReadTerminalBuffer(sessionID string) string {

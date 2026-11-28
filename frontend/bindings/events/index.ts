@@ -34,6 +34,11 @@ export const HubPull = "hub:pull";
 export const HubRefresh = "hub:refresh";
 
 /**
+ * Name of the custom event "hub:settings".
+ */
+export const HubSettings = "hub:settings";
+
+/**
  * Name of the custom event "hub:stats".
  */
 export const HubStats = "hub:stats";
@@ -52,4 +57,9 @@ export const HubTerminalClosed = "hub:terminal:closed";
  * Name of the custom event "hub:terminal:data".
  */
 export const HubTerminalData = "hub:terminal:data";
+
+/**
+ * Name of the custom event "hub:tray:command".
+ */
+export const HubTrayCommand = "hub:tray:command";
 

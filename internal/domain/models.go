@@ -177,17 +177,28 @@ type StackEnvFile struct {
 }
 
 type LogSession struct {
-	SessionID     string `json:"sessionId"`
-	ContainerID   string `json:"containerId"`
-	ContainerName string `json:"containerName"`
+	SessionID     string   `json:"sessionId"`
+	ContainerID   string   `json:"containerId"`
+	ContainerName string   `json:"containerName"`
+	IsGroup       bool     `json:"isGroup"`
+	ProjectName   string   `json:"projectName"`
+	Services      []string `json:"services"`
 }
 
 type LogLine struct {
 	SessionID   string `json:"sessionId"`
 	ContainerID string `json:"containerId"`
+	ServiceName string `json:"serviceName"`
 	Stream      string `json:"stream"`
 	Text        string `json:"text"`
 	Timestamp   string `json:"timestamp"`
+}
+
+type TrayCommandEvent struct {
+	Action      string `json:"action"`
+	TargetID    string `json:"targetId"`
+	TargetName  string `json:"targetName"`
+	ProjectName string `json:"projectName"`
 }
 
 type LogClosedEvent struct {

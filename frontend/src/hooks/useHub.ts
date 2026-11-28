@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Events } from "@wailsio/runtime";
 import { hubApi } from "../api/hub";
 import type {
+  AppSettings,
   ConsoleTab,
   Container,
   ContainerInspect,
@@ -14,10 +15,11 @@ import type {
   Stack,
   StatsSnapshotEvent,
   SystemSummary,
+  TrayCommandEvent,
   Volume,
 } from "../types/models";
 
-const MAX_LOG_LINES = 2000;
+const MAX_LOG_LINES = 2500;
 
 export function unwrapEventData<T>(event: unknown): T {
   if (event && typeof event === "object" && "data" in event) {
@@ -31,6 +33,17 @@ export function unwrapEventData<T>(event: unknown): T {
 }
 
 export function useHub() {
+  const [settings, setSettings] = useState<AppSettings>({
+    id: "",
+    language: "en",
+    refreshIntervalMs: 5000,
+    defaultShell: "sh",
+    consoleFontSize: 13,
+    closeToTray: true,
+    startOnLogin: false,
+    wslcPath: "",
+    composePath: "",
+  });
   const [summary, setSummary] = useState<SystemSummary>({
     runningContainers: 0,
     totalContainers: 0,
@@ -74,6 +87,32 @@ export function useHub() {
     }, 2600);
   }, []);
 
+  useEffect(() => {
+    void hubApi
+      .getSettings()
+      .then((loaded) => {
+        if (loaded) {
+          setSettings(loaded);
+        }
+      })
+      .catch(() => undefined);
+  }, []);
+
+  const updateSettings = useCallback(
+    async (next: AppSettings, successMsg?: string) => {
+      try {
+        const saved = await hubApi.saveSettings(next);
+        setSettings(saved);
+        if (successMsg) {
+          showToast(successMsg);
+        }
+      } catch (err) {
+        setErrorBanner(err instanceof Error ? err.message : String(err));
+      }
+    },
+    [showToast]
+  );
+
   const refreshAll = useCallback(async () => {
     try {
       const [cList, sList, iList, vList] = await Promise.all([
@@ -114,11 +153,94 @@ export function useHub() {
 
   useEffect(() => {
     void refreshAll();
+    const intervalMs = settings.refreshIntervalMs >= 2000 ? settings.refreshIntervalMs : 5000;
     const interval = window.setInterval(() => {
       void refreshAll();
-    }, 5000);
+    }, intervalMs);
     return () => window.clearInterval(interval);
-  }, [refreshAll]);
+  }, [refreshAll, settings.refreshIntervalMs]);
+
+  const openLocalShell = useCallback(async () => {
+    try {
+      const session = await hubApi.startLocalShell(110, 24);
+      const tab: ConsoleTab = {
+        id: session.sessionId,
+        kind: "shell",
+        title: session.title || "Shell",
+        sessionId: session.sessionId,
+        usePty: session.usePty,
+      };
+      setConsoleTabs((prev) => [...prev, tab]);
+      setActiveConsoleTabId(tab.id);
+      setConsoleOpen(true);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setErrorBanner(msg);
+    }
+  }, []);
+
+  const openTerminal = useCallback(async (containerId: string, containerName: string) => {
+    try {
+      const session = await hubApi.startTerminal(containerId, containerName, 110, 24);
+      const tab: ConsoleTab = {
+        id: session.sessionId,
+        kind: "exec",
+        title: `exec: ${containerName || containerId}`,
+        sessionId: session.sessionId,
+        containerId,
+        containerName,
+        usePty: session.usePty,
+      };
+      setConsoleTabs((prev) => [...prev, tab]);
+      setActiveConsoleTabId(tab.id);
+      setConsoleOpen(true);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setErrorBanner(msg);
+    }
+  }, []);
+
+  const openLogs = useCallback(async (containerId: string, containerName: string) => {
+    try {
+      const session = await hubApi.startLogs(containerId, containerName, "200");
+      const tab: ConsoleTab = {
+        id: session.sessionId,
+        kind: "logs",
+        title: `logs: ${containerName || containerId}`,
+        sessionId: session.sessionId,
+        containerId,
+        containerName,
+      };
+      setLogsBySession((prev) => ({ ...prev, [session.sessionId]: [] }));
+      setConsoleTabs((prev) => [...prev, tab]);
+      setActiveConsoleTabId(tab.id);
+      setConsoleOpen(true);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setErrorBanner(msg);
+    }
+  }, []);
+
+  const openGroupLogs = useCallback(async (projectName: string) => {
+    try {
+      const session = await hubApi.startGroupLogs(projectName, "100");
+      const tab: ConsoleTab = {
+        id: session.sessionId,
+        kind: "logs",
+        title: `logs: ${projectName} [group]`,
+        sessionId: session.sessionId,
+        isGroup: true,
+        services: session.services || [],
+      };
+      setLogsBySession((prev) => ({ ...prev, [session.sessionId]: [] }));
+      setConsoleTabs((prev) => [...prev, tab]);
+      setActiveConsoleTabId(tab.id);
+      setConsoleOpen(true);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setErrorBanner(msg);
+    }
+  }, []);
 
   useEffect(() => {
     const offSummary = Events.On("hub:summary", (ev) => {
@@ -128,6 +250,29 @@ export function useHub() {
         if (data.error) {
           setErrorBanner(data.error);
         }
+      }
+    });
+
+    const offSettings = Events.On("hub:settings", (ev) => {
+      const data = unwrapEventData<AppSettings>(ev);
+      if (data) {
+        setSettings(data);
+      }
+    });
+
+    const offTrayCmd = Events.On("hub:tray:command", (ev) => {
+      const cmd = unwrapEventData<TrayCommandEvent>(ev);
+      if (!cmd) {
+        return;
+      }
+      if (cmd.action === "group-logs" && cmd.projectName) {
+        void openGroupLogs(cmd.projectName);
+      } else if (cmd.action === "terminal" && cmd.targetId) {
+        void openTerminal(cmd.targetId, cmd.targetName || cmd.targetId);
+      } else if (cmd.action === "logs" && cmd.targetId) {
+        void openLogs(cmd.targetId, cmd.targetName || cmd.targetId);
+      } else if (cmd.action === "shell") {
+        void openLocalShell();
       }
     });
 
@@ -217,6 +362,8 @@ export function useHub() {
 
     return () => {
       offSummary();
+      offSettings();
+      offTrayCmd();
       offStats();
       offRefresh();
       offOperation();
@@ -224,7 +371,7 @@ export function useHub() {
       offLogLine();
       offLogClosed();
     };
-  }, [refreshAll, showToast]);
+  }, [refreshAll, showToast, openGroupLogs, openTerminal, openLogs, openLocalShell]);
 
   const runAction = useCallback(
     async (key: string, fn: () => Promise<unknown>, successMsg?: string) => {
@@ -244,67 +391,6 @@ export function useHub() {
     },
     [refreshAll, showToast]
   );
-
-  const openLocalShell = useCallback(async () => {
-    try {
-      const session = await hubApi.startLocalShell(110, 24);
-      const tab: ConsoleTab = {
-        id: session.sessionId,
-        kind: "shell",
-        title: session.title || "WSLC Shell",
-        sessionId: session.sessionId,
-        usePty: session.usePty,
-      };
-      setConsoleTabs((prev) => [...prev, tab]);
-      setActiveConsoleTabId(tab.id);
-      setConsoleOpen(true);
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      setErrorBanner(msg);
-    }
-  }, []);
-
-  const openTerminal = useCallback(async (containerId: string, containerName: string) => {
-    try {
-      const session = await hubApi.startTerminal(containerId, containerName, 110, 24);
-      const tab: ConsoleTab = {
-        id: session.sessionId,
-        kind: "exec",
-        title: `exec: ${containerName || containerId}`,
-        sessionId: session.sessionId,
-        containerId,
-        containerName,
-        usePty: session.usePty,
-      };
-      setConsoleTabs((prev) => [...prev, tab]);
-      setActiveConsoleTabId(tab.id);
-      setConsoleOpen(true);
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      setErrorBanner(msg);
-    }
-  }, []);
-
-  const openLogs = useCallback(async (containerId: string, containerName: string) => {
-    try {
-      const session = await hubApi.startLogs(containerId, containerName, "200");
-      const tab: ConsoleTab = {
-        id: session.sessionId,
-        kind: "logs",
-        title: `logs: ${containerName || containerId}`,
-        sessionId: session.sessionId,
-        containerId,
-        containerName,
-      };
-      setLogsBySession((prev) => ({ ...prev, [session.sessionId]: [] }));
-      setConsoleTabs((prev) => [...prev, tab]);
-      setActiveConsoleTabId(tab.id);
-      setConsoleOpen(true);
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      setErrorBanner(msg);
-    }
-  }, []);
 
   const closeConsoleTab = useCallback((tab: ConsoleTab) => {
     if (tab.kind === "logs") {
@@ -400,6 +486,8 @@ export function useHub() {
   }, []);
 
   return {
+    settings,
+    updateSettings,
     summary,
     containers,
     statsByContainer,
@@ -427,6 +515,7 @@ export function useHub() {
     openLocalShell,
     openTerminal,
     openLogs,
+    openGroupLogs,
     closeConsoleTab,
     closeAllConsoleTabs,
     toggleConsole,

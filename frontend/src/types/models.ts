@@ -1,4 +1,23 @@
-export type NavTab = "containers" | "stacks" | "images" | "volumes" | "registry";
+export type NavTab = "containers" | "stacks" | "images" | "volumes" | "registry" | "settings";
+
+export interface AppSettings {
+  id: string;
+  language: "en" | "es";
+  refreshIntervalMs: number;
+  defaultShell: "sh" | "bash";
+  consoleFontSize: number;
+  closeToTray: boolean;
+  startOnLogin: boolean;
+  wslcPath: string;
+  composePath: string;
+}
+
+export interface TrayCommandEvent {
+  action: "group-logs" | "terminal" | "logs" | "shell";
+  targetId: string;
+  targetName: string;
+  projectName: string;
+}
 
 export interface PortMapping {
   hostIp: string;
@@ -171,11 +190,15 @@ export interface LogSession {
   sessionId: string;
   containerId: string;
   containerName: string;
+  isGroup?: boolean;
+  projectName?: string;
+  services?: string[];
 }
 
 export interface LogLine {
   sessionId: string;
   containerId: string;
+  serviceName?: string;
   stream: string;
   text: string;
   timestamp: string;
@@ -203,6 +226,8 @@ export interface ConsoleTab {
   sessionId: string;
   containerId?: string;
   containerName?: string;
+  isGroup?: boolean;
+  services?: string[];
   usePty?: boolean;
   closedReason?: string;
 }

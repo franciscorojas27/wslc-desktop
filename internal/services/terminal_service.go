@@ -52,7 +52,7 @@ func NewTerminalService(runner *platform.CommandRunner, emitter EventEmitter) *T
 	}
 }
 
-func (s *TerminalService) Start(containerID string, containerName string, cols int, rows int) (domain.TerminalSession, error) {
+func (s *TerminalService) Start(containerID string, containerName string, defaultShell string, cols int, rows int) (domain.TerminalSession, error) {
 	target := strings.TrimSpace(containerID)
 	if target == "" {
 		return domain.TerminalSession{}, domain.ErrNotFound
@@ -65,6 +65,7 @@ func (s *TerminalService) Start(containerID string, containerName string, cols i
 		context.Background(),
 		s.runner,
 		target,
+		defaultShell,
 		cols,
 		rows,
 		func(data []byte) {

@@ -2,7 +2,6 @@ package main
 
 import (
 	"embed"
-	"fmt"
 	"log"
 	"sync"
 	"sync/atomic"
@@ -20,8 +19,8 @@ import (
 //go:embed all:frontend/dist
 var assets embed.FS
 
-//go:embed build/windows/icon.ico
-var trayIcon []byte
+//go:embed build/appicon.png
+var trayBasePNG []byte
 
 func init() {
 	application.RegisterEvent[domain.LogLine]("hub:logs:line")
@@ -32,19 +31,15 @@ func init() {
 	application.RegisterEvent[domain.OperationEvent]("hub:operation")
 	application.RegisterEvent[domain.PullProgressEvent]("hub:pull")
 	application.RegisterEvent[domain.SystemSummary]("hub:summary")
+	application.RegisterEvent[config.AppSettings]("hub:settings")
+	application.RegisterEvent[domain.TrayCommandEvent]("hub:tray:command")
 	application.RegisterEvent[string]("hub:refresh")
 }
 
 type wailsBridge struct {
-	mu         sync.RWMutex
-	app        *application.App
-	window     *application.WebviewWindow
-	tray       *application.SystemTray
-	trayMenu   *application.Menu
-	statusItem *application.MenuItem
-	stopAllBtn *application.MenuItem
-	lastCount  int
-	hasCount   bool
+	mu     sync.RWMutex
+	app    *application.App
+	window *application.WebviewWindow
 }
 
 func (b *wailsBridge) Emit(name string, data any) {
@@ -94,35 +89,7 @@ func (b *wailsBridge) CopyText(text string) bool {
 	return app.Clipboard.SetText(text)
 }
 
-func (b *wailsBridge) UpdateTrayRunningCount(running int) {
-	b.mu.Lock()
-	if b.hasCount && b.lastCount == running {
-		b.mu.Unlock()
-		return
-	}
-	b.lastCount = running
-	b.hasCount = true
-	tray := b.tray
-	statusItem := b.statusItem
-	stopAllBtn := b.stopAllBtn
-	trayMenu := b.trayMenu
-	b.mu.Unlock()
-
-	label := fmt.Sprintf("Running containers: %d", running)
-	tooltip := fmt.Sprintf("wslc-hub — %d running", running)
-	if tray != nil {
-		tray.SetTooltip(tooltip)
-	}
-	if statusItem != nil {
-		statusItem.SetLabel(label)
-	}
-	if stopAllBtn != nil {
-		stopAllBtn.SetEnabled(running > 0)
-	}
-	if trayMenu != nil {
-		trayMenu.Update()
-	}
-}
+func (b *wailsBridge) UpdateTrayRunningCount(_ int) {}
 
 func main() {
 	paths, err := config.ResolvePaths()
@@ -137,6 +104,14 @@ func main() {
 	registryClient := platform.NewRegistryClient()
 	registryStore := platform.NewRegistryStore(paths.RegistriesFile)
 	stackStore := platform.NewStackStore(paths.StacksFile)
+
+	var triggerTraySync func()
+
+	settingsSvc := services.NewSettingsService(paths.SettingsFile, runner, bridge, func(_ config.AppSettings) {
+		if triggerTraySync != nil {
+			go triggerTraySync()
+		}
+	})
 
 	containerSvc := services.NewContainerService(wslcClient)
 	stackSvc := services.NewStackService(stackStore, wslcClient, composeClient, runner, bridge)
@@ -155,6 +130,7 @@ func main() {
 		terminalSvc,
 		statsSvc,
 		pruneSvc,
+		settingsSvc,
 		wslcClient,
 		composeClient,
 		bridge,
@@ -215,8 +191,16 @@ func main() {
 		statsSvc.SetVisible(true)
 	}
 
+	quitApp := func() {
+		quitting.Store(true)
+		hubSvc.Shutdown()
+		app.Quit()
+	}
+
 	mainWindow.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
-		if quitting.Load() {
+		if quitting.Load() || !settingsSvc.Get().CloseToTray {
+			quitting.Store(true)
+			hubSvc.Shutdown()
 			return
 		}
 		statsSvc.SetVisible(false)
@@ -225,45 +209,6 @@ func main() {
 	})
 
 	tray := app.SystemTray.New()
-	tray.SetIcon(trayIcon)
-	tray.SetTooltip("wslc-hub")
-
-	trayMenu := app.NewMenu()
-	statusItem := trayMenu.Add("Running containers: 0")
-	statusItem.SetEnabled(false)
-	trayMenu.AddSeparator()
-	trayMenu.Add("Open wslc-hub").OnClick(func(_ *application.Context) {
-		showWindow()
-	})
-	trayMenu.Add("Refresh").OnClick(func(_ *application.Context) {
-		app.Event.Emit("hub:refresh", "tray")
-	})
-	stopAllBtn := trayMenu.Add("Stop all running containers")
-	stopAllBtn.SetEnabled(false)
-	stopAllBtn.OnClick(func(_ *application.Context) {
-		dlg := app.Dialog.Question().
-			SetTitle("Stop all containers").
-			SetMessage("Stop all currently running WSL containers?")
-		confirmBtn := dlg.AddButton("Stop All")
-		cancelBtn := dlg.AddButton("Cancel")
-		dlg.SetDefaultButton(cancelBtn)
-		dlg.SetCancelButton(cancelBtn)
-		confirmBtn.OnClick(func() {
-			go func() {
-				_, _ = hubSvc.StopAllRunningContainers()
-				app.Event.Emit("hub:refresh", "tray-stop-all")
-			}()
-		})
-		dlg.Show()
-	})
-	trayMenu.AddSeparator()
-	trayMenu.Add("Quit").OnClick(func(_ *application.Context) {
-		quitting.Store(true)
-		hubSvc.Shutdown()
-		app.Quit()
-	})
-
-	tray.SetMenu(trayMenu)
 	tray.OnClick(func() {
 		if mainWindow.IsVisible() {
 			mainWindow.Focus()
@@ -275,33 +220,42 @@ func main() {
 		showWindow()
 	})
 
+	dynTray := newDynamicTray(app, tray, hubSvc, trayBasePNG, showWindow, quitApp)
+
 	bridge.mu.Lock()
 	bridge.app = app
 	bridge.window = mainWindow
-	bridge.tray = tray
-	bridge.trayMenu = trayMenu
-	bridge.statusItem = statusItem
-	bridge.stopAllBtn = stopAllBtn
 	bridge.mu.Unlock()
+
+	triggerTraySync = func() {
+		containers, _ := hubSvc.ListContainers()
+		stacks, _ := hubSvc.ListStacks()
+		stats, _ := hubSvc.GetStats()
+		dynTray.Refresh(settingsSvc.Get().Language, stacks, containers, stats)
+	}
 
 	statsSvc.Start()
 
 	go func() {
-		ticker := time.NewTicker(config.DefaultPollInterval)
-		defer ticker.Stop()
-
-		emitSummary := func() {
+		syncAll := func() {
 			summary := hubSvc.GetSummary()
 			app.Event.Emit("hub:summary", summary)
+			triggerTraySync()
 		}
 
-		emitSummary()
+		syncAll()
 		for {
+			interval := time.Duration(settingsSvc.Get().RefreshIntervalMs) * time.Millisecond
+			if interval < 2*time.Second {
+				interval = 5 * time.Second
+			}
+			timer := time.NewTimer(interval)
 			select {
 			case <-stopMonitor:
+				timer.Stop()
 				return
-			case <-ticker.C:
-				emitSummary()
+			case <-timer.C:
+				syncAll()
 			}
 		}
 	}()

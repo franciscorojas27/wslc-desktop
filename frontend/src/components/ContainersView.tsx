@@ -1,8 +1,12 @@
 import { useMemo, useState } from "react";
 import { hubApi } from "../api/hub";
+import type { Translations } from "../i18n/translations";
 import type { Container, ContainerStats } from "../types/models";
 import { formatContainerStatus } from "../utils/formatStatus";
+import { aggregateGroupMetrics } from "../utils/metrics";
 import {
+  ChevronDownIcon,
+  ChevronRightIcon,
   ConsoleIcon,
   CopyIcon,
   InspectIcon,
@@ -16,6 +20,7 @@ import {
 } from "./Icons";
 
 interface ContainersViewProps {
+  t: Translations;
   containers: Container[];
   statsByContainer: Record<string, ContainerStats>;
   loading: boolean;
@@ -24,6 +29,7 @@ interface ContainersViewProps {
   onOpenPrune: () => void;
   onRunAction: (key: string, fn: () => Promise<unknown>, successMsg?: string) => void;
   onOpenLogs: (id: string, name: string) => void;
+  onOpenGroupLogs: (projectName: string) => void;
   onOpenTerminal: (id: string, name: string) => void;
   onOpenInspect: (id: string) => void;
   onCopy: (text: string) => void;
@@ -33,6 +39,7 @@ interface ContainersViewProps {
 type StateFilter = "all" | "running" | "exited";
 
 export function ContainersView({
+  t,
   containers,
   statsByContainer,
   loading,
@@ -41,6 +48,7 @@ export function ContainersView({
   onOpenPrune,
   onRunAction,
   onOpenLogs,
+  onOpenGroupLogs,
   onOpenTerminal,
   onOpenInspect,
   onCopy,
@@ -48,6 +56,7 @@ export function ContainersView({
 }: ContainersViewProps) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<StateFilter>("all");
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -70,25 +79,261 @@ export function ContainersView({
     });
   }, [containers, query, filter]);
 
+  const { composeGroups, standalone } = useMemo(() => {
+    const map = new Map<string, Container[]>();
+    const loose: Container[] = [];
+    for (const c of filtered) {
+      if (c.composeProject) {
+        const arr = map.get(c.composeProject) || [];
+        arr.push(c);
+        map.set(c.composeProject, arr);
+      } else {
+        loose.push(c);
+      }
+    }
+    const groups = Array.from(map.entries())
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([projectName, items]) => ({ projectName, items }));
+    return { composeGroups: groups, standalone: loose };
+  }, [filtered]);
+
   const runningCount = containers.filter((c) => c.state === "running").length;
+
+  const toggleGroup = (key: string) => {
+    setCollapsed((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const renderRows = (list: Container[]) => (
+    <table className="data-table">
+      <colgroup>
+        <col style={{ width: "26%" }} />
+        <col style={{ width: "19%" }} />
+        <col style={{ width: "11%" }} />
+        <col style={{ width: "15%" }} />
+        <col style={{ width: "14%" }} />
+        <col style={{ width: "15%" }} />
+      </colgroup>
+      <thead>
+        <tr>
+          <th>Container</th>
+          <th>Image</th>
+          <th>CPU / RAM</th>
+          <th>Ports</th>
+          <th>Status</th>
+          <th style={{ textAlign: "right" }}>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {list.map((c) => {
+          const isRunning = c.state === "running";
+          const rowBusy = busyKey?.startsWith(`c:${c.id}:`) ?? false;
+          const stat =
+            statsByContainer[c.shortId] ||
+            statsByContainer[c.id] ||
+            statsByContainer[c.name];
+          const formatted = formatContainerStatus(c.state, c.status);
+
+          return (
+            <tr key={c.id}>
+              <td>
+                <div className="cell-primary">
+                  <span className={`status-dot ${isRunning ? "running" : ""}`} />
+                  <div className="cell-stack">
+                    <button
+                      type="button"
+                      className="item-name-btn"
+                      title={c.name || c.shortId}
+                      onClick={() => onOpenInspect(c.id)}
+                    >
+                      {c.name || c.shortId}
+                    </button>
+                    <div className="meta-inline">
+                      <span className="mono muted" style={{ fontSize: "11px" }}>
+                        {c.shortId}
+                        {c.composeService ? ` · ${c.composeService}` : ""}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <span className="mono secondary ellipsis" title={c.image}>
+                  {c.image}
+                </span>
+              </td>
+              <td>
+                {isRunning && stat ? (
+                  <div className="metric-pair">
+                    <span>{stat.cpuPerc}</span>
+                    <span className="muted">{stat.memUsage}</span>
+                  </div>
+                ) : (
+                  <span className="muted">—</span>
+                )}
+              </td>
+              <td>
+                {c.ports && c.ports.length > 0 ? (
+                  <div className="ports-list">
+                    {c.ports.slice(0, 2).map((p) => (
+                      <span key={`${p.address}:${p.containerPort}`} className="port-item">
+                        <button
+                          type="button"
+                          className="port-link"
+                          title={`Open ${p.url}`}
+                          onClick={() => onOpenUrl(p.url)}
+                        >
+                          :{p.hostPort}
+                        </button>
+                        <span className="muted">→{p.containerPort}</span>
+                        <button
+                          type="button"
+                          className="port-copy"
+                          title={`Copy ${p.address}`}
+                          onClick={() => onCopy(p.address)}
+                        >
+                          <CopyIcon size={11} />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <span className="muted">—</span>
+                )}
+              </td>
+              <td>
+                <span
+                  className={`status-text ${
+                    formatted.tone === "running"
+                      ? "running"
+                      : formatted.tone === "warn"
+                      ? "warn"
+                      : ""
+                  }`}
+                  title={c.status || c.state}
+                >
+                  {formatted.label}
+                </span>
+              </td>
+              <td>
+                <div className="actions-row">
+                  {isRunning ? (
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      title="Stop"
+                      disabled={rowBusy}
+                      onClick={() =>
+                        onRunAction(
+                          `c:${c.id}:stop`,
+                          () => hubApi.stopContainer(c.id),
+                          `Stopped ${c.name}`
+                        )
+                      }
+                    >
+                      <StopIcon />
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      title="Start"
+                      disabled={rowBusy}
+                      onClick={() =>
+                        onRunAction(
+                          `c:${c.id}:start`,
+                          () => hubApi.startContainer(c.id),
+                          `Started ${c.name}`
+                        )
+                      }
+                    >
+                      <PlayIcon />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    title="Restart"
+                    disabled={rowBusy}
+                    onClick={() =>
+                      onRunAction(
+                        `c:${c.id}:restart`,
+                        () => hubApi.restartContainer(c.id),
+                        `Restarted ${c.name}`
+                      )
+                    }
+                  >
+                    <RefreshIcon />
+                  </button>
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    title="Live logs"
+                    onClick={() => onOpenLogs(c.id, c.name || c.shortId)}
+                  >
+                    <LogLinesIcon />
+                  </button>
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    title={
+                      isRunning
+                        ? "Interactive terminal (exec)"
+                        : "Start container to open terminal"
+                    }
+                    disabled={!isRunning}
+                    onClick={() => onOpenTerminal(c.id, c.name || c.shortId)}
+                  >
+                    <ConsoleIcon />
+                  </button>
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    title="Inspect container"
+                    onClick={() => onOpenInspect(c.id)}
+                  >
+                    <InspectIcon />
+                  </button>
+                  <button
+                    type="button"
+                    className="icon-btn danger"
+                    title="Remove container"
+                    disabled={rowBusy}
+                    onClick={() =>
+                      onRunAction(
+                        `c:${c.id}:rm`,
+                        () => hubApi.removeContainer(c.id, isRunning),
+                        `Removed ${c.name}`
+                      )
+                    }
+                  >
+                    <TrashIcon />
+                  </button>
+                </div>
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
 
   return (
     <div>
       <div className="view-header">
         <div className="view-title-group">
-          <h1 className="view-title">Containers</h1>
+          <h1 className="view-title">{t.navContainers}</h1>
           <p className="view-subtitle">
-            {runningCount} running · {containers.length} total
+            {runningCount} {t.running} · {containers.length} {t.total}
           </p>
         </div>
         <div style={{ display: "flex", gap: "8px" }}>
           <button type="button" className="btn" onClick={onOpenPrune}>
             <SparkleIcon size={13} />
-            Prune
+            {t.prune}
           </button>
           <button type="button" className="btn" onClick={onRefresh}>
             <RefreshIcon size={13} />
-            Refresh
+            {t.refresh}
           </button>
         </div>
       </div>
@@ -114,7 +359,7 @@ export function ContainersView({
               className={`segmented-btn ${filter === mode ? "active" : ""}`}
               onClick={() => setFilter(mode)}
             >
-              {mode === "all" ? "All" : mode === "running" ? "Running" : "Stopped"}
+              {mode === "all" ? t.all : mode === "running" ? t.running : t.stopped}
             </button>
           ))}
         </div>
@@ -126,224 +371,113 @@ export function ContainersView({
         </div>
       ) : filtered.length === 0 ? (
         <div className="empty-state">
-          <p className="empty-title">No containers found</p>
+          <p className="empty-title">{t.noContainers}</p>
           <p className="empty-desc">
             Start a stack from the Stacks tab, launch an image, or adjust your active filter.
           </p>
         </div>
       ) : (
-        <div className="table-card">
-          <table className="data-table">
-            <colgroup>
-              <col style={{ width: "26%" }} />
-              <col style={{ width: "19%" }} />
-              <col style={{ width: "11%" }} />
-              <col style={{ width: "15%" }} />
-              <col style={{ width: "14%" }} />
-              <col style={{ width: "15%" }} />
-            </colgroup>
-            <thead>
-              <tr>
-                <th>Container</th>
-                <th>Image</th>
-                <th>CPU / RAM</th>
-                <th>Ports</th>
-                <th>Status</th>
-                <th style={{ textAlign: "right" }}>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((c) => {
-                const isRunning = c.state === "running";
-                const rowBusy = busyKey?.startsWith(`c:${c.id}:`) ?? false;
-                const stat =
-                  statsByContainer[c.shortId] ||
-                  statsByContainer[c.id] ||
-                  statsByContainer[c.name];
-                const formatted = formatContainerStatus(c.state, c.status);
+        <div className="stack-list">
+          {composeGroups.map((group) => {
+            const isCollapsed = !!collapsed[group.projectName];
+            const groupRunning = group.items.filter((c) => c.state === "running").length;
+            const keys = group.items.flatMap((c) => [c.shortId, c.id, c.name]);
+            const metrics = aggregateGroupMetrics(keys, statsByContainer);
+            const groupBusy = busyKey?.startsWith(`grp:${group.projectName}:`) ?? false;
 
-                return (
-                  <tr key={c.id}>
-                    <td>
-                      <div className="cell-primary">
-                        <span className={`status-dot ${isRunning ? "running" : ""}`} />
-                        <div className="cell-stack">
-                          <button
-                            type="button"
-                            className="item-name-btn"
-                            title={c.name || c.shortId}
-                            onClick={() => onOpenInspect(c.id)}
-                          >
-                            {c.name || c.shortId}
-                          </button>
-                          <div className="meta-inline">
-                            <span className="mono muted" style={{ fontSize: "11px" }}>
-                              {c.shortId}
-                              {c.composeProject ? ` · ${c.composeProject}` : ""}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                    </td>
-                    <td>
-                      <span className="mono secondary ellipsis" title={c.image}>
-                        {c.image}
+            return (
+              <div key={group.projectName} className="stack-card">
+                <div className="group-header">
+                  <button
+                    type="button"
+                    className="group-toggle"
+                    onClick={() => toggleGroup(group.projectName)}
+                  >
+                    {isCollapsed ? <ChevronRightIcon /> : <ChevronDownIcon />}
+                    <span className={`status-dot ${groupRunning > 0 ? "running" : ""}`} />
+                    <span className="item-name">{group.projectName}</span>
+                    <span className="muted" style={{ fontSize: "11.5px" }}>
+                      {groupRunning}/{group.items.length} {t.running}
+                    </span>
+                    {groupRunning > 0 && (
+                      <span className="mono muted" style={{ fontSize: "11px" }}>
+                        · {metrics.cpuLabel} · {metrics.memLabel}
                       </span>
-                    </td>
-                    <td>
-                      {isRunning && stat ? (
-                        <div className="metric-pair">
-                          <span>{stat.cpuPerc}</span>
-                          <span className="muted">{stat.memUsage}</span>
-                        </div>
-                      ) : (
-                        <span className="muted">—</span>
-                      )}
-                    </td>
-                    <td>
-                      {c.ports && c.ports.length > 0 ? (
-                        <div className="ports-list">
-                          {c.ports.slice(0, 2).map((p) => (
-                            <span key={`${p.address}:${p.containerPort}`} className="port-item">
-                              <button
-                                type="button"
-                                className="port-link"
-                                title={`Open ${p.url}`}
-                                onClick={() => onOpenUrl(p.url)}
-                              >
-                                :{p.hostPort}
-                              </button>
-                              <span className="muted">→{p.containerPort}</span>
-                              <button
-                                type="button"
-                                className="port-copy"
-                                title={`Copy ${p.address}`}
-                                onClick={() => onCopy(p.address)}
-                              >
-                                <CopyIcon size={11} />
-                              </button>
-                            </span>
-                          ))}
-                        </div>
-                      ) : (
-                        <span className="muted">—</span>
-                      )}
-                    </td>
-                    <td>
-                      <span
-                        className={`status-text ${
-                          formatted.tone === "running"
-                            ? "running"
-                            : formatted.tone === "warn"
-                            ? "warn"
-                            : ""
-                        }`}
-                        title={c.status || c.state}
-                      >
-                        {formatted.label}
-                      </span>
-                    </td>
-                    <td>
-                      <div className="actions-row">
-                        {isRunning ? (
-                          <button
-                            type="button"
-                            className="icon-btn"
-                            title="Stop"
-                            disabled={rowBusy}
-                            onClick={() =>
-                              onRunAction(
-                                `c:${c.id}:stop`,
-                                () => hubApi.stopContainer(c.id),
-                                `Stopped ${c.name}`
-                              )
-                            }
-                          >
-                            <StopIcon />
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            className="icon-btn accent"
-                            title="Start"
-                            disabled={rowBusy}
-                            onClick={() =>
-                              onRunAction(
-                                `c:${c.id}:start`,
-                                () => hubApi.startContainer(c.id),
-                                `Started ${c.name}`
-                              )
-                            }
-                          >
-                            <PlayIcon />
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          className="icon-btn"
-                          title="Restart"
-                          disabled={rowBusy}
-                          onClick={() =>
-                            onRunAction(
-                              `c:${c.id}:restart`,
-                              () => hubApi.restartContainer(c.id),
-                              `Restarted ${c.name}`
-                            )
-                          }
-                        >
-                          <RefreshIcon />
-                        </button>
-                        <button
-                          type="button"
-                          className="icon-btn accent"
-                          title="Live logs"
-                          onClick={() => onOpenLogs(c.id, c.name || c.shortId)}
-                        >
-                          <LogLinesIcon />
-                        </button>
-                        <button
-                          type="button"
-                          className="icon-btn accent"
-                          title={
-                            isRunning
-                              ? "Interactive terminal (exec)"
-                              : "Start container to open terminal"
-                          }
-                          disabled={!isRunning}
-                          onClick={() => onOpenTerminal(c.id, c.name || c.shortId)}
-                        >
-                          <ConsoleIcon />
-                        </button>
-                        <button
-                          type="button"
-                          className="icon-btn"
-                          title="Inspect container"
-                          onClick={() => onOpenInspect(c.id)}
-                        >
-                          <InspectIcon />
-                        </button>
-                        <button
-                          type="button"
-                          className="icon-btn danger"
-                          title="Remove container"
-                          disabled={rowBusy}
-                          onClick={() =>
-                            onRunAction(
-                              `c:${c.id}:rm`,
-                              () => hubApi.removeContainer(c.id, isRunning),
-                              `Removed ${c.name}`
-                            )
-                          }
-                        >
-                          <TrashIcon />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                    )}
+                  </button>
+
+                  <div className="stack-actions">
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      onClick={() => onOpenGroupLogs(group.projectName)}
+                    >
+                      <LogLinesIcon size={12} />
+                      {t.groupLogs}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      disabled={groupBusy}
+                      onClick={() =>
+                        onRunAction(
+                          `grp:${group.projectName}:start`,
+                          () => hubApi.startStackByProject(group.projectName),
+                          `Started ${group.projectName}`
+                        )
+                      }
+                    >
+                      <PlayIcon size={12} />
+                      {t.startAll}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      disabled={groupBusy}
+                      onClick={() =>
+                        onRunAction(
+                          `grp:${group.projectName}:restart`,
+                          () => hubApi.restartStackByProject(group.projectName),
+                          `Restarted ${group.projectName}`
+                        )
+                      }
+                    >
+                      <RefreshIcon size={12} />
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      disabled={groupBusy}
+                      onClick={() =>
+                        onRunAction(
+                          `grp:${group.projectName}:stop`,
+                          () => hubApi.stopStackByProject(group.projectName),
+                          `Stopped ${group.projectName}`
+                        )
+                      }
+                    >
+                      <StopIcon size={12} />
+                      {t.stopAll}
+                    </button>
+                  </div>
+                </div>
+                {!isCollapsed && renderRows(group.items)}
+              </div>
+            );
+          })}
+
+          {standalone.length > 0 && (
+            <div className="table-card">
+              {composeGroups.length > 0 && (
+                <div className="group-header">
+                  <span className="item-name muted" style={{ fontSize: "12px" }}>
+                    {t.standaloneContainers} ({standalone.length})
+                  </span>
+                </div>
+              )}
+              {renderRows(standalone)}
+            </div>
+          )}
         </div>
       )}
     </div>

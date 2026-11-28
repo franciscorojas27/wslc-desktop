@@ -36,7 +36,7 @@ type TerminalProcess struct {
 	doneCh  chan struct{}
 }
 
-func StartContainerTerminal(ctx context.Context, runner *CommandRunner, containerID string, cols int, rows int, onData func([]byte), onExit func(string)) (*TerminalProcess, error) {
+func StartContainerTerminal(ctx context.Context, runner *CommandRunner, containerID string, defaultShell string, cols int, rows int, onData func([]byte), onExit func(string)) (*TerminalProcess, error) {
 	bin, err := runner.ResolveWSLC()
 	if err != nil {
 		return nil, err
@@ -48,7 +48,11 @@ func StartContainerTerminal(ctx context.Context, runner *CommandRunner, containe
 		rows = 28
 	}
 
-	cmdLine := fmt.Sprintf(`"%s" exec -it %s sh -c "command -v bash >/dev/null 2>&1 && exec bash || exec sh"`, bin, containerID)
+	shellCmd := `sh`
+	if strings.EqualFold(strings.TrimSpace(defaultShell), "bash") {
+		shellCmd = `sh -c "command -v bash >/dev/null 2>&1 && exec bash || exec sh"`
+	}
+	cmdLine := fmt.Sprintf(`"%s" exec -it %s %s`, bin, containerID, shellCmd)
 	if tp, ptyErr := startConPTYCommand(ctx, cmdLine, "", cols, rows, onData, onExit); ptyErr == nil {
 		return tp, nil
 	}

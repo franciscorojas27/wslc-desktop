@@ -7,6 +7,9 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as config$0 from "../config/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as domain$0 from "../domain/models.js";
 
 export function CloseAllTerminals(): $CancellablePromise<void> {
@@ -23,6 +26,10 @@ export function CopyText(text: string): $CancellablePromise<boolean> {
 
 export function GetRepositoryDetail(fullName: string): $CancellablePromise<domain$0.RegistryRepoDetail> {
     return $Call.ByID(421008248, fullName);
+}
+
+export function GetSettings(): $CancellablePromise<config$0.AppSettings> {
+    return $Call.ByID(1585137908);
 }
 
 export function GetStats(): $CancellablePromise<domain$0.ContainerStats[] | null> {
@@ -137,8 +144,16 @@ export function RestartContainer(id: string): $CancellablePromise<void> {
     return $Call.ByID(3097934757, id);
 }
 
+export function RestartStackByProject(projectName: string): $CancellablePromise<void> {
+    return $Call.ByID(2676802940, projectName);
+}
+
 export function RunContainer(req: domain$0.RunContainerRequest): $CancellablePromise<string> {
     return $Call.ByID(794291167, req);
+}
+
+export function SaveSettings(next: config$0.AppSettings): $CancellablePromise<config$0.AppSettings> {
+    return $Call.ByID(372540351, next);
 }
 
 export function SaveStackEnv(id: string, content: string, recreate: boolean): $CancellablePromise<void> {
@@ -171,6 +186,10 @@ export function StartAllStoppedContainers(): $CancellablePromise<number> {
 
 export function StartContainer(id: string): $CancellablePromise<void> {
     return $Call.ByID(2657612440, id);
+}
+
+export function StartGroupLogs(projectName: string, tail: string): $CancellablePromise<domain$0.LogSession> {
+    return $Call.ByID(301200775, projectName, tail);
 }
 
 export function StartLocalShell(cols: number, rows: number): $CancellablePromise<domain$0.TerminalSession> {

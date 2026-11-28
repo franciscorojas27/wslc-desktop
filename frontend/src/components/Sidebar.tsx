@@ -1,3 +1,4 @@
+import type { Translations } from "../i18n/translations";
 import type { NavTab, SystemSummary } from "../types/models";
 import {
   BoxIcon,
@@ -6,9 +7,11 @@ import {
   DiscIcon,
   LayersIcon,
   SearchIcon,
+  SettingsIcon,
 } from "./Icons";
 
 interface SidebarProps {
+  t: Translations;
   activeTab: NavTab;
   onSelectTab: (tab: NavTab) => void;
   onOpenPalette: () => void;
@@ -16,6 +19,7 @@ interface SidebarProps {
 }
 
 export function Sidebar({
+  t,
   activeTab,
   onSelectTab,
   onOpenPalette,
@@ -30,34 +34,39 @@ export function Sidebar({
   }[] = [
     {
       id: "containers",
-      label: "Containers",
+      label: t.navContainers,
       icon: <BoxIcon />,
       count: `${summary.runningContainers}/${summary.totalContainers}`,
       highlight: summary.runningContainers > 0,
     },
     {
       id: "stacks",
-      label: "Stacks",
+      label: t.navStacks,
       icon: <LayersIcon />,
       count: String(summary.stacksCount),
       highlight: summary.stacksCount > 0 && summary.runningContainers > 0,
     },
     {
       id: "images",
-      label: "Images",
+      label: t.navImages,
       icon: <DiscIcon />,
       count: String(summary.imagesCount),
     },
     {
       id: "volumes",
-      label: "Volumes",
+      label: t.navVolumes,
       icon: <DatabaseIcon />,
       count: String(summary.volumesCount),
     },
     {
       id: "registry",
-      label: "Registry",
+      label: t.navRegistry,
       icon: <CloudIcon />,
+    },
+    {
+      id: "settings",
+      label: t.navSettings,
+      icon: <SettingsIcon />,
     },
   ];
 
@@ -78,7 +87,7 @@ export function Sidebar({
       <button type="button" className="cmd-trigger" onClick={onOpenPalette}>
         <span className="cmd-trigger-left">
           <SearchIcon size={13} />
-          <span>Search...</span>
+          <span>{t.searchPlaceholder}</span>
         </span>
         <kbd className="kbd">Ctrl K</kbd>
       </button>
@@ -110,7 +119,9 @@ export function Sidebar({
             <span className={`status-dot ${engineHealthy ? "running" : "error"}`} />
             <span>wslc</span>
           </span>
-          <span className="mono muted">{summary.runningContainers} running</span>
+          <span className="mono muted">
+            {summary.runningContainers} {t.running}
+          </span>
         </div>
       </div>
     </aside>

@@ -23,13 +23,31 @@ import {
   TrashIcon,
 } from "./Icons";
 
+const SERVICE_COLORS = [
+  "#38bdf8",
+  "#22c55e",
+  "#eab308",
+  "#f472b6",
+  "#a78bfa",
+  "#fb923c",
+];
+
+function serviceColor(name: string): string {
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) {
+    hash = (hash * 31 + name.charCodeAt(i)) | 0;
+  }
+  return SERVICE_COLORS[Math.abs(hash) % SERVICE_COLORS.length];
+}
+
 interface TerminalPaneProps {
   tab: ConsoleTab;
   active: boolean;
+  fontSize: number;
   onSessionClosed: (sessionId: string, reason: string) => void;
 }
 
-function TerminalPane({ tab, active, onSessionClosed }: TerminalPaneProps) {
+function TerminalPane({ tab, active, fontSize, onSessionClosed }: TerminalPaneProps) {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const fitRef = useRef<FitAddon | null>(null);
   const termRef = useRef<Terminal | null>(null);
@@ -42,7 +60,7 @@ function TerminalPane({ tab, active, onSessionClosed }: TerminalPaneProps) {
 
     const term = new Terminal({
       cursorBlink: true,
-      fontSize: 12.5,
+      fontSize,
       fontFamily: '"JetBrains Mono", "Cascadia Code", Consolas, monospace',
       theme: {
         background: "#000000",
@@ -124,6 +142,18 @@ function TerminalPane({ tab, active, onSessionClosed }: TerminalPaneProps) {
   }, [tab.sessionId, tab.usePty, onSessionClosed]);
 
   useEffect(() => {
+    if (termRef.current && fitRef.current) {
+      termRef.current.options.fontSize = fontSize;
+      try {
+        fitRef.current.fit();
+        void hubApi.resizeTerminal(tab.sessionId, termRef.current.cols, termRef.current.rows);
+      } catch {
+        return;
+      }
+    }
+  }, [fontSize, tab.sessionId]);
+
+  useEffect(() => {
     if (active && fitRef.current && termRef.current) {
       try {
         fitRef.current.fit();
@@ -141,21 +171,45 @@ function TerminalPane({ tab, active, onSessionClosed }: TerminalPaneProps) {
 interface LogsPaneProps {
   tab: ConsoleTab;
   lines: LogLine[];
+  fontSize: number;
   onClear: (sessionId: string) => void;
 }
 
-function LogsPane({ tab, lines, onClear }: LogsPaneProps) {
+function LogsPane({ tab, lines, fontSize, onClear }: LogsPaneProps) {
   const [filter, setFilter] = useState("");
   const [paused, setPaused] = useState(false);
+  const [mutedServices, setMutedServices] = useState<Record<string, boolean>>({});
   const bodyRef = useRef<HTMLDivElement | null>(null);
+
+  const services = useMemo(() => {
+    const set = new Set<string>(tab.services || []);
+    for (const line of lines) {
+      if (line.serviceName) {
+        set.add(line.serviceName);
+      }
+    }
+    return Array.from(set).sort();
+  }, [tab.services, lines]);
+
+  const toggleService = (svc: string) => {
+    setMutedServices((prev) => ({ ...prev, [svc]: !prev[svc] }));
+  };
 
   const visibleLines = useMemo(() => {
     const q = filter.trim().toLowerCase();
-    if (!q) {
-      return lines;
-    }
-    return lines.filter((line) => line.text.toLowerCase().includes(q));
-  }, [lines, filter]);
+    return lines.filter((line) => {
+      if (line.serviceName && mutedServices[line.serviceName]) {
+        return false;
+      }
+      if (!q) {
+        return true;
+      }
+      return (
+        line.text.toLowerCase().includes(q) ||
+        (line.serviceName || "").toLowerCase().includes(q)
+      );
+    });
+  }, [lines, filter, mutedServices]);
 
   useEffect(() => {
     if (!paused && bodyRef.current) {
@@ -166,13 +220,29 @@ function LogsPane({ tab, lines, onClear }: LogsPaneProps) {
   return (
     <>
       <div className="log-toolbar">
-        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
           <span className={`tag ${tab.closedReason ? "" : "running"}`}>
             {tab.closedReason ? tab.closedReason : "live"}
           </span>
           <span className="mono muted" style={{ fontSize: "11px" }}>
             {visibleLines.length} lines
           </span>
+          {tab.isGroup &&
+            services.map((svc) => {
+              const muted = !!mutedServices[svc];
+              const color = serviceColor(svc);
+              return (
+                <button
+                  key={svc}
+                  type="button"
+                  className={`svc-chip ${muted ? "muted-chip" : ""}`}
+                  style={{ borderColor: muted ? undefined : color, color: muted ? undefined : color }}
+                  onClick={() => toggleService(svc)}
+                >
+                  {svc}
+                </button>
+              );
+            })}
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
           <input
@@ -192,13 +262,24 @@ function LogsPane({ tab, lines, onClear }: LogsPaneProps) {
         </div>
       </div>
 
-      <div ref={bodyRef} className="log-body">
+      <div ref={bodyRef} className="log-body" style={{ fontSize: `${fontSize}px` }}>
         {visibleLines.length === 0 ? (
           <div className="muted">Waiting for log output...</div>
         ) : (
           visibleLines.map((line, idx) => (
-            <div key={`${line.timestamp}-${idx}`} className="log-line">
+            <div
+              key={`${line.timestamp}-${idx}`}
+              className={`log-line ${tab.isGroup ? "group-log-line" : ""}`}
+            >
               <span className="log-time">{line.timestamp}</span>
+              {tab.isGroup && (
+                <span
+                  className="log-service-tag"
+                  style={{ color: serviceColor(line.serviceName || "svc") }}
+                >
+                  [{line.serviceName || "svc"}]
+                </span>
+              )}
               <span className={`log-text ${line.stream === "stderr" ? "stderr" : ""}`}>
                 {line.text}
               </span>
@@ -214,6 +295,7 @@ interface ConsoleDockProps {
   tabs: ConsoleTab[];
   activeTabId: string;
   logsBySession: Record<string, LogLine[]>;
+  fontSize: number;
   onSelectTab: (id: string) => void;
   onCloseTab: (tab: ConsoleTab) => void;
   onCloseAll: () => void;
@@ -227,6 +309,7 @@ export function ConsoleDock({
   tabs,
   activeTabId,
   logsBySession,
+  fontSize,
   onSelectTab,
   onCloseTab,
   onCloseAll,
@@ -289,8 +372,8 @@ export function ConsoleDock({
           ))}
           <button
             type="button"
-            className="icon-btn accent"
-            title="New WSLC Shell tab"
+            className="icon-btn"
+            title="New Shell tab"
             onClick={onNewShell}
           >
             <PlusIcon size={13} />
@@ -299,12 +382,7 @@ export function ConsoleDock({
 
         <div className="console-actions">
           {tabs.length > 0 && (
-            <button
-              type="button"
-              className="btn btn-sm"
-              title="Close all tabs"
-              onClick={onCloseAll}
-            >
+            <button type="button" className="btn btn-sm" onClick={onCloseAll}>
               Close All
             </button>
           )}
@@ -331,12 +409,14 @@ export function ConsoleDock({
                 <LogsPane
                   tab={tab}
                   lines={logsBySession[tab.sessionId] || []}
+                  fontSize={fontSize}
                   onClear={onClearLogs}
                 />
               ) : (
                 <TerminalPane
                   tab={tab}
                   active={isActive}
+                  fontSize={fontSize}
                   onSessionClosed={onSessionClosed}
                 />
               )}

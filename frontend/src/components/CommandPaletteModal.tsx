@@ -1,20 +1,35 @@
 import { useEffect, useMemo, useState } from "react";
+import type { Translations } from "../i18n/translations";
 import type { Container, Image, NavTab, Stack } from "../types/models";
-import { SearchIcon } from "./Icons";
+import {
+  BoxIcon,
+  ConsoleIcon,
+  GlobeIcon,
+  LayersIcon,
+  LogLinesIcon,
+  RefreshIcon,
+  SearchIcon,
+  SettingsIcon,
+  SparkleIcon,
+} from "./Icons";
 
-export interface PaletteCommand {
+interface PaletteItem {
   id: string;
+  group: string;
   label: string;
   subtitle: string;
-  category: string;
+  shortcut?: string;
+  icon: JSX.Element;
   run: () => void;
 }
 
 interface CommandPaletteModalProps {
+  t: Translations;
   containers: Container[];
   images: Image[];
   stacks: Stack[];
   onNavigate: (tab: NavTab) => void;
+  onToggleLanguage: () => void;
   onStartAll: () => void;
   onStopAll: () => void;
   onOpenPrune: () => void;
@@ -22,16 +37,20 @@ interface CommandPaletteModalProps {
   onToggleConsole: () => void;
   onRefresh: () => void;
   onOpenLogs: (id: string, name: string) => void;
+  onOpenGroupLogs: (projectName: string) => void;
+  onRestartStack: (stack: Stack) => void;
   onOpenTerminal: (id: string, name: string) => void;
   onOpenInspect: (id: string) => void;
   onClose: () => void;
 }
 
 export function CommandPaletteModal({
+  t,
   containers,
   images,
   stacks,
   onNavigate,
+  onToggleLanguage,
   onStartAll,
   onStopAll,
   onOpenPrune,
@@ -39,6 +58,8 @@ export function CommandPaletteModal({
   onToggleConsole,
   onRefresh,
   onOpenLogs,
+  onOpenGroupLogs,
+  onRestartStack,
   onOpenTerminal,
   onOpenInspect,
   onClose,
@@ -46,129 +67,182 @@ export function CommandPaletteModal({
   const [query, setQuery] = useState("");
   const [selectedIdx, setSelectedIdx] = useState(0);
 
-  const commands = useMemo<PaletteCommand[]>(() => {
-    const base: PaletteCommand[] = [
-      {
-        id: "action-shell",
-        label: "Open WSLC Shell",
-        subtitle: "New interactive local terminal tab",
-        category: "Action",
-        run: onOpenShell,
-      },
-      {
-        id: "action-toggle-console",
-        label: "Toggle Integrated Console",
-        subtitle: "Show or hide bottom dock (Ctrl + `)",
-        category: "Action",
-        run: onToggleConsole,
-      },
-      {
-        id: "action-start-all",
-        label: "Start All Stopped Containers",
-        subtitle: "Boot every stopped WSL container",
-        category: "Action",
-        run: onStartAll,
-      },
-      {
-        id: "action-stop-all",
-        label: "Stop All Running Containers",
-        subtitle: "Gracefully stop active containers",
-        category: "Action",
-        run: onStopAll,
-      },
-      {
-        id: "action-prune",
-        label: "Prune Unused Resources",
-        subtitle: "Remove stopped containers, unused images and orphan volumes",
-        category: "Action",
-        run: onOpenPrune,
-      },
-      {
-        id: "action-refresh",
-        label: "Refresh Workspace",
-        subtitle: "Reload containers, stacks, images and volumes",
-        category: "Action",
-        run: onRefresh,
-      },
-      {
-        id: "nav-containers",
-        label: "Go to Containers",
-        subtitle: `${containers.length} total`,
-        category: "View",
-        run: () => onNavigate("containers"),
-      },
-      {
-        id: "nav-stacks",
-        label: "Go to Stacks",
-        subtitle: `${stacks.length} stacks`,
-        category: "View",
-        run: () => onNavigate("stacks"),
-      },
-      {
-        id: "nav-images",
-        label: "Go to Images",
-        subtitle: `${images.length} images`,
-        category: "View",
-        run: () => onNavigate("images"),
-      },
-      {
-        id: "nav-volumes",
-        label: "Go to Volumes",
-        subtitle: "Persistent WSL volumes",
-        category: "View",
-        run: () => onNavigate("volumes"),
-      },
-      {
-        id: "nav-registry",
-        label: "Go to Registry",
-        subtitle: "Search Docker Hub, login, pull and push",
-        category: "View",
-        run: () => onNavigate("registry"),
-      },
-    ];
+  const items = useMemo<PaletteItem[]>(() => {
+    const list: PaletteItem[] = [];
+
+    for (const st of stacks) {
+      list.push({
+        id: `stack-logs-${st.id}`,
+        group: t.paletteComposeStacks,
+        label: `${t.groupLogs} · ${st.name}`,
+        subtitle: `${st.runningCount}/${st.totalCount} ${t.running} · ${st.directory || t.autoDetected}`,
+        icon: <LogLinesIcon size={14} />,
+        run: () => onOpenGroupLogs(st.projectName),
+      });
+      list.push({
+        id: `stack-restart-${st.id}`,
+        group: t.paletteComposeStacks,
+        label: `${t.restartGroup} · ${st.name}`,
+        subtitle: `${st.totalCount} services`,
+        icon: <RefreshIcon size={14} />,
+        run: () => onRestartStack(st),
+      });
+    }
 
     for (const c of containers) {
-      base.push({
+      const portsSummary =
+        c.ports && c.ports.length > 0 ? ` · ${c.ports.map((p) => p.address).join(", ")}` : "";
+      list.push({
         id: `c-inspect-${c.id}`,
+        group: t.paletteContainers,
         label: `Inspect ${c.name || c.shortId}`,
-        subtitle: `${c.image} · ${c.state}`,
-        category: "Container",
+        subtitle: `${c.image} · ${c.state}${portsSummary}`,
+        icon: <BoxIcon size={14} />,
         run: () => onOpenInspect(c.id),
       });
-      base.push({
+      list.push({
         id: `c-logs-${c.id}`,
+        group: t.paletteContainers,
         label: `Logs · ${c.name || c.shortId}`,
-        subtitle: "Open live log stream tab",
-        category: "Logs",
+        subtitle: `${c.image}${c.composeProject ? ` · ${c.composeProject}` : ""}`,
+        icon: <LogLinesIcon size={14} />,
         run: () => onOpenLogs(c.id, c.name || c.shortId),
       });
       if (c.state === "running") {
-        base.push({
+        list.push({
           id: `c-term-${c.id}`,
+          group: t.paletteContainers,
           label: `Terminal · ${c.name || c.shortId}`,
-          subtitle: "Open interactive shell tab",
-          category: "Terminal",
+          subtitle: `exec interactive shell · ${c.image}`,
+          icon: <ConsoleIcon size={14} />,
           run: () => onOpenTerminal(c.id, c.name || c.shortId),
         });
       }
     }
 
-    for (const img of images) {
-      base.push({
-        id: `img-${img.id}-${img.reference}`,
-        label: img.reference,
-        subtitle: `${img.size} · ${img.id}`,
-        category: "Image",
-        run: () => onNavigate("images"),
-      });
-    }
+    list.push(
+      {
+        id: "act-shell",
+        group: t.paletteQuickActions,
+        label: t.openShell,
+        subtitle: "PowerShell / wslc CLI tab",
+        shortcut: "Ctrl+`",
+        icon: <ConsoleIcon size={14} />,
+        run: onOpenShell,
+      },
+      {
+        id: "act-toggle-console",
+        group: t.paletteQuickActions,
+        label: t.toggleConsole,
+        subtitle: "Show or hide bottom console dock",
+        shortcut: "Ctrl+`",
+        icon: <ConsoleIcon size={14} />,
+        run: onToggleConsole,
+      },
+      {
+        id: "act-start-all",
+        group: t.paletteQuickActions,
+        label: t.startAllContainers,
+        subtitle: `${containers.filter((c) => c.state !== "running").length} stopped`,
+        icon: <BoxIcon size={14} />,
+        run: onStartAll,
+      },
+      {
+        id: "act-stop-all",
+        group: t.paletteQuickActions,
+        label: t.stopAllContainers,
+        subtitle: `${containers.filter((c) => c.state === "running").length} running`,
+        icon: <BoxIcon size={14} />,
+        run: onStopAll,
+      },
+      {
+        id: "act-prune",
+        group: t.paletteQuickActions,
+        label: t.pruneUnused,
+        subtitle: "Stopped containers, unused images, orphan volumes",
+        icon: <SparkleIcon size={14} />,
+        run: onOpenPrune,
+      },
+      {
+        id: "act-refresh",
+        group: t.paletteQuickActions,
+        label: t.refresh,
+        subtitle: "Reload workspace state",
+        icon: <RefreshIcon size={14} />,
+        run: onRefresh,
+      }
+    );
 
-    return base;
+    list.push(
+      {
+        id: "nav-containers",
+        group: t.paletteNavigation,
+        label: t.navContainers,
+        subtitle: `${containers.length} ${t.total}`,
+        icon: <BoxIcon size={14} />,
+        run: () => onNavigate("containers"),
+      },
+      {
+        id: "nav-stacks",
+        group: t.paletteNavigation,
+        label: t.navStacks,
+        subtitle: `${stacks.length} stacks`,
+        icon: <LayersIcon size={14} />,
+        run: () => onNavigate("stacks"),
+      },
+      {
+        id: "nav-images",
+        group: t.paletteNavigation,
+        label: t.navImages,
+        subtitle: `${images.length} images`,
+        icon: <BoxIcon size={14} />,
+        run: () => onNavigate("images"),
+      },
+      {
+        id: "nav-volumes",
+        group: t.paletteNavigation,
+        label: t.navVolumes,
+        subtitle: "Persistent WSL volumes",
+        icon: <BoxIcon size={14} />,
+        run: () => onNavigate("volumes"),
+      },
+      {
+        id: "nav-registry",
+        group: t.paletteNavigation,
+        label: t.navRegistry,
+        subtitle: "Docker Hub, tags, README, login",
+        icon: <GlobeIcon size={14} />,
+        run: () => onNavigate("registry"),
+      }
+    );
+
+    list.push(
+      {
+        id: "set-open",
+        group: t.paletteSettingsLang,
+        label: t.navSettings,
+        subtitle: t.settingsSubtitle,
+        icon: <SettingsIcon size={14} />,
+        run: () => onNavigate("settings"),
+      },
+      {
+        id: "set-lang",
+        group: t.paletteSettingsLang,
+        label: t.switchLanguage,
+        subtitle: "English / Español",
+        icon: <GlobeIcon size={14} />,
+        run: onToggleLanguage,
+      }
+    );
+
+    return list;
   }, [
+    t,
     containers,
     images,
     stacks,
     onNavigate,
+    onToggleLanguage,
     onStartAll,
     onStopAll,
     onOpenPrune,
@@ -176,6 +250,8 @@ export function CommandPaletteModal({
     onToggleConsole,
     onRefresh,
     onOpenLogs,
+    onOpenGroupLogs,
+    onRestartStack,
     onOpenTerminal,
     onOpenInspect,
   ]);
@@ -183,17 +259,32 @@ export function CommandPaletteModal({
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) {
-      return commands.slice(0, 14);
+      return items.slice(0, 24);
     }
-    return commands
+    return items
       .filter(
-        (cmd) =>
-          cmd.label.toLowerCase().includes(q) ||
-          cmd.subtitle.toLowerCase().includes(q) ||
-          cmd.category.toLowerCase().includes(q)
+        (item) =>
+          item.label.toLowerCase().includes(q) ||
+          item.subtitle.toLowerCase().includes(q) ||
+          item.group.toLowerCase().includes(q)
       )
-      .slice(0, 18);
-  }, [commands, query]);
+      .slice(0, 30);
+  }, [items, query]);
+
+  const grouped = useMemo(() => {
+    const groups: { title: string; entries: { item: PaletteItem; flatIdx: number }[] }[] = [];
+    const byName = new Map<string, { title: string; entries: { item: PaletteItem; flatIdx: number }[] }>();
+    filtered.forEach((item, flatIdx) => {
+      let bucket = byName.get(item.group);
+      if (!bucket) {
+        bucket = { title: item.group, entries: [] };
+        byName.set(item.group, bucket);
+        groups.push(bucket);
+      }
+      bucket.entries.push({ item, flatIdx });
+    });
+    return groups;
+  }, [filtered]);
 
   useEffect(() => {
     setSelectedIdx(0);
@@ -224,10 +315,10 @@ export function CommandPaletteModal({
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal-card palette-card" onClick={(e) => e.stopPropagation()}>
         <div className="palette-input-wrap">
-          <SearchIcon size={15} />
+          <SearchIcon size={16} />
           <input
             className="palette-input"
-            placeholder="Search containers, images, or run a command..."
+            placeholder={t.palettePlaceholder}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             autoFocus
@@ -237,31 +328,51 @@ export function CommandPaletteModal({
 
         <div className="palette-list">
           {filtered.length === 0 ? (
-            <div className="muted" style={{ padding: "20px", textAlign: "center" }}>
-              No matching commands
+            <div className="muted" style={{ padding: "28px", textAlign: "center" }}>
+              {t.paletteNoResults}
             </div>
           ) : (
-            filtered.map((cmd, idx) => (
-              <button
-                key={cmd.id}
-                type="button"
-                className={`palette-item ${idx === selectedIdx ? "selected" : ""}`}
-                onMouseEnter={() => setSelectedIdx(idx)}
-                onClick={() => {
-                  cmd.run();
-                  onClose();
-                }}
-              >
-                <div className="cell-stack">
-                  <span className="item-name">{cmd.label}</span>
-                  <span className="muted" style={{ fontSize: "11.5px" }}>
-                    {cmd.subtitle}
-                  </span>
-                </div>
-                <span className="tag">{cmd.category}</span>
-              </button>
+            grouped.map((g) => (
+              <div key={g.title} className="palette-group">
+                <div className="palette-group-title">{g.title}</div>
+                {g.entries.map(({ item, flatIdx }) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`palette-item ${flatIdx === selectedIdx ? "selected" : ""}`}
+                    onMouseEnter={() => setSelectedIdx(flatIdx)}
+                    onClick={() => {
+                      item.run();
+                      onClose();
+                    }}
+                  >
+                    <div className="palette-item-left">
+                      <span className="muted" style={{ display: "flex" }}>
+                        {item.icon}
+                      </span>
+                      <div className="cell-stack">
+                        <span className="item-name">{item.label}</span>
+                        <span className="muted ellipsis" style={{ fontSize: "11.5px" }}>
+                          {item.subtitle}
+                        </span>
+                      </div>
+                    </div>
+                    <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                      {item.shortcut && <kbd className="kbd">{item.shortcut}</kbd>}
+                      {flatIdx === selectedIdx && <kbd className="kbd">↵</kbd>}
+                    </div>
+                  </button>
+                ))}
+              </div>
             ))
           )}
+        </div>
+
+        <div className="palette-footer">
+          <span className="muted">
+            <kbd className="kbd">↑↓</kbd> navigate · <kbd className="kbd">↵</kbd> run ·{" "}
+            <kbd className="kbd">Ctrl+K</kbd> palette · <kbd className="kbd">Ctrl+`</kbd> console
+          </span>
         </div>
       </div>
     </div>

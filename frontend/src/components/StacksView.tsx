@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { hubApi } from "../api/hub";
-import type { Stack, StackEnvFile } from "../types/models";
+import type { Translations } from "../i18n/translations";
+import type { ContainerStats, Stack, StackEnvFile } from "../types/models";
 import { formatContainerStatus } from "../utils/formatStatus";
+import { aggregateGroupMetrics } from "../utils/metrics";
 import {
   CodeIcon,
   ConsoleIcon,
@@ -17,11 +19,14 @@ import {
 import { StackEnvModal } from "./StackEnvModal";
 
 interface StacksViewProps {
+  t: Translations;
   stacks: Stack[];
+  statsByContainer: Record<string, ContainerStats>;
   busyKey: string | null;
   onRefresh: () => void;
   onRunAction: (key: string, fn: () => Promise<unknown>, successMsg?: string) => void;
   onOpenLogs: (id: string, name: string) => void;
+  onOpenGroupLogs: (projectName: string) => void;
   onOpenTerminal: (id: string, name: string) => void;
   onCopy: (text: string) => void;
   onOpenUrl: (url: string) => void;
@@ -29,11 +34,14 @@ interface StacksViewProps {
 }
 
 export function StacksView({
+  t,
   stacks,
+  statsByContainer,
   busyKey,
   onRefresh,
   onRunAction,
   onOpenLogs,
+  onOpenGroupLogs,
   onOpenTerminal,
   onCopy,
   onOpenUrl,
@@ -57,15 +65,15 @@ export function StacksView({
     <div>
       <div className="view-header">
         <div className="view-title-group">
-          <h1 className="view-title">Stacks</h1>
+          <h1 className="view-title">{t.navStacks}</h1>
           <p className="view-subtitle">
-            {stacks.length} compose stack(s) · registered & auto-detected
+            {stacks.length} compose stack(s)
           </p>
         </div>
         <div style={{ display: "flex", gap: "8px" }}>
           <button type="button" className="btn" onClick={onRefresh}>
             <RefreshIcon size={13} />
-            Refresh
+            {t.refresh}
           </button>
           <button
             type="button"
@@ -80,14 +88,14 @@ export function StacksView({
             }
           >
             <FolderPlusIcon size={14} />
-            Register Stack
+            {t.registerStack}
           </button>
         </div>
       </div>
 
       {stacks.length === 0 ? (
         <div className="empty-state">
-          <p className="empty-title">No stacks detected yet</p>
+          <p className="empty-title">{t.noStacks}</p>
           <p className="empty-desc">
             Select a project folder containing a compose.yaml or compose.yml file to manage its full lifecycle from here.
           </p>
@@ -104,13 +112,18 @@ export function StacksView({
             }
           >
             <FolderPlusIcon size={14} />
-            Register compose folder
+            {t.registerStack}
           </button>
         </div>
       ) : (
         <div className="stack-list">
           {stacks.map((stack) => {
             const stackBusy = busyKey?.startsWith(`s:${stack.id}:`) ?? false;
+            const keys = stack.services.flatMap((s) =>
+              [s.containerId, s.containerName].filter(Boolean)
+            );
+            const metrics = aggregateGroupMetrics(keys, statsByContainer);
+
             return (
               <div key={stack.id} className="stack-card">
                 <div className="stack-card-header">
@@ -125,28 +138,35 @@ export function StacksView({
                       }`}
                     />
                     <div className="cell-stack">
-                      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
                         <span className="item-name">{stack.name}</span>
-                        <span
-                          className={`tag ${
-                            stack.status === "running"
-                              ? "running"
-                              : stack.status === "partial"
-                              ? "partial"
-                              : ""
-                          }`}
-                        >
-                          {stack.runningCount}/{stack.totalCount} running
+                        <span className={`status-text ${stack.runningCount > 0 ? "running" : ""}`}>
+                          {stack.runningCount}/{stack.totalCount} {t.running}
                         </span>
-                        {stack.discovered && <span className="tag compose">Auto-detected</span>}
+                        {stack.runningCount > 0 && (
+                          <span className="mono muted" style={{ fontSize: "11px" }}>
+                            · {metrics.cpuLabel} · {metrics.memLabel}
+                          </span>
+                        )}
+                        {stack.discovered && <span className="tag">{t.autoDetected}</span>}
                       </div>
                       <span className="stack-path" title={stack.composeFile || stack.projectName}>
-                        {stack.directory || "Detected via com.wslc.compose.project label"}
+                        {stack.directory || "com.wslc.compose.project"}
                       </span>
                     </div>
                   </div>
 
                   <div className="stack-actions">
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      title={t.groupLogs}
+                      onClick={() => onOpenGroupLogs(stack.projectName)}
+                    >
+                      <LogLinesIcon size={12} />
+                      {t.groupLogs}
+                    </button>
+
                     {stack.discovered ? (
                       <>
                         <button
@@ -162,7 +182,22 @@ export function StacksView({
                           }
                         >
                           <PlayIcon size={12} />
-                          Start All
+                          {t.startAll}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          disabled={stackBusy}
+                          onClick={() =>
+                            onRunAction(
+                              `s:${stack.id}:restart`,
+                              () => hubApi.restartStackByProject(stack.projectName),
+                              `Restarted ${stack.name}`
+                            )
+                          }
+                        >
+                          <RefreshIcon size={12} />
+                          {t.restartGroup}
                         </button>
                         <button
                           type="button"
@@ -177,7 +212,7 @@ export function StacksView({
                           }
                         >
                           <StopIcon size={12} />
-                          Stop All
+                          {t.stopAll}
                         </button>
                         <button
                           type="button"
@@ -191,7 +226,7 @@ export function StacksView({
                           }
                         >
                           <FolderPlusIcon size={12} />
-                          Link Folder
+                          {t.linkFolder}
                         </button>
                       </>
                     ) : (
@@ -241,13 +276,27 @@ export function StacksView({
                           disabled={stackBusy}
                           onClick={() =>
                             onRunAction(
+                              `s:${stack.id}:restart`,
+                              () => hubApi.stackRestart(stack.id),
+                              `Restarted ${stack.name}`
+                            )
+                          }
+                        >
+                          <RefreshIcon size={12} />
+                          Restart
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          disabled={stackBusy}
+                          onClick={() =>
+                            onRunAction(
                               `s:${stack.id}:rebuild`,
                               () => hubApi.stackUp(stack.id, true),
                               `Rebuilt stack ${stack.name}`
                             )
                           }
                         >
-                          <RefreshIcon size={12} />
                           Rebuild
                         </button>
                         <button
@@ -367,7 +416,7 @@ export function StacksView({
                             <div className="actions-row">
                               <button
                                 type="button"
-                                className="icon-btn accent"
+                                className="icon-btn"
                                 title="Live logs"
                                 disabled={!svc.containerId}
                                 onClick={() =>
@@ -378,7 +427,7 @@ export function StacksView({
                               </button>
                               <button
                                 type="button"
-                                className="icon-btn accent"
+                                className="icon-btn"
                                 title={
                                   running
                                     ? "Interactive terminal"

@@ -20,10 +20,21 @@ const maxStreamLineBytes = 512 * 1024
 
 var ansiEscapeRe = regexp.MustCompile(`\x1b\[[0-9;?]*[a-zA-Z]`)
 
-type CommandRunner struct{}
+type CommandRunner struct {
+	mu          sync.RWMutex
+	wslcPath    string
+	composePath string
+}
 
 func NewCommandRunner() *CommandRunner {
 	return &CommandRunner{}
+}
+
+func (r *CommandRunner) SetBinaryOverrides(wslcPath string, composePath string) {
+	r.mu.Lock()
+	r.wslcPath = strings.TrimSpace(wslcPath)
+	r.composePath = strings.TrimSpace(composePath)
+	r.mu.Unlock()
 }
 
 func (r *CommandRunner) ResolveBinary(names ...string) (string, error) {
@@ -41,6 +52,12 @@ func (r *CommandRunner) ResolveBinary(names ...string) (string, error) {
 }
 
 func (r *CommandRunner) ResolveWSLC() (string, error) {
+	r.mu.RLock()
+	override := r.wslcPath
+	r.mu.RUnlock()
+	if override != "" {
+		return override, nil
+	}
 	if goruntime.GOOS == "windows" {
 		return r.ResolveBinary("wslc.exe", "wslc")
 	}
@@ -48,6 +65,12 @@ func (r *CommandRunner) ResolveWSLC() (string, error) {
 }
 
 func (r *CommandRunner) ResolveCompose() (string, error) {
+	r.mu.RLock()
+	override := r.composePath
+	r.mu.RUnlock()
+	if override != "" {
+		return override, nil
+	}
 	if goruntime.GOOS == "windows" {
 		return r.ResolveBinary("wslc-compose.exe", "wslc-compose")
 	}

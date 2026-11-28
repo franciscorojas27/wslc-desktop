@@ -34,5 +34,6 @@ export type {
     TerminalClosedEvent,
     TerminalOutputEvent,
     TerminalSession,
+    TrayCommandEvent,
     Volume
 } from "./models.js";

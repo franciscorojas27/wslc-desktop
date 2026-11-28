@@ -278,6 +278,23 @@ func (s *StackService) StopProjectContainers(ctx context.Context, projectName st
 	return errors.Join(errs...)
 }
 
+func (s *StackService) RestartProjectContainers(ctx context.Context, projectName string) error {
+	containers, err := s.wslc.ListContainers(ctx)
+	if err != nil {
+		return err
+	}
+	var errs []error
+	for _, c := range containers {
+		if !strings.EqualFold(c.ComposeProject, strings.TrimSpace(projectName)) {
+			continue
+		}
+		if restartErr := s.wslc.RestartContainer(ctx, c.ID); restartErr != nil {
+			errs = append(errs, restartErr)
+		}
+	}
+	return errors.Join(errs...)
+}
+
 func applyContainerToStackService(svc *domain.StackService, c domain.Container) {
 	svc.ContainerID = c.ID
 	svc.ContainerName = c.Name

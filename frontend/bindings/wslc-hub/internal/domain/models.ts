@@ -114,6 +114,7 @@ export interface LogClosedEvent {
 export interface LogLine {
     "sessionId": string;
     "containerId": string;
+    "serviceName": string;
     "stream": string;
     "text": string;
     "timestamp": string;
@@ -123,6 +124,9 @@ export interface LogSession {
     "sessionId": string;
     "containerId": string;
     "containerName": string;
+    "isGroup": boolean;
+    "projectName": string;
+    "services": string[] | null;
 }
 
 export interface OperationEvent {
@@ -309,6 +313,13 @@ export interface TerminalSession {
     "containerId": string;
     "containerName": string;
     "usePty": boolean;
+}
+
+export interface TrayCommandEvent {
+    "action": string;
+    "targetId": string;
+    "targetName": string;
+    "projectName": string;
 }
 
 export interface Volume {

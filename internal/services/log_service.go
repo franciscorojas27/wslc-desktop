@@ -3,6 +3,7 @@ package services
 import (
 	"context"
 	"errors"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -13,6 +14,11 @@ import (
 	"wslc-hub/internal/domain"
 	"wslc-hub/internal/platform"
 )
+
+type GroupLogTarget struct {
+	ContainerID string
+	ServiceName string
+}
 
 type LogService struct {
 	wslc    *platform.WSLCClient
@@ -85,6 +91,92 @@ func (s *LogService) Start(containerID string, containerName string, tail string
 				SessionID:   sessionID,
 				ContainerID: target,
 				Reason:      reason,
+			})
+		}
+	}()
+
+	return session, nil
+}
+
+func (s *LogService) StartGroup(projectName string, targets []GroupLogTarget, tail string) (domain.LogSession, error) {
+	if len(targets) == 0 {
+		return domain.LogSession{}, domain.ErrNotFound
+	}
+	if strings.TrimSpace(tail) == "" {
+		tail = "100"
+	}
+
+	sessionID := uuid.NewString()
+	streamCtx, cancel := context.WithCancel(context.Background())
+
+	s.mu.Lock()
+	s.sessions[sessionID] = cancel
+	s.mu.Unlock()
+
+	serviceNames := make([]string, 0, len(targets))
+	seen := make(map[string]bool, len(targets))
+	for _, t := range targets {
+		name := strings.TrimSpace(t.ServiceName)
+		if name == "" {
+			name = t.ContainerID
+		}
+		if !seen[name] {
+			seen[name] = true
+			serviceNames = append(serviceNames, name)
+		}
+	}
+	sort.Strings(serviceNames)
+
+	session := domain.LogSession{
+		SessionID:     sessionID,
+		ContainerName: projectName,
+		IsGroup:       true,
+		ProjectName:   projectName,
+		Services:      serviceNames,
+	}
+
+	go func() {
+		var wg sync.WaitGroup
+		for _, item := range targets {
+			t := item
+			svc := strings.TrimSpace(t.ServiceName)
+			if svc == "" {
+				svc = t.ContainerID
+			}
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				_ = s.wslc.StreamLogs(streamCtx, t.ContainerID, tail, func(stream string, line string) {
+					if streamCtx.Err() != nil {
+						return
+					}
+					if s.emitter != nil {
+						s.emitter.Emit("hub:logs:line", domain.LogLine{
+							SessionID:   sessionID,
+							ContainerID: t.ContainerID,
+							ServiceName: svc,
+							Stream:      stream,
+							Text:        line,
+							Timestamp:   time.Now().Format("15:04:05"),
+						})
+					}
+				})
+			}()
+		}
+		wg.Wait()
+
+		s.mu.Lock()
+		delete(s.sessions, sessionID)
+		s.mu.Unlock()
+
+		reason := "stream ended"
+		if streamCtx.Err() != nil {
+			reason = "closed"
+		}
+		if s.emitter != nil {
+			s.emitter.Emit("hub:logs:closed", domain.LogClosedEvent{
+				SessionID: sessionID,
+				Reason:    reason,
 			})
 		}
 	}()
