@@ -256,13 +256,29 @@ func stripANSI(s string) string {
 	return ansiEscapeRe.ReplaceAllString(s, "")
 }
 
+func sanitizeWSLCError(raw string) string {
+	cleaned := strings.TrimSpace(raw)
+	if idx := strings.Index(cleaned, "If this error was unexpected"); idx >= 0 {
+		cleaned = strings.TrimSpace(cleaned[:idx])
+	}
+	if idx := strings.Index(cleaned, "Error code:"); idx >= 0 {
+		cleaned = strings.TrimSpace(cleaned[:idx])
+	}
+	return cleaned
+}
+
 func classifyCommandError(raw string, fallback error) error {
-	trimmed := strings.TrimSpace(raw)
+	trimmed := sanitizeWSLCError(raw)
 	if trimmed == "" {
 		return fallback
 	}
 	lower := strings.ToLower(trimmed)
 	switch {
+	case strings.Contains(lower, "invalid mount config") || strings.Contains(lower, "bind source path does not exist"):
+		if strings.Contains(lower, "/mnt/{") {
+			return fmt.Errorf("%w: WSL bind mount expired after a WSL restart. Link the stack folder and run Up, or remove and recreate the container", domain.ErrStaleBindMount)
+		}
+		return fmt.Errorf("%w: host bind mount path is missing (%s)", domain.ErrStaleBindMount, trimmed)
 	case strings.Contains(lower, "in use") || strings.Contains(lower, "being used") || strings.Contains(lower, "cannot remove"):
 		return fmt.Errorf("%w: %s", domain.ErrInUse, trimmed)
 	case strings.Contains(lower, "already exists") || strings.Contains(lower, "error_already_exists"):

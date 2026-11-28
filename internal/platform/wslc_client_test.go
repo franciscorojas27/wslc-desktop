@@ -2,12 +2,15 @@ package platform
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
 	"time"
+
+	"wslc-hub/internal/domain"
 )
 
 func TestParseWSLCContainerLabelsAndPorts(t *testing.T) {
@@ -159,5 +162,16 @@ func TestParseImageInspectAndRegistryStore(t *testing.T) {
 	}
 	if strings.Contains(strings.ToLower(string(content)), "password") || strings.Contains(strings.ToLower(string(content)), "token") {
 		t.Fatalf("registry store must not persist secrets")
+	}
+}
+
+func TestClassifyStaleBindMountError(t *testing.T) {
+	raw := `invalid mount config for type "bind": bind source path does not exist: /mnt/{5c41e822-172b-46a3-8d66-e98fb84dd1e8}/default.conf Error code: E_INVALIDARG If this error was unexpected, please consider searching for existing issues or filing a new issue at https://github.com/microsoft/WSL/issues.`
+	err := classifyCommandError(raw, errors.New("exit status 1"))
+	if !errors.Is(err, domain.ErrStaleBindMount) {
+		t.Fatalf("expected ErrStaleBindMount, got %v", err)
+	}
+	if strings.Contains(err.Error(), "github.com/microsoft/WSL") {
+		t.Fatalf("expected WSL boilerplate to be stripped, got %q", err.Error())
 	}
 }
