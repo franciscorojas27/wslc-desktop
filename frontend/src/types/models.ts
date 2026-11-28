@@ -466,3 +466,12 @@ export interface VolumeInspect {
   labels: Record<string, string>;
   containers: string[];
 }
+
+export interface VolumeFileEntry {
+  name: string;
+  path: string;
+  isDir: boolean;
+  sizeBytes: number;
+  sizeLabel: string;
+  modTime: string;
+}

@@ -52,6 +52,14 @@ export function CreateVolume(req: domain$0.CreateVolumeRequest): $CancellablePro
     return $Call.ByID(981655914, req);
 }
 
+export function CreateVolumeFolder(volumeName: string, relPath: string): $CancellablePromise<void> {
+    return $Call.ByID(2544351058, volumeName, relPath);
+}
+
+export function DeleteVolumePath(volumeName: string, relPath: string): $CancellablePromise<void> {
+    return $Call.ByID(1064490458, volumeName, relPath);
+}
+
 export function DisconnectNetwork(network: string, container: string): $CancellablePromise<void> {
     return $Call.ByID(2501917268, network, container);
 }
@@ -124,6 +132,10 @@ export function ListStacks(): $CancellablePromise<domain$0.Stack[] | null> {
     return $Call.ByID(2265460877);
 }
 
+export function ListVolumeFiles(volumeName: string, relPath: string): $CancellablePromise<domain$0.VolumeFileEntry[] | null> {
+    return $Call.ByID(2972859321, volumeName, relPath);
+}
+
 export function ListVolumes(): $CancellablePromise<domain$0.Volume[] | null> {
     return $Call.ByID(68775135);
 }
@@ -152,12 +164,20 @@ export function PickAndDownloadFromContainer(containerID: string, containerPath:
     return $Call.ByID(930058441, containerID, containerPath);
 }
 
+export function PickAndDownloadFromVolume(volumeName: string, relPath: string): $CancellablePromise<string> {
+    return $Call.ByID(3563080012, volumeName, relPath);
+}
+
 export function PickAndRegisterStack(): $CancellablePromise<domain$0.StackRecord> {
     return $Call.ByID(3898181137);
 }
 
 export function PickAndUploadToContainer(containerID: string, containerPath: string, pickDir: boolean): $CancellablePromise<string> {
     return $Call.ByID(4261142917, containerID, containerPath, pickDir);
+}
+
+export function PickAndUploadToVolume(volumeName: string, relDir: string): $CancellablePromise<string> {
+    return $Call.ByID(3177678392, volumeName, relDir);
 }
 
 export function PickBinaryFile(title: string): $CancellablePromise<string> {
@@ -198,6 +218,10 @@ export function ReadStackEnv(id: string): $CancellablePromise<domain$0.StackEnvF
 
 export function ReadTerminalBuffer(sessionID: string): $CancellablePromise<string> {
     return $Call.ByID(289732914, sessionID);
+}
+
+export function ReadVolumeFile(volumeName: string, relPath: string): $CancellablePromise<string> {
+    return $Call.ByID(1833191940, volumeName, relPath);
 }
 
 export function RegisterStack(dir: string): $CancellablePromise<domain$0.StackRecord> {

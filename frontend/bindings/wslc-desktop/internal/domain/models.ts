@@ -431,6 +431,15 @@ export interface Volume {
     "size": string;
 }
 
+export interface VolumeFileEntry {
+    "name": string;
+    "path": string;
+    "isDir": boolean;
+    "sizeBytes": number;
+    "sizeLabel": string;
+    "modTime": string;
+}
+
 export interface VolumeInspect {
     "name": string;
     "driver": string;

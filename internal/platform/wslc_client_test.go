@@ -229,3 +229,25 @@ func TestBuildRunContainerArgs(t *testing.T) {
 		t.Fatalf("expected --restart omitted when AutoRemove is true: %s", joined)
 	}
 }
+
+
+func TestVolumeFileExplorerParsing(t *testing.T) {
+	if _, err := sanitizeVolumeRelPath("../etc/passwd"); err == nil {
+		t.Fatalf("expected traversal error")
+	}
+	rel, err := sanitizeVolumeRelPath("/data/sub/")
+	if err != nil || rel != "data/sub" {
+		t.Fatalf("unexpected sanitized path: %q (%v)", rel, err)
+	}
+	raw := "file\t1024\t1700000000\tconfig.json\ndir\t4096\t1700000000\tlogs\n"
+	entries := parseVolumeFileEntries(raw, "data")
+	if len(entries) != 2 {
+		t.Fatalf("expected 2 entries, got %d", len(entries))
+	}
+	if !entries[0].IsDir || entries[0].Name != "logs" || entries[0].Path != "data/logs" {
+		t.Fatalf("expected dir first, got %+v", entries[0])
+	}
+	if entries[1].IsDir || entries[1].Name != "config.json" || entries[1].SizeLabel != "1.0 KB" {
+		t.Fatalf("unexpected file entry: %+v", entries[1])
+	}
+}

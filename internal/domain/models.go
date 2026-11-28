@@ -440,3 +440,12 @@ type VolumeInspect struct {
 	Labels     map[string]string `json:"labels"`
 	Containers []string          `json:"containers"`
 }
+
+type VolumeFileEntry struct {
+	Name      string `json:"name"`
+	Path      string `json:"path"`
+	IsDir     bool   `json:"isDir"`
+	SizeBytes int64  `json:"sizeBytes"`
+	SizeLabel string `json:"sizeLabel"`
+	ModTime   string `json:"modTime"`
+}

@@ -1408,3 +1408,207 @@ func (c *WSLCClient) DiskUsage(ctx context.Context) (domain.DiskUsageSummary, er
 	summary.TotalLabel = formatSizeBytes(summary.TotalBytes)
 	return summary, nil
 }
+
+
+func sanitizeVolumeRelPath(relPath string) (string, error) {
+	cleaned := strings.ReplaceAll(strings.TrimSpace(relPath), "\\", "/")
+	cleaned = strings.TrimPrefix(cleaned, "/")
+	cleaned = strings.TrimSuffix(cleaned, "/")
+	if cleaned == "" || cleaned == "." {
+		return "", nil
+	}
+	parts := strings.Split(cleaned, "/")
+	safe := make([]string, 0, len(parts))
+	for _, p := range parts {
+		if p == "" || p == "." {
+			continue
+		}
+		if p == ".." {
+			return "", fmt.Errorf("invalid path traversal")
+		}
+		safe = append(safe, p)
+	}
+	return strings.Join(safe, "/"), nil
+}
+
+func (c *WSLCClient) resolveVolumeHelperImage(ctx context.Context) string {
+	imgs, err := c.ListImages(ctx)
+	if err == nil && len(imgs) > 0 {
+		var bestAlpine string
+		var bestAlpineBytes int64 = -1
+		var smallestAny string
+		var smallestAnyBytes int64 = -1
+		for _, img := range imgs {
+			ref := strings.TrimSpace(img.Reference)
+			if ref == "" || strings.Contains(ref, "<none>") {
+				continue
+			}
+			sz := parseHumanSizeBytes(img.Size)
+			lower := strings.ToLower(ref)
+			if strings.Contains(lower, "busybox") || strings.Contains(lower, "alpine") {
+				if bestAlpine == "" || (sz > 0 && (bestAlpineBytes < 0 || sz < bestAlpineBytes)) {
+					bestAlpine = ref
+					bestAlpineBytes = sz
+				}
+			}
+			if smallestAny == "" || (sz > 0 && (smallestAnyBytes < 0 || sz < smallestAnyBytes)) {
+				smallestAny = ref
+				smallestAnyBytes = sz
+			}
+		}
+		if bestAlpine != "" {
+			return bestAlpine
+		}
+		if smallestAny != "" {
+			return smallestAny
+		}
+	}
+	return "alpine:latest"
+}
+
+func parseVolumeFileEntries(raw string, baseRel string) []domain.VolumeFileEntry {
+	entries := make([]domain.VolumeFileEntry, 0)
+	for _, line := range strings.Split(raw, "\n") {
+		trimmed := strings.TrimRight(line, "\r")
+		if trimmed == "" {
+			continue
+		}
+		parts := strings.SplitN(trimmed, "\t", 4)
+		if len(parts) < 4 {
+			continue
+		}
+		kind := strings.TrimSpace(parts[0])
+		sz, _ := strconv.ParseInt(strings.TrimSpace(parts[1]), 10, 64)
+		modUnix, _ := strconv.ParseInt(strings.TrimSpace(parts[2]), 10, 64)
+		name := parts[3]
+		if name == "" || name == "." || name == ".." {
+			continue
+		}
+		rel := name
+		if baseRel != "" {
+			rel = baseRel + "/" + name
+		}
+		isDir := kind == "dir"
+		sizeLabel := "—"
+		if !isDir {
+			sizeLabel = formatSizeBytes(sz)
+		}
+		modTime := ""
+		if modUnix > 0 {
+			modTime = strconv.FormatInt(modUnix, 10)
+		}
+		entries = append(entries, domain.VolumeFileEntry{
+			Name:      name,
+			Path:      rel,
+			IsDir:     isDir,
+			SizeBytes: sz,
+			SizeLabel: sizeLabel,
+			ModTime:   modTime,
+		})
+	}
+	sort.Slice(entries, func(i, j int) bool {
+		if entries[i].IsDir != entries[j].IsDir {
+			return entries[i].IsDir
+		}
+		return strings.ToLower(entries[i].Name) < strings.ToLower(entries[j].Name)
+	})
+	return entries
+}
+
+func (c *WSLCClient) ListVolumeFiles(ctx context.Context, volumeName string, relPath string) ([]domain.VolumeFileEntry, error) {
+	vol := strings.TrimSpace(volumeName)
+	if vol == "" {
+		return nil, domain.ErrNotFound
+	}
+	rel, err := sanitizeVolumeRelPath(relPath)
+	if err != nil {
+		return nil, err
+	}
+	target := "/vol"
+	if rel != "" {
+		target = "/vol/" + rel
+	}
+	script := `cd "$1" || exit 1
+for f in .* *; do
+  [ "$f" = "." ] || [ "$f" = ".." ] && continue
+  [ -e "$f" ] || [ -L "$f" ] || continue
+  if [ -d "$f" ]; then k="dir"; else k="file"; fi
+  sz=$(stat -c '%s' "$f" 2>/dev/null || echo 0)
+  mt=$(stat -c '%Y' "$f" 2>/dev/null || echo 0)
+  printf '%s\t%s\t%s\t%s\n' "$k" "$sz" "$mt" "$f"
+done`
+	helper := c.resolveVolumeHelperImage(ctx)
+	out, runErr := c.runWSLC(ctx, "run", "--rm", "-v", vol+":/vol", "--entrypoint", "/bin/sh", helper, "-c", script, "sh", target)
+	if runErr != nil {
+		return nil, runErr
+	}
+	return parseVolumeFileEntries(out, rel), nil
+}
+
+func (c *WSLCClient) ReadVolumeFile(ctx context.Context, volumeName string, relPath string) (string, error) {
+	vol := strings.TrimSpace(volumeName)
+	rel, err := sanitizeVolumeRelPath(relPath)
+	if vol == "" || err != nil || rel == "" {
+		return "", fmt.Errorf("valid volume file path is required")
+	}
+	helper := c.resolveVolumeHelperImage(ctx)
+	return c.runWSLC(ctx, "run", "--rm", "-v", vol+":/vol:ro", "--entrypoint", "/bin/sh", helper, "-c", `head -c 262144 "$1"`, "sh", "/vol/"+rel)
+}
+
+func (c *WSLCClient) CreateVolumeFolder(ctx context.Context, volumeName string, relPath string) error {
+	vol := strings.TrimSpace(volumeName)
+	rel, err := sanitizeVolumeRelPath(relPath)
+	if vol == "" || err != nil || rel == "" {
+		return fmt.Errorf("valid folder path is required")
+	}
+	helper := c.resolveVolumeHelperImage(ctx)
+	_, runErr := c.runWSLC(ctx, "run", "--rm", "-v", vol+":/vol", "--entrypoint", "/bin/sh", helper, "-c", `mkdir -p "$1"`, "sh", "/vol/"+rel)
+	return runErr
+}
+
+func (c *WSLCClient) DeleteVolumePath(ctx context.Context, volumeName string, relPath string) error {
+	vol := strings.TrimSpace(volumeName)
+	rel, err := sanitizeVolumeRelPath(relPath)
+	if vol == "" || err != nil || rel == "" {
+		return fmt.Errorf("refusing to delete volume root")
+	}
+	helper := c.resolveVolumeHelperImage(ctx)
+	_, runErr := c.runWSLC(ctx, "run", "--rm", "-v", vol+":/vol", "--entrypoint", "/bin/sh", helper, "-c", `rm -rf "$1"`, "sh", "/vol/"+rel)
+	return runErr
+}
+
+func (c *WSLCClient) UploadToVolume(ctx context.Context, volumeName string, relDir string, localPath string, helperName string) error {
+	vol := strings.TrimSpace(volumeName)
+	rel, err := sanitizeVolumeRelPath(relDir)
+	if vol == "" || err != nil || strings.TrimSpace(localPath) == "" {
+		return fmt.Errorf("valid volume and local path are required")
+	}
+	dest := "/vol"
+	if rel != "" {
+		dest = "/vol/" + rel
+	}
+	helper := c.resolveVolumeHelperImage(ctx)
+	if _, err := c.runWSLC(ctx, "run", "-d", "--name", helperName, "-v", vol+":/vol", "--entrypoint", "/bin/sh", helper, "-c", "sleep 60"); err != nil {
+		return err
+	}
+	defer func() {
+		_, _ = c.runWSLC(context.Background(), "remove", "-f", helperName)
+	}()
+	return c.CopyToContainer(ctx, helperName, localPath, dest)
+}
+
+func (c *WSLCClient) DownloadFromVolume(ctx context.Context, volumeName string, relPath string, localDest string, helperName string) error {
+	vol := strings.TrimSpace(volumeName)
+	rel, err := sanitizeVolumeRelPath(relPath)
+	if vol == "" || err != nil || rel == "" || strings.TrimSpace(localDest) == "" {
+		return fmt.Errorf("valid volume file and destination are required")
+	}
+	helper := c.resolveVolumeHelperImage(ctx)
+	if _, err := c.runWSLC(ctx, "run", "-d", "--name", helperName, "-v", vol+":/vol:ro", "--entrypoint", "/bin/sh", helper, "-c", "sleep 60"); err != nil {
+		return err
+	}
+	defer func() {
+		_, _ = c.runWSLC(context.Background(), "remove", "-f", helperName)
+	}()
+	return c.CopyFromContainer(ctx, helperName, "/vol/"+rel, localDest)
+}

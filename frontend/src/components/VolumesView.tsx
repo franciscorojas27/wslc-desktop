@@ -1,16 +1,21 @@
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { hubApi } from "../api/hub";
 import type { Translations } from "../i18n/translations";
-import type { Volume, VolumeInspect } from "../types/models";
+import type { Volume, VolumeFileEntry, VolumeInspect } from "../types/models";
 import {
   CloseIcon,
   CopyIcon,
+  DownloadIcon,
+  EyeIcon,
+  FileTextIcon,
   FolderOpenIcon,
+  FolderPlusIcon,
   InspectIcon,
   PlusIcon,
   RefreshIcon,
   SearchIcon,
   TrashIcon,
+  UploadIcon,
 } from "./Icons";
 
 interface VolumesViewProps {
@@ -34,6 +39,14 @@ export function VolumesView({
 }: VolumesViewProps) {
   const [query, setQuery] = useState("");
   const [inspectDetail, setInspectDetail] = useState<VolumeInspect | null>(null);
+  const [drawerTab, setDrawerTab] = useState<"overview" | "files">("overview");
+  const [currentPath, setCurrentPath] = useState("");
+  const [files, setFiles] = useState<VolumeFileEntry[]>([]);
+  const [filesLoading, setFilesLoading] = useState(false);
+  const [filesError, setFilesError] = useState("");
+  const [newFolderOpen, setNewFolderOpen] = useState(false);
+  const [newFolderName, setNewFolderName] = useState("");
+  const [preview, setPreview] = useState<{ path: string; content: string } | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [volName, setVolName] = useState("");
   const [volDriver, setVolDriver] = useState("guest");
@@ -76,6 +89,27 @@ export function VolumesView({
     }
   };
 
+  const loadFiles = useCallback(async (volumeName: string, relPath: string) => {
+    setFilesLoading(true);
+    setFilesError("");
+    try {
+      const list = await hubApi.listVolumeFiles(volumeName, relPath);
+      setFiles(list ?? []);
+      setCurrentPath(relPath);
+    } catch (err) {
+      setFilesError(err instanceof Error ? err.message : String(err));
+      setFiles([]);
+    } finally {
+      setFilesLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (inspectDetail && drawerTab === "files") {
+      void loadFiles(inspectDetail.name, currentPath);
+    }
+  }, [inspectDetail, drawerTab, loadFiles]);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) {
@@ -89,9 +123,16 @@ export function VolumesView({
     );
   }, [volumes, query]);
 
-  const handleInspect = async (name: string) => {
+  const handleInspect = async (name: string, initialTab: "overview" | "files" = "overview") => {
     try {
       const detail = await hubApi.inspectVolume(name);
+      setCurrentPath("");
+      setFiles([]);
+      setFilesError("");
+      setPreview(null);
+      setNewFolderOpen(false);
+      setNewFolderName("");
+      setDrawerTab(initialTab);
       setInspectDetail(detail);
     } catch (err) {
       onError(err instanceof Error ? err.message : String(err));
@@ -105,6 +146,84 @@ export function VolumesView({
       onError(err instanceof Error ? err.message : String(err));
     }
   };
+
+  const handleCreateFolder = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!inspectDetail || !newFolderName.trim()) {
+      return;
+    }
+    const target = currentPath
+      ? `${currentPath}/${newFolderName.trim()}`
+      : newFolderName.trim();
+    setFilesError("");
+    try {
+      await hubApi.createVolumeFolder(inspectDetail.name, target);
+      setNewFolderName("");
+      setNewFolderOpen(false);
+      await loadFiles(inspectDetail.name, currentPath);
+    } catch (err) {
+      setFilesError(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  const handleUploadFile = async () => {
+    if (!inspectDetail) {
+      return;
+    }
+    setFilesError("");
+    try {
+      const uploaded = await hubApi.pickAndUploadToVolume(inspectDetail.name, currentPath);
+      if (uploaded) {
+        await loadFiles(inspectDetail.name, currentPath);
+      }
+    } catch (err) {
+      setFilesError(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  const handleDownloadFile = async (entry: VolumeFileEntry) => {
+    if (!inspectDetail) {
+      return;
+    }
+    setFilesError("");
+    try {
+      await hubApi.pickAndDownloadFromVolume(inspectDetail.name, entry.path);
+    } catch (err) {
+      setFilesError(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  const handlePreviewFile = async (entry: VolumeFileEntry) => {
+    if (!inspectDetail) {
+      return;
+    }
+    setFilesError("");
+    try {
+      const content = await hubApi.readVolumeFile(inspectDetail.name, entry.path);
+      setPreview({ path: entry.path, content });
+    } catch (err) {
+      setFilesError(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  const handleDeleteEntry = async (entry: VolumeFileEntry) => {
+    if (!inspectDetail) {
+      return;
+    }
+    setFilesError("");
+    try {
+      await hubApi.deleteVolumePath(inspectDetail.name, entry.path);
+      if (preview?.path === entry.path) {
+        setPreview(null);
+      }
+      await loadFiles(inspectDetail.name, currentPath);
+    } catch (err) {
+      setFilesError(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  const pathSegments = currentPath ? currentPath.split("/").filter(Boolean) : [];
+  const parentPath = pathSegments.length > 1 ? pathSegments.slice(0, -1).join("/") : "";
 
   return (
     <div>
@@ -159,7 +278,7 @@ export function VolumesView({
               <col style={{ width: "12%" }} />
               <col />
               <col style={{ width: "11%" }} />
-              <col style={{ width: "86px" }} />
+              <col style={{ width: "118px" }} />
             </colgroup>
             <thead>
               <tr>
@@ -180,7 +299,7 @@ export function VolumesView({
                         type="button"
                         className="item-name-btn mono"
                         title={vol.name}
-                        onClick={() => void handleInspect(vol.name)}
+                        onClick={() => void handleInspect(vol.name, "files")}
                       >
                         {vol.name}
                       </button>
@@ -213,8 +332,16 @@ export function VolumesView({
                         <button
                           type="button"
                           className="icon-btn"
+                          title={t.exploreFiles}
+                          onClick={() => void handleInspect(vol.name, "files")}
+                        >
+                          <FolderOpenIcon />
+                        </button>
+                        <button
+                          type="button"
+                          className="icon-btn"
                           title="Inspect volume"
-                          onClick={() => void handleInspect(vol.name)}
+                          onClick={() => void handleInspect(vol.name, "overview")}
                         >
                           <InspectIcon />
                         </button>
@@ -344,7 +471,11 @@ export function VolumesView({
 
       {inspectDetail && (
         <div className="inspect-overlay" onClick={() => setInspectDetail(null)}>
-          <aside className="inspect-panel" onClick={(e) => e.stopPropagation()}>
+          <aside
+            className="inspect-panel"
+            style={{ width: "min(640px, 94vw)" }}
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="inspect-header">
               <div className="cell-stack">
                 <span className="modal-title mono">{inspectDetail.name}</span>
@@ -361,82 +492,294 @@ export function VolumesView({
               </button>
             </div>
 
+            <div className="drawer-tabs">
+              <button
+                type="button"
+                className={`drawer-tab ${drawerTab === "overview" ? "active" : ""}`}
+                onClick={() => setDrawerTab("overview")}
+              >
+                {t.overviewTab}
+              </button>
+              <button
+                type="button"
+                className={`drawer-tab ${drawerTab === "files" ? "active" : ""}`}
+                onClick={() => setDrawerTab("files")}
+              >
+                {t.filesTab}
+              </button>
+            </div>
+
             <div className="inspect-body">
-              <div className="inspect-section">
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                  <span className="inspect-section-title">Overview</span>
-                  {inspectDetail.mountpoint && (
-                    <button
-                      type="button"
-                      className="btn btn-sm"
-                      onClick={() => void handleOpenExplorer(inspectDetail.mountpoint)}
-                    >
-                      <FolderOpenIcon size={12} />
-                      {t.openInExplorer}
-                    </button>
-                  )}
-                </div>
-                <div className="kv-grid">
-                  <span className="kv-key">Name</span>
-                  <span className="kv-val mono">{inspectDetail.name}</span>
-                  <span className="kv-key">Driver</span>
-                  <span className="kv-val mono">{inspectDetail.driver || "local"}</span>
-                  <span className="kv-key">Size</span>
-                  <span className="kv-val mono">{inspectDetail.size || "—"}</span>
-                  <span className="kv-key">Created</span>
-                  <span className="kv-val mono">{inspectDetail.createdAt || "—"}</span>
-                  <span className="kv-key">Mountpoint</span>
-                  <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                    <span className="kv-val mono">{inspectDetail.mountpoint || "—"}</span>
-                    {inspectDetail.mountpoint && (
+              {drawerTab === "files" ? (
+                <>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", flexWrap: "wrap" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: "4px", flexWrap: "wrap", minWidth: 0 }}>
                       <button
                         type="button"
-                        className="port-copy"
-                        onClick={() => onCopy(inspectDetail.mountpoint)}
+                        className="btn btn-sm mono"
+                        onClick={() => void loadFiles(inspectDetail.name, "")}
                       >
-                        <CopyIcon size={11} />
+                        /
                       </button>
-                    )}
+                      {pathSegments.map((seg, idx) => {
+                        const segPath = pathSegments.slice(0, idx + 1).join("/");
+                        return (
+                          <button
+                            key={segPath}
+                            type="button"
+                            className="btn btn-sm mono"
+                            onClick={() => void loadFiles(inspectDetail.name, segPath)}
+                          >
+                            {seg}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <div style={{ display: "flex", gap: "6px" }}>
+                      {currentPath && (
+                        <button
+                          type="button"
+                          className="btn btn-sm mono"
+                          onClick={() => void loadFiles(inspectDetail.name, parentPath)}
+                        >
+                          ..
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        onClick={() => setNewFolderOpen((o) => !o)}
+                      >
+                        <FolderPlusIcon size={12} />
+                        {t.newFolder}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        onClick={() => void handleUploadFile()}
+                      >
+                        <UploadIcon size={12} />
+                        {t.uploadFile}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        onClick={() => void loadFiles(inspectDetail.name, currentPath)}
+                      >
+                        <RefreshIcon size={12} />
+                      </button>
+                    </div>
                   </div>
-                </div>
-              </div>
 
-              <div className="inspect-section">
-                <span className="inspect-section-title">
-                  {t.navContainers} ({inspectDetail.containers.length})
-                </span>
-                {inspectDetail.containers.length > 0 ? (
-                  <div className="env-list">
-                    {inspectDetail.containers.map((name) => (
-                      <div key={name} className="env-row">
-                        <span className="mono">{name}</span>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <span className="muted">Not mounted by any container</span>
-                )}
-              </div>
+                  {newFolderOpen && (
+                    <form
+                      style={{ display: "flex", gap: "6px" }}
+                      onSubmit={(e) => void handleCreateFolder(e)}
+                    >
+                      <input
+                        className="field-input mono"
+                        placeholder={t.newFolderPlaceholder}
+                        value={newFolderName}
+                        onChange={(e) => setNewFolderName(e.target.value)}
+                        autoFocus
+                      />
+                      <button
+                        type="submit"
+                        className="btn btn-primary btn-sm"
+                        disabled={!newFolderName.trim()}
+                      >
+                        {t.create}
+                      </button>
+                    </form>
+                  )}
 
-              <div className="inspect-section">
-                <span className="inspect-section-title">
-                  Labels ({Object.keys(inspectDetail.labels || {}).length})
-                </span>
-                {Object.keys(inspectDetail.labels || {}).length > 0 ? (
-                  <div className="env-list">
-                    {Object.entries(inspectDetail.labels).map(([k, v]) => (
-                      <div key={k} className="env-row">
-                        <div className="cell-stack">
-                          <span className="mono" style={{ fontSize: "11.5px" }}>{k}</span>
-                          <span className="mono secondary" style={{ fontSize: "11.5px" }}>{v}</span>
+                  {filesError && (
+                    <div className="banner error" style={{ marginBottom: 0 }}>
+                      <span style={{ wordBreak: "break-word" }}>{filesError}</span>
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        onClick={() => setFilesError("")}
+                      >
+                        <CloseIcon size={11} />
+                      </button>
+                    </div>
+                  )}
+
+                  {filesLoading ? (
+                    <div className="empty-state" style={{ padding: "28px 16px" }}>
+                      <span className="muted">Loading files...</span>
+                    </div>
+                  ) : files.length === 0 ? (
+                    <div className="empty-state" style={{ padding: "28px 16px" }}>
+                      <span className="muted">{t.emptyFolder}</span>
+                    </div>
+                  ) : (
+                    <div className="env-list">
+                      {files.map((entry) => (
+                        <div key={entry.path} className="env-row">
+                          <button
+                            type="button"
+                            className="item-name-btn"
+                            style={{ display: "flex", alignItems: "center", gap: "8px", flex: 1 }}
+                            onClick={() => {
+                              if (entry.isDir) {
+                                setPreview(null);
+                                void loadFiles(inspectDetail.name, entry.path);
+                              } else {
+                                void handlePreviewFile(entry);
+                              }
+                            }}
+                          >
+                            {entry.isDir ? <FolderOpenIcon size={14} /> : <FileTextIcon size={14} />}
+                            <span className="mono ellipsis">{entry.name}</span>
+                          </button>
+                          <div style={{ display: "flex", alignItems: "center", gap: "6px", flexShrink: 0 }}>
+                            <span className="mono muted" style={{ fontSize: "11px" }}>
+                              {entry.sizeLabel}
+                            </span>
+                            {!entry.isDir && (
+                              <>
+                                <button
+                                  type="button"
+                                  className="icon-btn"
+                                  title={t.filePreview}
+                                  onClick={() => void handlePreviewFile(entry)}
+                                >
+                                  <EyeIcon />
+                                </button>
+                                <button
+                                  type="button"
+                                  className="icon-btn"
+                                  title={t.downloadFromContainer}
+                                  onClick={() => void handleDownloadFile(entry)}
+                                >
+                                  <DownloadIcon size={12} />
+                                </button>
+                              </>
+                            )}
+                            <button
+                              type="button"
+                              className="icon-btn danger"
+                              title="Delete"
+                              onClick={() => void handleDeleteEntry(entry)}
+                            >
+                              <TrashIcon size={12} />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {preview && (
+                    <div className="inspect-section">
+                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px" }}>
+                        <span className="inspect-section-title mono">
+                          {t.filePreview}: /{preview.path}
+                        </span>
+                        <div style={{ display: "flex", gap: "4px" }}>
+                          <button
+                            type="button"
+                            className="btn btn-sm"
+                            onClick={() => onCopy(preview.content)}
+                          >
+                            <CopyIcon size={11} />
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-sm"
+                            onClick={() => setPreview(null)}
+                          >
+                            <CloseIcon size={11} />
+                          </button>
                         </div>
                       </div>
-                    ))}
+                      <pre className="readme-code" style={{ maxHeight: "260px", overflow: "auto", whiteSpace: "pre-wrap" }}>
+                        {preview.content || "(empty file)"}
+                      </pre>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <>
+                  <div className="inspect-section">
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                      <span className="inspect-section-title">Overview</span>
+                      {inspectDetail.mountpoint && (
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          onClick={() => void handleOpenExplorer(inspectDetail.mountpoint)}
+                        >
+                          <FolderOpenIcon size={12} />
+                          {t.openInExplorer}
+                        </button>
+                      )}
+                    </div>
+                    <div className="kv-grid">
+                      <span className="kv-key">Name</span>
+                      <span className="kv-val mono">{inspectDetail.name}</span>
+                      <span className="kv-key">Driver</span>
+                      <span className="kv-val mono">{inspectDetail.driver || "local"}</span>
+                      <span className="kv-key">Size</span>
+                      <span className="kv-val mono">{inspectDetail.size || "—"}</span>
+                      <span className="kv-key">Created</span>
+                      <span className="kv-val mono">{inspectDetail.createdAt || "—"}</span>
+                      <span className="kv-key">Mountpoint</span>
+                      <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                        <span className="kv-val mono">{inspectDetail.mountpoint || "—"}</span>
+                        {inspectDetail.mountpoint && (
+                          <button
+                            type="button"
+                            className="port-copy"
+                            onClick={() => onCopy(inspectDetail.mountpoint)}
+                          >
+                            <CopyIcon size={11} />
+                          </button>
+                        )}
+                      </div>
+                    </div>
                   </div>
-                ) : (
-                  <span className="muted">No labels</span>
-                )}
-              </div>
+
+                  <div className="inspect-section">
+                    <span className="inspect-section-title">
+                      {t.navContainers} ({inspectDetail.containers.length})
+                    </span>
+                    {inspectDetail.containers.length > 0 ? (
+                      <div className="env-list">
+                        {inspectDetail.containers.map((name) => (
+                          <div key={name} className="env-row">
+                            <span className="mono">{name}</span>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <span className="muted">Not mounted by any container</span>
+                    )}
+                  </div>
+
+                  <div className="inspect-section">
+                    <span className="inspect-section-title">
+                      Labels ({Object.keys(inspectDetail.labels || {}).length})
+                    </span>
+                    {Object.keys(inspectDetail.labels || {}).length > 0 ? (
+                      <div className="env-list">
+                        {Object.entries(inspectDetail.labels).map(([k, v]) => (
+                          <div key={k} className="env-row">
+                            <div className="cell-stack">
+                              <span className="mono" style={{ fontSize: "11.5px" }}>{k}</span>
+                              <span className="mono secondary" style={{ fontSize: "11.5px" }}>{v}</span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <span className="muted">No labels</span>
+                    )}
+                  </div>
+                </>
+              )}
             </div>
           </aside>
         </div>

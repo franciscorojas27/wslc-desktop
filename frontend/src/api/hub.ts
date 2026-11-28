@@ -27,6 +27,7 @@ import type {
   SystemSummary,
   TerminalSession,
   Volume,
+  VolumeFileEntry,
   VolumeInspect,
 } from "../types/models";
 
@@ -99,6 +100,18 @@ export const hubApi = {
   listVolumes: () => invoke<Volume[]>("ListVolumes"),
   createVolume: (req: CreateVolumeRequest) => invoke<void>("CreateVolume", req),
   inspectVolume: (name: string) => invoke<VolumeInspect>("InspectVolume", name),
+  listVolumeFiles: (volumeName: string, relPath: string) =>
+    invoke<VolumeFileEntry[]>("ListVolumeFiles", volumeName, relPath),
+  readVolumeFile: (volumeName: string, relPath: string) =>
+    invoke<string>("ReadVolumeFile", volumeName, relPath),
+  createVolumeFolder: (volumeName: string, relPath: string) =>
+    invoke<void>("CreateVolumeFolder", volumeName, relPath),
+  deleteVolumePath: (volumeName: string, relPath: string) =>
+    invoke<void>("DeleteVolumePath", volumeName, relPath),
+  pickAndUploadToVolume: (volumeName: string, relDir: string) =>
+    invoke<string>("PickAndUploadToVolume", volumeName, relDir),
+  pickAndDownloadFromVolume: (volumeName: string, relPath: string) =>
+    invoke<string>("PickAndDownloadFromVolume", volumeName, relPath),
   openPathInExplorer: (path: string) => invoke<void>("OpenPathInExplorer", path),
   removeVolume: (name: string, force: boolean) => invoke<void>("RemoveVolume", name, force),
   copyToContainer: (containerId: string, localPath: string, containerPath: string) =>

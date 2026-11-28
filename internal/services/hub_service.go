@@ -716,6 +716,72 @@ func (h *HubService) InspectVolume(name string) (domain.VolumeInspect, error) {
 	return h.volumes.Inspect(ctx, name)
 }
 
+func (h *HubService) ListVolumeFiles(volumeName string, relPath string) ([]domain.VolumeFileEntry, error) {
+	h.wakeIfSleeping()
+	ctx, cancel := h.commandContext(30 * time.Second)
+	defer cancel()
+	return h.volumes.ListFiles(ctx, volumeName, relPath)
+}
+
+func (h *HubService) ReadVolumeFile(volumeName string, relPath string) (string, error) {
+	h.wakeIfSleeping()
+	ctx, cancel := h.commandContext(30 * time.Second)
+	defer cancel()
+	return h.volumes.ReadFile(ctx, volumeName, relPath)
+}
+
+func (h *HubService) CreateVolumeFolder(volumeName string, relPath string) error {
+	h.wakeIfSleeping()
+	ctx, cancel := h.commandContext(30 * time.Second)
+	defer cancel()
+	return h.volumes.CreateFolder(ctx, volumeName, relPath)
+}
+
+func (h *HubService) DeleteVolumePath(volumeName string, relPath string) error {
+	h.wakeIfSleeping()
+	ctx, cancel := h.commandContext(30 * time.Second)
+	defer cancel()
+	return h.volumes.DeletePath(ctx, volumeName, relPath)
+}
+
+func (h *HubService) PickAndUploadToVolume(volumeName string, relDir string) (string, error) {
+	if h.host == nil {
+		return "", domain.ErrRuntimeUnavailable
+	}
+	localPath, err := h.host.PickFile("Select file to upload to volume", "All Files (*.*)", "*.*")
+	if err != nil || localPath == "" {
+		return "", err
+	}
+	h.wakeIfSleeping()
+	ctx, cancel := h.commandContext(2 * time.Minute)
+	defer cancel()
+	if upErr := h.volumes.UploadFile(ctx, volumeName, relDir, localPath); upErr != nil {
+		return "", upErr
+	}
+	return localPath, nil
+}
+
+func (h *HubService) PickAndDownloadFromVolume(volumeName string, relPath string) (string, error) {
+	if h.host == nil {
+		return "", domain.ErrRuntimeUnavailable
+	}
+	baseName := filepath.Base(strings.TrimSpace(relPath))
+	if baseName == "" || baseName == "/" || baseName == "." {
+		baseName = "download"
+	}
+	localDest, err := h.host.SaveFile("Save file from volume", baseName, "All Files (*.*)", "*.*")
+	if err != nil || localDest == "" {
+		return "", err
+	}
+	h.wakeIfSleeping()
+	ctx, cancel := h.commandContext(2 * time.Minute)
+	defer cancel()
+	if dlErr := h.volumes.DownloadFile(ctx, volumeName, relPath, localDest); dlErr != nil {
+		return "", dlErr
+	}
+	return localDest, nil
+}
+
 func (h *HubService) OpenPathInExplorer(targetPath string) error {
 	return h.wslc.OpenInExplorer(targetPath)
 }

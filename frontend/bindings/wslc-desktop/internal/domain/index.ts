@@ -47,5 +47,6 @@ export type {
     ToolDiagnostic,
     TrayCommandEvent,
     Volume,
+    VolumeFileEntry,
     VolumeInspect
 } from "./models.js";

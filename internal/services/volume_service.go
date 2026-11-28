@@ -4,6 +4,8 @@ import (
 	"context"
 	"strings"
 
+	"github.com/google/uuid"
+
 	"wslc-desktop/internal/domain"
 	"wslc-desktop/internal/platform"
 )
@@ -73,4 +75,30 @@ func (s *VolumeService) Inspect(ctx context.Context, name string) (domain.Volume
 	}
 	detail.Containers = attached
 	return detail, nil
+}
+
+func (s *VolumeService) ListFiles(ctx context.Context, volumeName string, relPath string) ([]domain.VolumeFileEntry, error) {
+	return s.wslc.ListVolumeFiles(ctx, volumeName, relPath)
+}
+
+func (s *VolumeService) ReadFile(ctx context.Context, volumeName string, relPath string) (string, error) {
+	return s.wslc.ReadVolumeFile(ctx, volumeName, relPath)
+}
+
+func (s *VolumeService) CreateFolder(ctx context.Context, volumeName string, relPath string) error {
+	return s.wslc.CreateVolumeFolder(ctx, volumeName, relPath)
+}
+
+func (s *VolumeService) DeletePath(ctx context.Context, volumeName string, relPath string) error {
+	return s.wslc.DeleteVolumePath(ctx, volumeName, relPath)
+}
+
+func (s *VolumeService) UploadFile(ctx context.Context, volumeName string, relDir string, localPath string) error {
+	helperName := "wslc-vol-" + uuid.NewString()[:8]
+	return s.wslc.UploadToVolume(ctx, volumeName, relDir, localPath, helperName)
+}
+
+func (s *VolumeService) DownloadFile(ctx context.Context, volumeName string, relPath string, localDest string) error {
+	helperName := "wslc-vol-" + uuid.NewString()[:8]
+	return s.wslc.DownloadFromVolume(ctx, volumeName, relPath, localDest, helperName)
 }

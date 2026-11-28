@@ -142,6 +142,11 @@ export interface Translations {
   volumeOptionsLabel: string;
   creating: string;
   create: string;
+  exploreFiles: string;
+  newFolder: string;
+  newFolderPlaceholder: string;
+  emptyFolder: string;
+  filePreview: string;
 }
 
 const en: Translations = {
@@ -288,6 +293,11 @@ const en: Translations = {
   volumeOptionsLabel: "Driver options (KEY=VALUE, one per line)",
   creating: "Creating...",
   create: "Create",
+  exploreFiles: "Explore Files",
+  newFolder: "New Folder",
+  newFolderPlaceholder: "Folder name",
+  emptyFolder: "This folder is empty",
+  filePreview: "File Preview",
 };
 
 const es: Translations = {
@@ -434,6 +444,11 @@ const es: Translations = {
   volumeOptionsLabel: "Opciones del driver (CLAVE=VALOR, una por línea)",
   creating: "Creando...",
   create: "Crear",
+  exploreFiles: "Explorar Archivos",
+  newFolder: "Nueva Carpeta",
+  newFolderPlaceholder: "Nombre de carpeta",
+  emptyFolder: "Esta carpeta está vacía",
+  filePreview: "Vista previa",
 };
 
 export function getTranslations(lang: string): Translations {
