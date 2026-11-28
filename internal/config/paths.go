@@ -7,7 +7,7 @@ import (
 )
 
 const (
-	AppName             = "wslc-hub"
+	AppName             = "wslc-desktop"
 	DefaultPollInterval = 4 * time.Second
 	DefaultLogTail      = "200"
 )

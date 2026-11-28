@@ -13,273 +13,273 @@ import * as config$0 from "../config/models.js";
 import * as domain$0 from "../domain/models.js";
 
 export function CloseAllTerminals(): $CancellablePromise<void> {
-    return $Call.ByID(1204955109);
+    return $Call.ByID(2289819508);
 }
 
 export function CloseTerminal(sessionID: string): $CancellablePromise<void> {
-    return $Call.ByID(4268497889, sessionID);
+    return $Call.ByID(2044721320, sessionID);
 }
 
 export function ConnectNetwork(network: string, container: string): $CancellablePromise<void> {
-    return $Call.ByID(4034574235, network, container);
+    return $Call.ByID(1625986288, network, container);
 }
 
 export function CopyText(text: string): $CancellablePromise<boolean> {
-    return $Call.ByID(2604523837, text);
+    return $Call.ByID(3571159698, text);
 }
 
 export function CreateNetwork(req: domain$0.CreateNetworkRequest): $CancellablePromise<void> {
-    return $Call.ByID(2019367023, req);
+    return $Call.ByID(3295936846, req);
 }
 
 export function DisconnectNetwork(network: string, container: string): $CancellablePromise<void> {
-    return $Call.ByID(4101137045, network, container);
+    return $Call.ByID(2501917268, network, container);
 }
 
 export function GetRepositoryDetail(fullName: string): $CancellablePromise<domain$0.RegistryRepoDetail> {
-    return $Call.ByID(421008248, fullName);
+    return $Call.ByID(1787115053, fullName);
 }
 
 export function GetSettings(): $CancellablePromise<config$0.AppSettings> {
-    return $Call.ByID(1585137908);
+    return $Call.ByID(2962801813);
 }
 
 export function GetStats(): $CancellablePromise<domain$0.ContainerStats[] | null> {
-    return $Call.ByID(2869285736);
+    return $Call.ByID(1307398955);
 }
 
 export function GetSummary(): $CancellablePromise<domain$0.SystemSummary> {
-    return $Call.ByID(137920903);
+    return $Call.ByID(1579422496);
 }
 
 export function InspectContainer(id: string): $CancellablePromise<domain$0.ContainerInspect> {
-    return $Call.ByID(3993277852, id);
+    return $Call.ByID(1851612823, id);
 }
 
 export function InspectImage(id: string): $CancellablePromise<domain$0.ImageInspect> {
-    return $Call.ByID(54456174, id);
+    return $Call.ByID(1192539821, id);
 }
 
 export function InspectNetwork(name: string): $CancellablePromise<domain$0.NetworkInspect> {
-    return $Call.ByID(3371849769, name);
+    return $Call.ByID(3127147062, name);
 }
 
 export function IsEngineSleeping(): $CancellablePromise<boolean> {
-    return $Call.ByID(31367192);
+    return $Call.ByID(2686767263);
 }
 
 export function ListContainers(): $CancellablePromise<domain$0.Container[] | null> {
-    return $Call.ByID(3508721603);
+    return $Call.ByID(1723059112);
 }
 
 export function ListImages(): $CancellablePromise<domain$0.Image[] | null> {
-    return $Call.ByID(1056355757);
+    return $Call.ByID(294142118);
 }
 
 export function ListMyRepositories(): $CancellablePromise<domain$0.RegistryUserRepo[] | null> {
-    return $Call.ByID(1698193209);
+    return $Call.ByID(1975424782);
 }
 
 export function ListNetworks(): $CancellablePromise<domain$0.Network[] | null> {
-    return $Call.ByID(2834110580);
+    return $Call.ByID(2334375467);
 }
 
 export function ListRegistries(): $CancellablePromise<domain$0.RegistryProfile[] | null> {
-    return $Call.ByID(2179983844);
+    return $Call.ByID(103492019);
 }
 
 export function ListRepositoryTags(fullName: string, page: number, filter: string): $CancellablePromise<domain$0.RegistryTagPage> {
-    return $Call.ByID(2621902094, fullName, page, filter);
+    return $Call.ByID(2893792081, fullName, page, filter);
 }
 
 export function ListStacks(): $CancellablePromise<domain$0.Stack[] | null> {
-    return $Call.ByID(3737988846);
+    return $Call.ByID(2265460877);
 }
 
 export function ListVolumes(): $CancellablePromise<domain$0.Volume[] | null> {
-    return $Call.ByID(510477174);
+    return $Call.ByID(68775135);
 }
 
 export function LoginRegistry(req: domain$0.RegistryLoginRequest): $CancellablePromise<domain$0.RegistryProfile> {
-    return $Call.ByID(3351125331, req);
+    return $Call.ByID(2604864914, req);
 }
 
 export function LogoutRegistry(server: string): $CancellablePromise<void> {
-    return $Call.ByID(923580226, server);
+    return $Call.ByID(2256400249, server);
 }
 
 export function OpenStackInVSCode(id: string): $CancellablePromise<void> {
-    return $Call.ByID(555441432, id);
+    return $Call.ByID(2768730121, id);
 }
 
 export function OpenURL(target: string): $CancellablePromise<void> {
-    return $Call.ByID(829892676, target);
+    return $Call.ByID(2411611957, target);
 }
 
 export function PickAndRegisterStack(): $CancellablePromise<domain$0.StackRecord> {
-    return $Call.ByID(939749574);
+    return $Call.ByID(3898181137);
 }
 
 export function PruneAll(): $CancellablePromise<domain$0.PruneSummary> {
-    return $Call.ByID(4199098644);
+    return $Call.ByID(2728895319);
 }
 
 export function PruneNetworks(): $CancellablePromise<void> {
-    return $Call.ByID(510923250);
+    return $Call.ByID(3567774627);
 }
 
 export function PullImage(image: string): $CancellablePromise<string> {
-    return $Call.ByID(769628253, image);
+    return $Call.ByID(1672580664, image);
 }
 
 export function PushImage(image: string): $CancellablePromise<string> {
-    return $Call.ByID(3844121680, image);
+    return $Call.ByID(2033467637, image);
 }
 
 export function ReadStackEnv(id: string): $CancellablePromise<domain$0.StackEnvFile> {
-    return $Call.ByID(3634217844, id);
+    return $Call.ByID(3870607255, id);
 }
 
 export function ReadTerminalBuffer(sessionID: string): $CancellablePromise<string> {
-    return $Call.ByID(1544917157, sessionID);
+    return $Call.ByID(289732914, sessionID);
 }
 
 export function RegisterStack(dir: string): $CancellablePromise<domain$0.StackRecord> {
-    return $Call.ByID(2290293490, dir);
+    return $Call.ByID(3083716431, dir);
 }
 
 export function RemoveContainer(id: string, force: boolean): $CancellablePromise<void> {
-    return $Call.ByID(3930318110, id, force);
+    return $Call.ByID(1470202819, id, force);
 }
 
 export function RemoveImage(id: string, force: boolean): $CancellablePromise<void> {
-    return $Call.ByID(2970905960, id, force);
+    return $Call.ByID(3239733673, id, force);
 }
 
 export function RemoveNetwork(name: string, force: boolean): $CancellablePromise<void> {
-    return $Call.ByID(1034599515, name, force);
+    return $Call.ByID(409884258, name, force);
 }
 
 export function RemoveRegistry(id: string): $CancellablePromise<void> {
-    return $Call.ByID(3535436852, id);
+    return $Call.ByID(1343308795, id);
 }
 
 export function RemoveVolume(name: string, force: boolean): $CancellablePromise<void> {
-    return $Call.ByID(1182817229, name, force);
+    return $Call.ByID(3408232974, name, force);
 }
 
 export function ResizeTerminal(sessionID: string, cols: number, rows: number): $CancellablePromise<void> {
-    return $Call.ByID(3393953019, sessionID, cols, rows);
+    return $Call.ByID(4045101588, sessionID, cols, rows);
 }
 
 export function RestartContainer(id: string): $CancellablePromise<void> {
-    return $Call.ByID(3097934757, id);
+    return $Call.ByID(4252111570, id);
 }
 
 export function RestartStackByProject(projectName: string): $CancellablePromise<void> {
-    return $Call.ByID(2676802940, projectName);
+    return $Call.ByID(3446957053, projectName);
 }
 
 export function RunContainer(req: domain$0.RunContainerRequest): $CancellablePromise<string> {
-    return $Call.ByID(794291167, req);
+    return $Call.ByID(257916044, req);
 }
 
 export function SaveSettings(next: config$0.AppSettings): $CancellablePromise<config$0.AppSettings> {
-    return $Call.ByID(372540351, next);
+    return $Call.ByID(200549188, next);
 }
 
 export function SaveStackEnv(id: string, content: string, recreate: boolean): $CancellablePromise<void> {
-    return $Call.ByID(186274093, id, content, recreate);
+    return $Call.ByID(1098989654, id, content, recreate);
 }
 
 export function SearchRegistry(query: string): $CancellablePromise<domain$0.RegistrySearchResult[] | null> {
-    return $Call.ByID(2700520792, query);
+    return $Call.ByID(2871874951, query);
 }
 
 export function SetEngineStateCallback(fn: any): $CancellablePromise<void> {
-    return $Call.ByID(243822919, fn);
+    return $Call.ByID(3955182364, fn);
 }
 
 export function Shutdown(): $CancellablePromise<void> {
-    return $Call.ByID(1977703797);
+    return $Call.ByID(2492122838);
 }
 
 export function ShutdownWSLEngine(): $CancellablePromise<void> {
-    return $Call.ByID(3871172999);
+    return $Call.ByID(2976806766);
 }
 
 export function StackDown(id: string): $CancellablePromise<void> {
-    return $Call.ByID(4114610289, id);
+    return $Call.ByID(261983632, id);
 }
 
 export function StackRestart(id: string): $CancellablePromise<void> {
-    return $Call.ByID(3414373192, id);
+    return $Call.ByID(740913855, id);
 }
 
 export function StackUp(id: string, rebuild: boolean): $CancellablePromise<void> {
-    return $Call.ByID(409791812, id, rebuild);
+    return $Call.ByID(2256735913, id, rebuild);
 }
 
 export function StartAllStoppedContainers(): $CancellablePromise<number> {
-    return $Call.ByID(3238957169);
+    return $Call.ByID(2753959700);
 }
 
 export function StartContainer(id: string): $CancellablePromise<void> {
-    return $Call.ByID(2657612440, id);
+    return $Call.ByID(2518180535, id);
 }
 
 export function StartGroupLogs(projectName: string, tail: string): $CancellablePromise<domain$0.LogSession> {
-    return $Call.ByID(301200775, projectName, tail);
+    return $Call.ByID(1329680544, projectName, tail);
 }
 
 export function StartLocalShell(cols: number, rows: number): $CancellablePromise<domain$0.TerminalSession> {
-    return $Call.ByID(2341756890, cols, rows);
+    return $Call.ByID(3453793631, cols, rows);
 }
 
 export function StartLogs(containerID: string, containerName: string, tail: string): $CancellablePromise<domain$0.LogSession> {
-    return $Call.ByID(1361370150, containerID, containerName, tail);
+    return $Call.ByID(2833875763, containerID, containerName, tail);
 }
 
 export function StartStackByProject(projectName: string): $CancellablePromise<void> {
-    return $Call.ByID(2279683339, projectName);
+    return $Call.ByID(2499020126, projectName);
 }
 
 export function StartTerminal(containerID: string, containerName: string, cols: number, rows: number): $CancellablePromise<domain$0.TerminalSession> {
-    return $Call.ByID(3911792977, containerID, containerName, cols, rows);
+    return $Call.ByID(3732203768, containerID, containerName, cols, rows);
 }
 
 export function StopAllRunningContainers(): $CancellablePromise<number> {
-    return $Call.ByID(1032005253);
+    return $Call.ByID(4212241802);
 }
 
 export function StopContainer(id: string): $CancellablePromise<void> {
-    return $Call.ByID(4183850050, id);
+    return $Call.ByID(992070043, id);
 }
 
 export function StopLogSession(sessionID: string): $CancellablePromise<void> {
-    return $Call.ByID(253326561, sessionID);
+    return $Call.ByID(3067686234, sessionID);
 }
 
 export function StopLogs(): $CancellablePromise<void> {
-    return $Call.ByID(252597708);
+    return $Call.ByID(2114594607);
 }
 
 export function StopStackByProject(projectName: string): $CancellablePromise<void> {
-    return $Call.ByID(1405016717, projectName);
+    return $Call.ByID(269363954, projectName);
 }
 
 export function TagImage(source: string, target: string): $CancellablePromise<void> {
-    return $Call.ByID(4243981786, source, target);
+    return $Call.ByID(149527617, source, target);
 }
 
 export function UnregisterStack(id: string): $CancellablePromise<void> {
-    return $Call.ByID(719170755, id);
+    return $Call.ByID(2628418978, id);
 }
 
 export function WakeWSLEngine(): $CancellablePromise<void> {
-    return $Call.ByID(3663004025);
+    return $Call.ByID(1952357292);
 }
 
 export function WriteTerminal(sessionID: string, data: string): $CancellablePromise<void> {
-    return $Call.ByID(3913231466, sessionID, data);
+    return $Call.ByID(3837806023, sessionID, data);
 }

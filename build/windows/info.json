@@ -5,12 +5,12 @@
   "info": {
     "0000": {
       "CompanyName": "FR",
-      "FileDescription": "WSLC Hub",
+      "FileDescription": "WSLC Desktop",
       "FileVersion": "1.0.0",
-      "InternalName": "wslc-hub.exe",
+      "InternalName": "wslc-desktop.exe",
       "LegalCopyright": "Copyright (c) 2026 FR",
-      "OriginalFilename": "wslc-hub.exe",
-      "ProductName": "WSLC Hub",
+      "OriginalFilename": "wslc-desktop.exe",
+      "ProductName": "WSLC Desktop",
       "ProductVersion": "1.0.0",
       "Comments": "Native Windows GUI for WSL containers, Compose stacks, and OCI registries"
     }

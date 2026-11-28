@@ -59,6 +59,9 @@ export interface Translations {
   pruneUnused: string;
   noContainers: string;
   noStacks: string;
+  runContainer: string;
+  startUp: string;
+  startContainer: string;
   engineStopped: string;
   wake: string;
   shutdownEngine: string;
@@ -125,7 +128,7 @@ const en: Translations = {
   settingsCloseToTray: "Close to System Tray",
   settingsCloseToTrayDesc: "Hide window to tray instead of quitting when clicking close",
   settingsStartOnLogin: "Start on Windows Login",
-  settingsStartOnLoginDesc: "Register wslc-hub in Windows startup (HKCU Run)",
+  settingsStartOnLoginDesc: "Register wslc-desktop in Windows startup (HKCU Run)",
   settingsPaths: "Binary Overrides (Optional)",
   settingsWslcPath: "Custom wslc.exe Path",
   settingsComposePath: "Custom wslc-compose.exe Path",
@@ -140,6 +143,9 @@ const en: Translations = {
   pruneUnused: "Prune Unused Resources",
   noContainers: "No containers found",
   noStacks: "No stacks detected yet",
+  runContainer: "Run Container",
+  startUp: "Start / Up",
+  startContainer: "Start",
   engineStopped: "Engine stopped",
   wake: "Wake",
   shutdownEngine: "Shutdown WSL Engine",
@@ -208,7 +214,7 @@ const es: Translations = {
   settingsCloseToTray: "Cerrar a la Bandeja del Sistema",
   settingsCloseToTrayDesc: "Ocultar la ventana en el tray al cerrar en lugar de salir",
   settingsStartOnLogin: "Iniciar con Windows",
-  settingsStartOnLoginDesc: "Registrar wslc-hub en el inicio automático de Windows (HKCU Run)",
+  settingsStartOnLoginDesc: "Registrar wslc-desktop en el inicio automático de Windows (HKCU Run)",
   settingsPaths: "Rutas de Binarios (Opcional)",
   settingsWslcPath: "Ruta personalizada de wslc.exe",
   settingsComposePath: "Ruta personalizada de wslc-compose.exe",
@@ -223,6 +229,9 @@ const es: Translations = {
   pruneUnused: "Limpiar Recursos sin Uso",
   noContainers: "No se encontraron contenedores",
   noStacks: "No hay stacks detectados",
+  runContainer: "Ejecutar Contenedor",
+  startUp: "Iniciar / Up",
+  startContainer: "Iniciar",
   engineStopped: "Motor apagado",
   wake: "Encender",
   shutdownEngine: "Apagar motor WSL",

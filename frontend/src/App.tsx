@@ -338,6 +338,16 @@ export function App() {
           onRefresh={() => void hub.refreshAll()}
           onOpenLogs={(id, name) => void hub.openLogs(id, name)}
           onOpenGroupLogs={(proj) => void hub.openGroupLogs(proj)}
+          onStartStack={(st) =>
+            hub.runAction(
+              `palette:up:${st.id}`,
+              () =>
+                st.discovered
+                  ? hubApi.startStackByProject(st.projectName)
+                  : hubApi.stackUp(st.id, false),
+              `Started ${st.name}`
+            )
+          }
           onRestartStack={(st) =>
             hub.runAction(
               `palette:restart:${st.id}`,
@@ -346,6 +356,13 @@ export function App() {
                   ? hubApi.restartStackByProject(st.projectName)
                   : hubApi.stackRestart(st.id),
               `Restarted ${st.name}`
+            )
+          }
+          onStartContainer={(id, name) =>
+            hub.runAction(
+              `palette:start:${id}`,
+              () => hubApi.startContainer(id),
+              `Started ${name}`
             )
           }
           onOpenTerminal={(id, name) => void hub.openTerminal(id, name)}

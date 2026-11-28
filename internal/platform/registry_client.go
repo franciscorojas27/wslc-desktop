@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"wslc-hub/internal/domain"
+	"wslc-desktop/internal/domain"
 )
 
 type RegistryClient struct {
@@ -48,7 +48,7 @@ func (c *RegistryClient) SearchDockerHub(ctx context.Context, query string) ([]d
 		return nil, err
 	}
 	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", "wslc-hub/1.0")
+	req.Header.Set("User-Agent", "wslc-desktop/1.0")
 
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
@@ -114,7 +114,7 @@ func (c *RegistryClient) GetRepositoryDetail(ctx context.Context, fullName strin
 		return domain.RegistryRepoDetail{}, err
 	}
 	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", "wslc-hub/1.0")
+	req.Header.Set("User-Agent", "wslc-desktop/1.0")
 	if strings.TrimSpace(jwtToken) != "" {
 		req.Header.Set("Authorization", "JWT "+strings.TrimSpace(jwtToken))
 	}
@@ -203,7 +203,7 @@ func (c *RegistryClient) ListRepositoryTags(ctx context.Context, fullName string
 		return domain.RegistryTagPage{}, err
 	}
 	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", "wslc-hub/1.0")
+	req.Header.Set("User-Agent", "wslc-desktop/1.0")
 	if strings.TrimSpace(jwtToken) != "" {
 		req.Header.Set("Authorization", "JWT "+strings.TrimSpace(jwtToken))
 	}
@@ -284,7 +284,7 @@ func (c *RegistryClient) AuthenticateDockerHub(ctx context.Context, username str
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", "wslc-hub/1.0")
+	req.Header.Set("User-Agent", "wslc-desktop/1.0")
 
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
@@ -330,7 +330,7 @@ func (c *RegistryClient) ListUserRepositories(ctx context.Context, username stri
 		return nil, err
 	}
 	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", "wslc-hub/1.0")
+	req.Header.Set("User-Agent", "wslc-desktop/1.0")
 	if strings.TrimSpace(jwtToken) != "" {
 		req.Header.Set("Authorization", "JWT "+strings.TrimSpace(jwtToken))
 	}

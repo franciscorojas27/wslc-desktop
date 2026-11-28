@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"wslc-hub/internal/domain"
+	"wslc-desktop/internal/domain"
 )
 
 func TestParseWSLCContainerLabelsAndPorts(t *testing.T) {

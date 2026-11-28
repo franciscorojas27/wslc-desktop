@@ -8,7 +8,7 @@ import (
 	"strings"
 	"sync"
 
-	"wslc-hub/internal/domain"
+	"wslc-desktop/internal/domain"
 )
 
 type StackStore struct {

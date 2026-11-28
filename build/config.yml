@@ -2,8 +2,8 @@ version: '3'
 
 info:
   companyName: "FR"
-  productName: "WSLC Hub"
-  productIdentifier: "com.fr.wslc-hub"
+  productName: "WSLC Desktop"
+  productIdentifier: "com.fr.wslc-desktop"
   productVersion: "1.0.0"
   version: "1.0.0"
   description: "Native Windows GUI for WSL containers, Compose stacks, and OCI registries"

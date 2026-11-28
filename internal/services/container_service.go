@@ -5,8 +5,8 @@ import (
 	"errors"
 	"strings"
 
-	"wslc-hub/internal/domain"
-	"wslc-hub/internal/platform"
+	"wslc-desktop/internal/domain"
+	"wslc-desktop/internal/platform"
 )
 
 type ContainerService struct {

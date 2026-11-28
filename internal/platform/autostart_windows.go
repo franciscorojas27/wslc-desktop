@@ -10,7 +10,7 @@ import (
 )
 
 const runRegistryKeyPath = `Software\Microsoft\Windows\CurrentVersion\Run`
-const runRegistryValueName = "wslc-hub"
+const runRegistryValueName = "wslc-desktop"
 
 func SetStartOnLogin(enabled bool) error {
 	key, _, err := registry.CreateKey(registry.CURRENT_USER, runRegistryKeyPath, registry.SET_VALUE)

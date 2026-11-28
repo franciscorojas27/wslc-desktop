@@ -4,12 +4,20 @@ import { CloseIcon, PlayIcon } from "./Icons";
 
 interface RunImageModalProps {
   imageRef: string;
+  allowEditImage?: boolean;
   busy: boolean;
   onSubmit: (req: RunContainerRequest) => void;
   onClose: () => void;
 }
 
-export function RunImageModal({ imageRef, busy, onSubmit, onClose }: RunImageModalProps) {
+export function RunImageModal({
+  imageRef,
+  allowEditImage = false,
+  busy,
+  onSubmit,
+  onClose,
+}: RunImageModalProps) {
+  const [image, setImage] = useState(imageRef);
   const [name, setName] = useState("");
   const [portsText, setPortsText] = useState("");
   const [volumesText, setVolumesText] = useState("");
@@ -25,8 +33,12 @@ export function RunImageModal({ imageRef, busy, onSubmit, onClose }: RunImageMod
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
+    const targetImage = image.trim();
+    if (!targetImage) {
+      return;
+    }
     onSubmit({
-      image: imageRef,
+      image: targetImage,
       name: name.trim(),
       ports: splitLines(portsText),
       volumes: splitLines(volumesText),
@@ -49,7 +61,14 @@ export function RunImageModal({ imageRef, busy, onSubmit, onClose }: RunImageMod
         <div className="modal-body">
           <div className="field-group">
             <label className="field-label">Image</label>
-            <input className="field-input mono" value={imageRef} disabled />
+            <input
+              className="field-input mono"
+              placeholder="e.g. nginx:alpine, postgres:16"
+              value={image}
+              disabled={!allowEditImage}
+              autoFocus={allowEditImage}
+              onChange={(e) => setImage(e.target.value)}
+            />
           </div>
 
           <div className="field-group">
@@ -126,7 +145,7 @@ export function RunImageModal({ imageRef, busy, onSubmit, onClose }: RunImageMod
           <button type="button" className="btn" onClick={onClose}>
             Cancel
           </button>
-          <button type="submit" className="btn btn-primary" disabled={busy}>
+          <button type="submit" className="btn btn-primary" disabled={busy || !image.trim()}>
             <PlayIcon size={12} />
             {busy ? "Starting..." : "Run"}
           </button>

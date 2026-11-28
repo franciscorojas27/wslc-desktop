@@ -7,10 +7,10 @@ import type { Events } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import type * as config$0 from "../../../../../wslc-hub/internal/config/models.js";
+import type * as config$0 from "../../../../../wslc-desktop/internal/config/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import type * as domain$0 from "../../../../../wslc-hub/internal/domain/models.js";
+import type * as domain$0 from "../../../../../wslc-desktop/internal/domain/models.js";
 
 declare module "@wailsio/runtime" {
     namespace Events {

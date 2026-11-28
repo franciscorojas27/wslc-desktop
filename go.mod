@@ -1,4 +1,4 @@
-module wslc-hub
+module wslc-desktop
 
 go 1.26.0
 

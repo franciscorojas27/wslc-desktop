@@ -3,8 +3,8 @@ package services
 import (
 	"sync"
 
-	"wslc-hub/internal/config"
-	"wslc-hub/internal/platform"
+	"wslc-desktop/internal/config"
+	"wslc-desktop/internal/platform"
 )
 
 type SettingsService struct {

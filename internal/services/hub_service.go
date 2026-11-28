@@ -7,9 +7,9 @@ import (
 	"sync/atomic"
 	"time"
 
-	"wslc-hub/internal/config"
-	"wslc-hub/internal/domain"
-	"wslc-hub/internal/platform"
+	"wslc-desktop/internal/config"
+	"wslc-desktop/internal/domain"
+	"wslc-desktop/internal/platform"
 )
 
 type HubService struct {

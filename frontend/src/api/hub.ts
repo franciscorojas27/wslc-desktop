@@ -25,7 +25,7 @@ import type {
   Volume,
 } from "../types/models";
 
-const SERVICE = "wslc-hub/internal/services.HubService";
+const SERVICE = "wslc-desktop/internal/services.HubService";
 
 function invoke<T>(method: string, ...args: unknown[]): Promise<T> {
   return Call.ByName(`${SERVICE}.${method}`, ...args) as Promise<T>;

@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"wslc-hub/internal/domain"
+	"wslc-desktop/internal/domain"
 )
 
 type WSLCClient struct {

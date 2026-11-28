@@ -14,8 +14,8 @@ import (
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
-	"wslc-hub/internal/domain"
-	"wslc-hub/internal/services"
+	"wslc-desktop/internal/domain"
+	"wslc-desktop/internal/services"
 )
 
 type trayStrings struct {
@@ -73,7 +73,7 @@ func getTrayStrings(lang string) trayStrings {
 			openTerminal:        "Abrir terminal",
 			openLogs:            "Abrir logs",
 			copyPort:            "Copiar puerto (%s)",
-			openApp:             "Abrir wslc-hub",
+			openApp:             "Abrir WSLC Desktop",
 			openShell:           "Abrir consola",
 			stopAll:             "Detener todos los activos",
 			stopAllTitle:        "Detener contenedores",
@@ -88,8 +88,8 @@ func getTrayStrings(lang string) trayStrings {
 			confirm:             "Confirmar",
 			cancel:              "Cancelar",
 			quit:                "Salir",
-			tooltipFmt:          "WSLC Hub · %d activos · %s RAM",
-			tooltipStopped:      "WSLC Hub · Motor apagado",
+			tooltipFmt:          "WSLC Desktop · %d activos · %s RAM",
+			tooltipStopped:      "WSLC Desktop · Motor apagado",
 		}
 	}
 	return trayStrings{
@@ -109,7 +109,7 @@ func getTrayStrings(lang string) trayStrings {
 		openTerminal:        "Open Terminal",
 		openLogs:            "Open Logs",
 		copyPort:            "Copy Port (%s)",
-		openApp:             "Open wslc-hub",
+		openApp:             "Open WSLC Desktop",
 		openShell:           "Open Shell",
 		stopAll:             "Stop All Running",
 		stopAllTitle:        "Stop all containers",
@@ -124,8 +124,8 @@ func getTrayStrings(lang string) trayStrings {
 		confirm:             "Confirm",
 		cancel:              "Cancel",
 		quit:                "Quit",
-		tooltipFmt:          "WSLC Hub · %d running · %s RAM",
-		tooltipStopped:      "WSLC Hub · Engine stopped",
+		tooltipFmt:          "WSLC Desktop · %d running · %s RAM",
+		tooltipStopped:      "WSLC Desktop · Engine stopped",
 	}
 }
 

@@ -359,11 +359,11 @@ export function StacksView({
 
                 <table className="data-table">
                   <colgroup>
-                    <col style={{ width: "26%" }} />
-                    <col style={{ width: "23%" }} />
+                    <col style={{ width: "24%" }} />
+                    <col style={{ width: "22%" }} />
+                    <col style={{ width: "16%" }} />
                     <col style={{ width: "18%" }} />
                     <col style={{ width: "20%" }} />
-                    <col style={{ width: "13%" }} />
                   </colgroup>
                   <thead>
                     <tr>
@@ -437,6 +437,57 @@ export function StacksView({
                           </td>
                           <td>
                             <div className="actions-row">
+                              {running ? (
+                                <button
+                                  type="button"
+                                  className="icon-btn"
+                                  title="Stop service"
+                                  disabled={!svc.containerId || stackBusy}
+                                  onClick={() =>
+                                    onRunAction(
+                                      `s:${stack.id}:svc:${svc.name}:stop`,
+                                      () => hubApi.stopContainer(svc.containerId),
+                                      `Stopped ${svc.name}`
+                                    )
+                                  }
+                                >
+                                  <StopIcon />
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  className="icon-btn"
+                                  title="Start service"
+                                  disabled={stackBusy || (!svc.containerId && stack.discovered)}
+                                  onClick={() =>
+                                    onRunAction(
+                                      `s:${stack.id}:svc:${svc.name}:start`,
+                                      () =>
+                                        svc.containerId
+                                          ? hubApi.startContainer(svc.containerId)
+                                          : hubApi.stackUp(stack.id, false),
+                                      `Started ${svc.name}`
+                                    )
+                                  }
+                                >
+                                  <PlayIcon />
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                className="icon-btn"
+                                title="Restart service"
+                                disabled={!svc.containerId || stackBusy}
+                                onClick={() =>
+                                  onRunAction(
+                                    `s:${stack.id}:svc:${svc.name}:restart`,
+                                    () => hubApi.restartContainer(svc.containerId),
+                                    `Restarted ${svc.name}`
+                                  )
+                                }
+                              >
+                                <RefreshIcon />
+                              </button>
                               <button
                                 type="button"
                                 className="icon-btn"

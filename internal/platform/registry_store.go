@@ -12,7 +12,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"wslc-hub/internal/domain"
+	"wslc-desktop/internal/domain"
 )
 
 type RegistryStore struct {

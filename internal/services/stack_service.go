@@ -12,9 +12,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"wslc-hub/internal/config"
-	"wslc-hub/internal/domain"
-	"wslc-hub/internal/platform"
+	"wslc-desktop/internal/config"
+	"wslc-desktop/internal/domain"
+	"wslc-desktop/internal/platform"
 )
 
 type StackService struct {
@@ -189,7 +189,7 @@ func (s *StackService) List(ctx context.Context) ([]domain.Stack, error) {
 			return strings.ToLower(group[i].ComposeService) < strings.ToLower(group[j].ComposeService)
 		})
 		stack := domain.Stack{
-			ID:          uuid.NewSHA1(uuid.NameSpaceOID, []byte("wslc-hub:discovered:"+proj)).String(),
+			ID:          uuid.NewSHA1(uuid.NameSpaceOID, []byte("wslc-desktop:discovered:"+proj)).String(),
 			Name:        proj,
 			ProjectName: proj,
 			Discovered:  true,

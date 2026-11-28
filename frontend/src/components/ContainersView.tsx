@@ -12,6 +12,7 @@ import {
   InspectIcon,
   LogLinesIcon,
   PlayIcon,
+  PlusIcon,
   PowerIcon,
   RefreshIcon,
   SearchIcon,
@@ -19,6 +20,7 @@ import {
   StopIcon,
   TrashIcon,
 } from "./Icons";
+import { RunImageModal } from "./RunImageModal";
 
 interface ContainersViewProps {
   t: Translations;
@@ -62,6 +64,7 @@ export function ContainersView({
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<StateFilter>("all");
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  const [runModalOpen, setRunModalOpen] = useState(false);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -332,6 +335,15 @@ export function ContainersView({
           </p>
         </div>
         <div style={{ display: "flex", gap: "8px" }}>
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={busyKey === "c:run"}
+            onClick={() => setRunModalOpen(true)}
+          >
+            <PlusIcon size={13} />
+            {t.runContainer}
+          </button>
           <button type="button" className="btn" onClick={onOpenPrune}>
             <SparkleIcon size={13} />
             {t.prune}
@@ -502,6 +514,25 @@ export function ContainersView({
             </div>
           )}
         </div>
+      )}
+
+      {runModalOpen && (
+        <RunImageModal
+          imageRef=""
+          allowEditImage
+          busy={busyKey === "c:run"}
+          onClose={() => setRunModalOpen(false)}
+          onSubmit={(req) =>
+            onRunAction(
+              "c:run",
+              async () => {
+                await hubApi.runContainer(req);
+                setRunModalOpen(false);
+              },
+              `Started container from ${req.image}`
+            )
+          }
+        />
       )}
     </div>
   );

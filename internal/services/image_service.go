@@ -9,8 +9,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"wslc-hub/internal/domain"
-	"wslc-hub/internal/platform"
+	"wslc-desktop/internal/domain"
+	"wslc-desktop/internal/platform"
 )
 
 var pullPercentRe = regexp.MustCompile(`(\d{1,3})(?:\.\d+)?%`)

@@ -7,6 +7,7 @@ import {
   GlobeIcon,
   LayersIcon,
   LogLinesIcon,
+  PlayIcon,
   PowerIcon,
   RefreshIcon,
   SearchIcon,
@@ -42,7 +43,9 @@ interface CommandPaletteModalProps {
   onRefresh: () => void;
   onOpenLogs: (id: string, name: string) => void;
   onOpenGroupLogs: (projectName: string) => void;
+  onStartStack: (stack: Stack) => void;
   onRestartStack: (stack: Stack) => void;
+  onStartContainer: (id: string, name: string) => void;
   onOpenTerminal: (id: string, name: string) => void;
   onOpenInspect: (id: string) => void;
   onClose: () => void;
@@ -66,7 +69,9 @@ export function CommandPaletteModal({
   onRefresh,
   onOpenLogs,
   onOpenGroupLogs,
+  onStartStack,
   onRestartStack,
+  onStartContainer,
   onOpenTerminal,
   onOpenInspect,
   onClose,
@@ -78,6 +83,14 @@ export function CommandPaletteModal({
     const list: PaletteItem[] = [];
 
     for (const st of stacks) {
+      list.push({
+        id: `stack-up-${st.id}`,
+        group: t.paletteComposeStacks,
+        label: `${t.startUp} · ${st.name}`,
+        subtitle: `${st.runningCount}/${st.totalCount} ${t.running} · ${st.directory || t.autoDetected}`,
+        icon: <PlayIcon size={14} />,
+        run: () => onStartStack(st),
+      });
       list.push({
         id: `stack-logs-${st.id}`,
         group: t.paletteComposeStacks,
@@ -99,6 +112,16 @@ export function CommandPaletteModal({
     for (const c of containers) {
       const portsSummary =
         c.ports && c.ports.length > 0 ? ` · ${c.ports.map((p) => p.address).join(", ")}` : "";
+      if (c.state !== "running") {
+        list.push({
+          id: `c-start-${c.id}`,
+          group: t.paletteContainers,
+          label: `${t.startContainer} · ${c.name || c.shortId}`,
+          subtitle: `${c.image} · ${c.state}${portsSummary}`,
+          icon: <PlayIcon size={14} />,
+          run: () => onStartContainer(c.id, c.name || c.shortId),
+        });
+      }
       list.push({
         id: `c-inspect-${c.id}`,
         group: t.paletteContainers,
@@ -286,7 +309,9 @@ export function CommandPaletteModal({
     onRefresh,
     onOpenLogs,
     onOpenGroupLogs,
+    onStartStack,
     onRestartStack,
+    onStartContainer,
     onOpenTerminal,
     onOpenInspect,
   ]);

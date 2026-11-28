@@ -4,8 +4,8 @@ import (
 	"context"
 	"strings"
 
-	"wslc-hub/internal/domain"
-	"wslc-hub/internal/platform"
+	"wslc-desktop/internal/domain"
+	"wslc-desktop/internal/platform"
 )
 
 type NetworkService struct {

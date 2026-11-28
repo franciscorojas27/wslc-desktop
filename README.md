@@ -1,11 +1,11 @@
-# WSLC Hub
+# WSLC Desktop
 
 Native Windows desktop control center for **WSL Containers (`wslc`)**, **Compose stacks (`wslc-compose`)**, and **OCI registries**. Built with Go, Wails v3, React, TypeScript, and `xterm.js`.
 
 ## Features
 
-- **Containers**: Start, stop, restart, run, inspect, and remove containers with live CPU/RAM metrics, clickable port links, Compose project grouping, and clear error handling for stale WSL bind mounts.
-- **Compose Stacks**: Auto-detect running Compose projects or register local `compose.yaml` directories. Run `Up`, `Down`, `Restart`, `Rebuild`, group start/stop/restart, edit `.env` files, open in VS Code, and stream merged group logs with per-service filtering.
+- **Containers**: Start, stop, restart, run new containers (`wslc run`), inspect, and remove containers with live CPU/RAM metrics, clickable port links, Compose project grouping, and clear error handling for stale WSL bind mounts.
+- **Compose Stacks**: Auto-detect running Compose projects or register local `compose.yaml` directories. Run `Up`, `Down`, `Restart`, `Rebuild`, group start/stop/restart, individual service start/stop/restart, edit `.env` files, open in VS Code, and stream merged group logs with per-service filtering.
 - **Networks**: List, inspect (IPAM subnet/gateway, labels, attached containers), create custom networks (driver, CIDR subnet, gateway, internal, IPv6), connect/disconnect containers, and prune unused networks.
 - **Images & Volumes**: Pull, push, tag, inspect layers/env/metadata, launch containers directly from images, manage volumes, and prune unused resources.
 - **Docker Hub & OCI Registry**: Search Docker Hub, inspect repository READMEs and paginated tags with architecture badges and digests, pull specific tags, and manage multiple OCI registry profiles (`login` / `logout`).
@@ -54,19 +54,19 @@ go test -v ./...
 
 ## Build & Package
 
-Build the standalone production executable (`bin/wslc-hub.exe`):
+Build the standalone production executable (`bin/wslc-desktop.exe`):
 
 ```powershell
 wails3 build
 ```
 
-Build the Windows NSIS installer (`bin/wslc-hub-amd64-installer.exe`):
+Build the Windows NSIS installer (`bin/wslc-desktop-amd64-installer.exe`):
 
 ```powershell
 wails3 task package
 ```
 
-For a per-user installer (`$LOCALAPPDATA\Programs\WSLC Hub`) without admin UAC prompt:
+For a per-user installer (`$LOCALAPPDATA\Programs\WSLC Desktop`) without admin UAC prompt:
 
 ```powershell
 wails3 task package INSTALL_SCOPE=user
@@ -75,7 +75,7 @@ wails3 task package INSTALL_SCOPE=user
 ## Project Structure
 
 ```text
-wslc-hub/
+wslc-desktop/
 ├── main.go                     # Wails v3 app bootstrap, single instance, event wiring
 ├── tray_manager.go             # Dynamic Windows system tray menu and icon badge
 ├── internal/

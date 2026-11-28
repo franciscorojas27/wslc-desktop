@@ -1,12 +1,12 @@
 Unicode true
 
-!define INFO_PROJECTNAME    "wslc-hub"
+!define INFO_PROJECTNAME    "wslc-desktop"
 !define INFO_COMPANYNAME    "FR"
-!define INFO_PRODUCTNAME    "WSLC Hub"
+!define INFO_PRODUCTNAME    "WSLC Desktop"
 !define INFO_PRODUCTVERSION "1.0.0"
 !define INFO_COPYRIGHT      "Copyright (c) 2026 FR"
-!define PRODUCT_EXECUTABLE  "wslc-hub.exe"
-!define UNINST_KEY_NAME     "WSLC Hub"
+!define PRODUCT_EXECUTABLE  "wslc-desktop.exe"
+!define UNINST_KEY_NAME     "WSLC Desktop"
 
 !include "wails_tools.nsh"
 

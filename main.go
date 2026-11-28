@@ -10,10 +10,10 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
 
-	"wslc-hub/internal/config"
-	"wslc-hub/internal/domain"
-	"wslc-hub/internal/platform"
-	"wslc-hub/internal/services"
+	"wslc-desktop/internal/config"
+	"wslc-desktop/internal/domain"
+	"wslc-desktop/internal/platform"
+	"wslc-desktop/internal/services"
 )
 
 //go:embed all:frontend/dist
@@ -144,8 +144,8 @@ func main() {
 	var showWindow func()
 
 	app := application.New(application.Options{
-		Name:        "wslc-hub",
-		Description: "Native desktop control center for wslc and wslc-compose",
+		Name:        "wslc-desktop",
+		Description: "Native Windows desktop control center for wslc and wslc-compose",
 		Services: []application.Service{
 			application.NewService(hubSvc),
 		},
@@ -153,7 +153,7 @@ func main() {
 			Handler: application.AssetFileServerFS(assets),
 		},
 		SingleInstance: &application.SingleInstanceOptions{
-			UniqueID: "com.wslc-hub.desktop",
+			UniqueID: "com.fr.wslc-desktop",
 			OnSecondInstanceLaunch: func(_ application.SecondInstanceData) {
 				if showWindow != nil {
 					showWindow()
@@ -173,7 +173,7 @@ func main() {
 	})
 
 	mainWindow := app.Window.NewWithOptions(application.WebviewWindowOptions{
-		Title:            "wslc-hub",
+		Title:            "WSLC Desktop",
 		Width:            1280,
 		Height:           800,
 		MinWidth:         980,

@@ -13,7 +13,7 @@ import (
 	"strings"
 	"sync"
 
-	"wslc-hub/internal/domain"
+	"wslc-desktop/internal/domain"
 )
 
 const maxStreamLineBytes = 512 * 1024
