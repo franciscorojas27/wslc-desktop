@@ -136,6 +136,47 @@ type Volume struct {
 	Size       string `json:"size"`
 }
 
+type Network struct {
+	ID        string `json:"id"`
+	Name      string `json:"name"`
+	Driver    string `json:"driver"`
+	Scope     string `json:"scope"`
+	Internal  bool   `json:"internal"`
+	IPv6      bool   `json:"ipv6"`
+	CreatedAt string `json:"createdAt"`
+	BuiltIn   bool   `json:"builtIn"`
+}
+
+type NetworkContainer struct {
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	IPv4Address string `json:"ipv4Address"`
+	MacAddress  string `json:"macAddress"`
+}
+
+type NetworkInspect struct {
+	ID         string             `json:"id"`
+	Name       string             `json:"name"`
+	Driver     string             `json:"driver"`
+	Scope      string             `json:"scope"`
+	Internal   bool               `json:"internal"`
+	EnableIPv6 bool               `json:"enableIpv6"`
+	Created    string             `json:"created"`
+	Subnet     string             `json:"subnet"`
+	Gateway    string             `json:"gateway"`
+	Labels     map[string]string  `json:"labels"`
+	Containers []NetworkContainer `json:"containers"`
+}
+
+type CreateNetworkRequest struct {
+	Name     string `json:"name"`
+	Driver   string `json:"driver"`
+	Subnet   string `json:"subnet"`
+	Gateway  string `json:"gateway"`
+	Internal bool   `json:"internal"`
+	IPv6     bool   `json:"ipv6"`
+}
+
 type StackRecord struct {
 	ID          string `json:"id"`
 	Name        string `json:"name"`
@@ -231,6 +272,7 @@ type SystemSummary struct {
 	TotalContainers   int    `json:"totalContainers"`
 	ImagesCount       int    `json:"imagesCount"`
 	VolumesCount      int    `json:"volumesCount"`
+	NetworksCount     int    `json:"networksCount"`
 	StacksCount       int    `json:"stacksCount"`
 	WSLCReady         bool   `json:"wslcReady"`
 	ComposeReady      bool   `json:"composeReady"`

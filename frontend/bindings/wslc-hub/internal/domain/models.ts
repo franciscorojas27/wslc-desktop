@@ -66,6 +66,15 @@ export interface ContainerStats {
     "pids": number;
 }
 
+export interface CreateNetworkRequest {
+    "name": string;
+    "driver": string;
+    "subnet": string;
+    "gateway": string;
+    "internal": boolean;
+    "ipv6": boolean;
+}
+
 export interface EnvVar {
     "key": string;
     "value": string;
@@ -127,6 +136,38 @@ export interface LogSession {
     "isGroup": boolean;
     "projectName": string;
     "services": string[] | null;
+}
+
+export interface Network {
+    "id": string;
+    "name": string;
+    "driver": string;
+    "scope": string;
+    "internal": boolean;
+    "ipv6": boolean;
+    "createdAt": string;
+    "builtIn": boolean;
+}
+
+export interface NetworkContainer {
+    "id": string;
+    "name": string;
+    "ipv4Address": string;
+    "macAddress": string;
+}
+
+export interface NetworkInspect {
+    "id": string;
+    "name": string;
+    "driver": string;
+    "scope": string;
+    "internal": boolean;
+    "enableIpv6": boolean;
+    "created": string;
+    "subnet": string;
+    "gateway": string;
+    "labels": { [_ in string]?: string } | null;
+    "containers": NetworkContainer[] | null;
 }
 
 export interface OperationEvent {
@@ -290,6 +331,7 @@ export interface SystemSummary {
     "totalContainers": number;
     "imagesCount": number;
     "volumesCount": number;
+    "networksCount": number;
     "stacksCount": number;
     "wslcReady": boolean;
     "composeReady": boolean;

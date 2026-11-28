@@ -10,6 +10,7 @@ import type {
   Image,
   LogClosedEvent,
   LogLine,
+  Network,
   OperationEvent,
   PullProgressEvent,
   Stack,
@@ -49,6 +50,7 @@ export function useHub() {
     totalContainers: 0,
     imagesCount: 0,
     volumesCount: 0,
+    networksCount: 0,
     stacksCount: 0,
     wslcReady: true,
     composeReady: true,
@@ -59,6 +61,7 @@ export function useHub() {
   const [stacks, setStacks] = useState<Stack[]>([]);
   const [images, setImages] = useState<Image[]>([]);
   const [volumes, setVolumes] = useState<Volume[]>([]);
+  const [networks, setNetworks] = useState<Network[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [errorBanner, setErrorBanner] = useState<string>("");
@@ -115,21 +118,24 @@ export function useHub() {
 
   const refreshAll = useCallback(async () => {
     try {
-      const [cList, sList, iList, vList] = await Promise.all([
+      const [cList, sList, iList, vList, nList] = await Promise.all([
         hubApi.listContainers(),
         hubApi.listStacks(),
         hubApi.listImages(),
         hubApi.listVolumes(),
+        hubApi.listNetworks(),
       ]);
       const safeContainers = cList ?? [];
       const safeStacks = sList ?? [];
       const safeImages = iList ?? [];
       const safeVolumes = vList ?? [];
+      const safeNetworks = nList ?? [];
 
       setContainers(safeContainers);
       setStacks(safeStacks);
       setImages(safeImages);
       setVolumes(safeVolumes);
+      setNetworks(safeNetworks);
       setErrorBanner("");
 
       const runningCount = safeContainers.filter((c) => c.state === "running").length;
@@ -139,6 +145,7 @@ export function useHub() {
         totalContainers: safeContainers.length,
         imagesCount: safeImages.length,
         volumesCount: safeVolumes.length,
+        networksCount: safeNetworks.length,
         stacksCount: safeStacks.length,
         wslcReady: true,
         error: "",
@@ -494,6 +501,7 @@ export function useHub() {
     stacks,
     images,
     volumes,
+    networks,
     loading,
     busyKey,
     errorBanner,

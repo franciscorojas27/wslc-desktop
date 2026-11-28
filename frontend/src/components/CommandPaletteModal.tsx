@@ -207,6 +207,14 @@ export function CommandPaletteModal({
         run: () => onNavigate("volumes"),
       },
       {
+        id: "nav-networks",
+        group: t.paletteNavigation,
+        label: t.navNetworks,
+        subtitle: "WSL bridge & compose networks",
+        icon: <GlobeIcon size={14} />,
+        run: () => onNavigate("networks"),
+      },
+      {
         id: "nav-registry",
         group: t.paletteNavigation,
         label: t.navRegistry,

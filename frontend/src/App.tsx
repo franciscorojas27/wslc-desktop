@@ -6,6 +6,7 @@ import { ContainersView } from "./components/ContainersView";
 import { ConsoleIcon } from "./components/Icons";
 import { ImagesView } from "./components/ImagesView";
 import { InspectDrawer } from "./components/InspectDrawer";
+import { NetworksView } from "./components/NetworksView";
 import { PruneModal } from "./components/PruneModal";
 import { RegistryView } from "./components/RegistryView";
 import { SettingsView } from "./components/SettingsView";
@@ -175,6 +176,18 @@ export function App() {
               onRefresh={() => void hub.refreshAll()}
               onRunAction={hub.runAction}
               onCopy={(text) => void hub.copyAddress(text)}
+            />
+          )}
+
+          {activeTab === "networks" && (
+            <NetworksView
+              networks={hub.networks}
+              containers={hub.containers}
+              busyKey={hub.busyKey}
+              onRefresh={() => void hub.refreshAll()}
+              onRunAction={hub.runAction}
+              onCopy={(text) => void hub.copyAddress(text)}
+              onError={(msg) => hub.setErrorBanner(msg)}
             />
           )}
 

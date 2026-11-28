@@ -117,6 +117,7 @@ func main() {
 	stackSvc := services.NewStackService(stackStore, wslcClient, composeClient, runner, bridge)
 	imageSvc := services.NewImageService(wslcClient, registryClient, registryStore, bridge)
 	volumeSvc := services.NewVolumeService(wslcClient)
+	networkSvc := services.NewNetworkService(wslcClient)
 	logSvc := services.NewLogService(wslcClient, bridge)
 	terminalSvc := services.NewTerminalService(runner, bridge)
 	statsSvc := services.NewStatsService(wslcClient, bridge)
@@ -126,6 +127,7 @@ func main() {
 		stackSvc,
 		imageSvc,
 		volumeSvc,
+		networkSvc,
 		logSvc,
 		terminalSvc,
 		statsSvc,

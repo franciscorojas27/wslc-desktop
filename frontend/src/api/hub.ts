@@ -4,9 +4,12 @@ import type {
   Container,
   ContainerInspect,
   ContainerStats,
+  CreateNetworkRequest,
   Image,
   ImageInspect,
   LogSession,
+  Network,
+  NetworkInspect,
   PruneSummary,
   RegistryLoginRequest,
   RegistryProfile,
@@ -78,6 +81,15 @@ export const hubApi = {
 
   listVolumes: () => invoke<Volume[]>("ListVolumes"),
   removeVolume: (name: string, force: boolean) => invoke<void>("RemoveVolume", name, force),
+  listNetworks: () => invoke<Network[]>("ListNetworks"),
+  inspectNetwork: (name: string) => invoke<NetworkInspect>("InspectNetwork", name),
+  createNetwork: (req: CreateNetworkRequest) => invoke<void>("CreateNetwork", req),
+  removeNetwork: (name: string, force: boolean) => invoke<void>("RemoveNetwork", name, force),
+  connectNetwork: (network: string, container: string) =>
+    invoke<void>("ConnectNetwork", network, container),
+  disconnectNetwork: (network: string, container: string) =>
+    invoke<void>("DisconnectNetwork", network, container),
+  pruneNetworks: () => invoke<void>("PruneNetworks"),
   pruneAll: () => invoke<PruneSummary>("PruneAll"),
 
   startGroupLogs: (projectName: string, tail = "100") =>

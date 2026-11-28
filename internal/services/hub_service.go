@@ -15,6 +15,7 @@ type HubService struct {
 	stacks     *StackService
 	images     *ImageService
 	volumes    *VolumeService
+	networks   *NetworkService
 	logs       *LogService
 	terminal   *TerminalService
 	stats      *StatsService
@@ -30,6 +31,7 @@ func NewHubService(
 	stacks *StackService,
 	images *ImageService,
 	volumes *VolumeService,
+	networks *NetworkService,
 	logs *LogService,
 	terminal *TerminalService,
 	stats *StatsService,
@@ -44,6 +46,7 @@ func NewHubService(
 		stacks:     stacks,
 		images:     images,
 		volumes:    volumes,
+		networks:   networks,
 		logs:       logs,
 		terminal:   terminal,
 		stats:      stats,
@@ -84,6 +87,9 @@ func (h *HubService) GetSummary() domain.SystemSummary {
 	}
 	if vols, volErr := h.volumes.List(ctx); volErr == nil {
 		summary.VolumesCount = len(vols)
+	}
+	if nets, netErr := h.networks.List(ctx); netErr == nil {
+		summary.NetworksCount = len(nets)
 	}
 	if stacks, stErr := h.stacks.List(ctx); stErr == nil {
 		summary.StacksCount = len(stacks)
@@ -311,6 +317,48 @@ func (h *HubService) RemoveVolume(name string, force bool) error {
 	ctx, cancel := h.commandContext(30 * time.Second)
 	defer cancel()
 	return h.volumes.Remove(ctx, name, force)
+}
+
+func (h *HubService) ListNetworks() ([]domain.Network, error) {
+	ctx, cancel := h.commandContext(15 * time.Second)
+	defer cancel()
+	return h.networks.List(ctx)
+}
+
+func (h *HubService) InspectNetwork(name string) (domain.NetworkInspect, error) {
+	ctx, cancel := h.commandContext(15 * time.Second)
+	defer cancel()
+	return h.networks.Inspect(ctx, name)
+}
+
+func (h *HubService) CreateNetwork(req domain.CreateNetworkRequest) error {
+	ctx, cancel := h.commandContext(30 * time.Second)
+	defer cancel()
+	return h.networks.Create(ctx, req)
+}
+
+func (h *HubService) RemoveNetwork(name string, force bool) error {
+	ctx, cancel := h.commandContext(30 * time.Second)
+	defer cancel()
+	return h.networks.Remove(ctx, name, force)
+}
+
+func (h *HubService) ConnectNetwork(network string, container string) error {
+	ctx, cancel := h.commandContext(30 * time.Second)
+	defer cancel()
+	return h.networks.Connect(ctx, network, container)
+}
+
+func (h *HubService) DisconnectNetwork(network string, container string) error {
+	ctx, cancel := h.commandContext(30 * time.Second)
+	defer cancel()
+	return h.networks.Disconnect(ctx, network, container)
+}
+
+func (h *HubService) PruneNetworks() error {
+	ctx, cancel := h.commandContext(30 * time.Second)
+	defer cancel()
+	return h.networks.Prune(ctx)
 }
 
 func (h *HubService) PruneAll() (domain.PruneSummary, error) {

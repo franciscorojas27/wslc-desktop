@@ -6,6 +6,7 @@ import {
   DatabaseIcon,
   DiscIcon,
   LayersIcon,
+  NetworkIcon,
   SearchIcon,
   SettingsIcon,
 } from "./Icons";
@@ -57,6 +58,12 @@ export function Sidebar({
       label: t.navVolumes,
       icon: <DatabaseIcon />,
       count: String(summary.volumesCount),
+    },
+    {
+      id: "networks",
+      label: t.navNetworks,
+      icon: <NetworkIcon />,
+      count: String(summary.networksCount),
     },
     {
       id: "registry",

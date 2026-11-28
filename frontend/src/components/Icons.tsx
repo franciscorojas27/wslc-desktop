@@ -300,6 +300,18 @@ export function CommandIcon({ size = 13 }: IconProps) {
   );
 }
 
+export function NetworkIcon({ size = 15 }: IconProps) {
+  return (
+    <svg {...baseProps(size)}>
+      <rect x="9" y="2" width="6" height="5" rx="1" />
+      <rect x="2" y="17" width="6" height="5" rx="1" />
+      <rect x="16" y="17" width="6" height="5" rx="1" />
+      <path d="M12 7v5" />
+      <path d="M5 17v-3a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3" />
+    </svg>
+  );
+}
+
 export function SettingsIcon({ size = 15 }: IconProps) {
   return (
     <svg {...baseProps(size)}>

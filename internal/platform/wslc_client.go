@@ -842,6 +842,190 @@ func (c *WSLCClient) PruneVolumes(ctx context.Context) error {
 	return err
 }
 
+type rawWSLCNetwork struct {
+	ID        string `json:"ID"`
+	Name      string `json:"Name"`
+	Driver    string `json:"Driver"`
+	Scope     string `json:"Scope"`
+	Internal  string `json:"Internal"`
+	IPv6      string `json:"IPv6"`
+	CreatedAt string `json:"CreatedAt"`
+}
+
+func (c *WSLCClient) ListNetworks(ctx context.Context) ([]domain.Network, error) {
+	out, err := c.runWSLC(ctx, "network", "list", "--format", "json")
+	if err != nil {
+		return nil, err
+	}
+
+	networks := make([]domain.Network, 0)
+	for _, line := range strings.Split(out, "\n") {
+		trimmed := strings.TrimSpace(line)
+		if trimmed == "" || !strings.HasPrefix(trimmed, "{") {
+			continue
+		}
+		var raw rawWSLCNetwork
+		if unmarshalErr := json.Unmarshal([]byte(trimmed), &raw); unmarshalErr != nil {
+			continue
+		}
+		name := strings.TrimSpace(raw.Name)
+		builtIn := name == "bridge" || name == "host" || name == "none"
+		networks = append(networks, domain.Network{
+			ID:        strings.TrimSpace(raw.ID),
+			Name:      name,
+			Driver:    strings.TrimSpace(raw.Driver),
+			Scope:     strings.TrimSpace(raw.Scope),
+			Internal:  strings.EqualFold(strings.TrimSpace(raw.Internal), "true"),
+			IPv6:      strings.EqualFold(strings.TrimSpace(raw.IPv6), "true"),
+			CreatedAt: strings.TrimSpace(raw.CreatedAt),
+			BuiltIn:   builtIn,
+		})
+	}
+
+	sort.Slice(networks, func(i, j int) bool {
+		if networks[i].BuiltIn != networks[j].BuiltIn {
+			return !networks[i].BuiltIn
+		}
+		return strings.ToLower(networks[i].Name) < strings.ToLower(networks[j].Name)
+	})
+	return networks, nil
+}
+
+type rawNetworkInspectDocument struct {
+	ID         string            `json:"Id"`
+	Name       string            `json:"Name"`
+	Driver     string            `json:"Driver"`
+	Scope      string            `json:"Scope"`
+	Internal   bool              `json:"Internal"`
+	EnableIPv6 bool              `json:"EnableIPv6"`
+	Created    string            `json:"Created"`
+	Labels     map[string]string `json:"Labels"`
+	IPAM       struct {
+		Config []struct {
+			Subnet  string `json:"Subnet"`
+			Gateway string `json:"Gateway"`
+		} `json:"Config"`
+	} `json:"IPAM"`
+	Containers map[string]struct {
+		Name        string `json:"Name"`
+		IPv4Address string `json:"IPv4Address"`
+		MacAddress  string `json:"MacAddress"`
+	} `json:"Containers"`
+}
+
+func (c *WSLCClient) InspectNetwork(ctx context.Context, name string) (domain.NetworkInspect, error) {
+	out, err := c.runWSLC(ctx, "network", "inspect", strings.TrimSpace(name))
+	if err != nil {
+		return domain.NetworkInspect{}, err
+	}
+	return parseNetworkInspectJSON(out)
+}
+
+func parseNetworkInspectJSON(raw string) (domain.NetworkInspect, error) {
+	var docs []rawNetworkInspectDocument
+	if err := json.Unmarshal([]byte(raw), &docs); err != nil {
+		var single rawNetworkInspectDocument
+		if singleErr := json.Unmarshal([]byte(raw), &single); singleErr != nil {
+			return domain.NetworkInspect{}, fmt.Errorf("failed to parse network inspect output: %w", err)
+		}
+		docs = []rawNetworkInspectDocument{single}
+	}
+	if len(docs) == 0 {
+		return domain.NetworkInspect{}, domain.ErrNotFound
+	}
+	doc := docs[0]
+
+	subnet := ""
+	gateway := ""
+	if len(doc.IPAM.Config) > 0 {
+		subnet = doc.IPAM.Config[0].Subnet
+		gateway = doc.IPAM.Config[0].Gateway
+	}
+
+	attached := make([]domain.NetworkContainer, 0, len(doc.Containers))
+	for cid, info := range doc.Containers {
+		short := cid
+		if len(short) > 12 {
+			short = short[:12]
+		}
+		attached = append(attached, domain.NetworkContainer{
+			ID:          short,
+			Name:        strings.TrimPrefix(strings.TrimSpace(info.Name), "/"),
+			IPv4Address: info.IPv4Address,
+			MacAddress:  info.MacAddress,
+		})
+	}
+	sort.Slice(attached, func(i, j int) bool {
+		return strings.ToLower(attached[i].Name) < strings.ToLower(attached[j].Name)
+	})
+
+	labels := doc.Labels
+	if labels == nil {
+		labels = map[string]string{}
+	}
+
+	return domain.NetworkInspect{
+		ID:         doc.ID,
+		Name:       doc.Name,
+		Driver:     doc.Driver,
+		Scope:      doc.Scope,
+		Internal:   doc.Internal,
+		EnableIPv6: doc.EnableIPv6,
+		Created:    doc.Created,
+		Subnet:     subnet,
+		Gateway:    gateway,
+		Labels:     labels,
+		Containers: attached,
+	}, nil
+}
+
+func (c *WSLCClient) CreateNetwork(ctx context.Context, req domain.CreateNetworkRequest) error {
+	args := []string{"network", "create"}
+	if driver := strings.TrimSpace(req.Driver); driver != "" {
+		args = append(args, "-d", driver)
+	}
+	if subnet := strings.TrimSpace(req.Subnet); subnet != "" {
+		args = append(args, "--subnet", subnet)
+	}
+	if gateway := strings.TrimSpace(req.Gateway); gateway != "" {
+		args = append(args, "--gateway", gateway)
+	}
+	if req.Internal {
+		args = append(args, "--internal")
+	}
+	if req.IPv6 {
+		args = append(args, "--ipv6")
+	}
+	args = append(args, strings.TrimSpace(req.Name))
+	_, err := c.runWSLC(ctx, args...)
+	return err
+}
+
+func (c *WSLCClient) RemoveNetwork(ctx context.Context, name string, force bool) error {
+	args := []string{"network", "remove"}
+	if force {
+		args = append(args, "-f")
+	}
+	args = append(args, strings.TrimSpace(name))
+	_, err := c.runWSLC(ctx, args...)
+	return err
+}
+
+func (c *WSLCClient) ConnectNetwork(ctx context.Context, network string, container string) error {
+	_, err := c.runWSLC(ctx, "network", "connect", strings.TrimSpace(network), strings.TrimSpace(container))
+	return err
+}
+
+func (c *WSLCClient) DisconnectNetwork(ctx context.Context, network string, container string) error {
+	_, err := c.runWSLC(ctx, "network", "disconnect", strings.TrimSpace(network), strings.TrimSpace(container))
+	return err
+}
+
+func (c *WSLCClient) PruneNetworks(ctx context.Context) error {
+	_, err := c.runWSLC(ctx, "network", "prune", "-f")
+	return err
+}
+
 func (c *WSLCClient) StreamLogs(ctx context.Context, containerID string, tail string, onLine func(stream string, line string)) error {
 	bin, err := c.runner.ResolveWSLC()
 	if err != nil {

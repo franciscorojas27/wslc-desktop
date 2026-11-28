@@ -20,8 +20,20 @@ export function CloseTerminal(sessionID: string): $CancellablePromise<void> {
     return $Call.ByID(4268497889, sessionID);
 }
 
+export function ConnectNetwork(network: string, container: string): $CancellablePromise<void> {
+    return $Call.ByID(4034574235, network, container);
+}
+
 export function CopyText(text: string): $CancellablePromise<boolean> {
     return $Call.ByID(2604523837, text);
+}
+
+export function CreateNetwork(req: domain$0.CreateNetworkRequest): $CancellablePromise<void> {
+    return $Call.ByID(2019367023, req);
+}
+
+export function DisconnectNetwork(network: string, container: string): $CancellablePromise<void> {
+    return $Call.ByID(4101137045, network, container);
 }
 
 export function GetRepositoryDetail(fullName: string): $CancellablePromise<domain$0.RegistryRepoDetail> {
@@ -48,6 +60,10 @@ export function InspectImage(id: string): $CancellablePromise<domain$0.ImageInsp
     return $Call.ByID(54456174, id);
 }
 
+export function InspectNetwork(name: string): $CancellablePromise<domain$0.NetworkInspect> {
+    return $Call.ByID(3371849769, name);
+}
+
 export function ListContainers(): $CancellablePromise<domain$0.Container[] | null> {
     return $Call.ByID(3508721603);
 }
@@ -58,6 +74,10 @@ export function ListImages(): $CancellablePromise<domain$0.Image[] | null> {
 
 export function ListMyRepositories(): $CancellablePromise<domain$0.RegistryUserRepo[] | null> {
     return $Call.ByID(1698193209);
+}
+
+export function ListNetworks(): $CancellablePromise<domain$0.Network[] | null> {
+    return $Call.ByID(2834110580);
 }
 
 export function ListRegistries(): $CancellablePromise<domain$0.RegistryProfile[] | null> {
@@ -100,6 +120,10 @@ export function PruneAll(): $CancellablePromise<domain$0.PruneSummary> {
     return $Call.ByID(4199098644);
 }
 
+export function PruneNetworks(): $CancellablePromise<void> {
+    return $Call.ByID(510923250);
+}
+
 export function PullImage(image: string): $CancellablePromise<string> {
     return $Call.ByID(769628253, image);
 }
@@ -126,6 +150,10 @@ export function RemoveContainer(id: string, force: boolean): $CancellablePromise
 
 export function RemoveImage(id: string, force: boolean): $CancellablePromise<void> {
     return $Call.ByID(2970905960, id, force);
+}
+
+export function RemoveNetwork(name: string, force: boolean): $CancellablePromise<void> {
+    return $Call.ByID(1034599515, name, force);
 }
 
 export function RemoveRegistry(id: string): $CancellablePromise<void> {

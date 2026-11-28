@@ -1,4 +1,11 @@
-export type NavTab = "containers" | "stacks" | "images" | "volumes" | "registry" | "settings";
+export type NavTab =
+  | "containers"
+  | "stacks"
+  | "images"
+  | "volumes"
+  | "networks"
+  | "registry"
+  | "settings";
 
 export interface AppSettings {
   id: string;
@@ -155,6 +162,47 @@ export interface Volume {
   size: string;
 }
 
+export interface Network {
+  id: string;
+  name: string;
+  driver: string;
+  scope: string;
+  internal: boolean;
+  ipv6: boolean;
+  createdAt: string;
+  builtIn: boolean;
+}
+
+export interface NetworkContainer {
+  id: string;
+  name: string;
+  ipv4Address: string;
+  macAddress: string;
+}
+
+export interface NetworkInspect {
+  id: string;
+  name: string;
+  driver: string;
+  scope: string;
+  internal: boolean;
+  enableIpv6: boolean;
+  created: string;
+  subnet: string;
+  gateway: string;
+  labels: Record<string, string>;
+  containers: NetworkContainer[];
+}
+
+export interface CreateNetworkRequest {
+  name: string;
+  driver: string;
+  subnet: string;
+  gateway: string;
+  internal: boolean;
+  ipv6: boolean;
+}
+
 export interface StackService {
   name: string;
   containerName: string;
@@ -247,6 +295,7 @@ export interface SystemSummary {
   totalContainers: number;
   imagesCount: number;
   volumesCount: number;
+  networksCount: number;
   stacksCount: number;
   wslcReady: boolean;
   composeReady: boolean;

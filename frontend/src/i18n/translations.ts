@@ -5,6 +5,7 @@ export interface Translations {
   navStacks: string;
   navImages: string;
   navVolumes: string;
+  navNetworks: string;
   navRegistry: string;
   navSettings: string;
   searchPlaceholder: string;
@@ -65,6 +66,7 @@ const en: Translations = {
   navStacks: "Stacks",
   navImages: "Images",
   navVolumes: "Volumes",
+  navNetworks: "Networks",
   navRegistry: "Registry",
   navSettings: "Settings",
   searchPlaceholder: "Search...",
@@ -125,6 +127,7 @@ const es: Translations = {
   navStacks: "Stacks",
   navImages: "Imágenes",
   navVolumes: "Volúmenes",
+  navNetworks: "Redes",
   navRegistry: "Registry",
   navSettings: "Ajustes",
   searchPlaceholder: "Buscar...",

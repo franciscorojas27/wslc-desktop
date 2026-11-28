@@ -175,3 +175,14 @@ func TestClassifyStaleBindMountError(t *testing.T) {
 		t.Fatalf("expected WSL boilerplate to be stripped, got %q", err.Error())
 	}
 }
+
+func TestParseNetworkInspectJSON(t *testing.T) {
+	raw := `[{"Id":"6d78a820de41","Name":"wslc-compose_backend","Driver":"bridge","Scope":"local","Internal":false,"EnableIPv6":false,"IPAM":{"Config":[{"Subnet":"172.18.0.0/16","Gateway":"172.18.0.1"}]},"Labels":{"tier":"internal"},"Containers":{"1f3e8a5e9f5016fe":{"Name":"/web","IPv4Address":"172.18.0.2/16","MacAddress":"02:42:ac:12:00:02"}}}]`
+	detail, err := parseNetworkInspectJSON(raw)
+	if err != nil {
+		t.Fatalf("parseNetworkInspectJSON failed: %v", err)
+	}
+	if detail.Subnet != "172.18.0.0/16" || detail.Gateway != "172.18.0.1" || len(detail.Containers) != 1 {
+		t.Fatalf("unexpected network inspect: %+v", detail)
+	}
+}
