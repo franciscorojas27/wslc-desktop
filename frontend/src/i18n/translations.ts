@@ -105,6 +105,35 @@ export interface Translations {
   runCpusLabel: string;
   runStarting: string;
   runSubmit: string;
+  envDiagTitle: string;
+  envDiagSubtitle: string;
+  envMissingBanner: string;
+  envReady: string;
+  envMissing: string;
+  envBrowse: string;
+  envRecheck: string;
+  cloneContainer: string;
+  buildImage: string;
+  buildImageTitle: string;
+  buildContextLabel: string;
+  buildDockerfileLabel: string;
+  buildTagLabel: string;
+  buildArgsLabel: string;
+  buildNoCache: string;
+  buildStart: string;
+  diskUsageTitle: string;
+  systemPrune: string;
+  pruneIncludeVolumes: string;
+  openInExplorer: string;
+  filesTab: string;
+  overviewTab: string;
+  uploadFile: string;
+  uploadFolder: string;
+  downloadFromContainer: string;
+  containerDestPath: string;
+  containerSrcPath: string;
+  timestamps: string;
+  exportLog: string;
 }
 
 const en: Translations = {
@@ -214,6 +243,35 @@ const en: Translations = {
   runCpusLabel: "CPU limit (--cpus)",
   runStarting: "Starting...",
   runSubmit: "Run",
+  envDiagTitle: "Environment Diagnostics",
+  envDiagSubtitle: "Verify wsl.exe, wslc, and wslc-compose binaries or browse manually",
+  envMissingBanner: "Some required WSL tools were not detected in PATH. Configure their paths or install them.",
+  envReady: "Ready",
+  envMissing: "Missing",
+  envBrowse: "Browse...",
+  envRecheck: "Re-check",
+  cloneContainer: "Clone / Recreate",
+  buildImage: "Build Image",
+  buildImageTitle: "Build Image from Dockerfile",
+  buildContextLabel: "Build context folder",
+  buildDockerfileLabel: "Dockerfile path (optional)",
+  buildTagLabel: "Image tag (-t)",
+  buildArgsLabel: "Build args (KEY=VALUE, one per line)",
+  buildNoCache: "Disable build cache (--no-cache)",
+  buildStart: "Start Build",
+  diskUsageTitle: "Disk Usage",
+  systemPrune: "System Prune",
+  pruneIncludeVolumes: "Include unused volumes",
+  openInExplorer: "Open in Explorer",
+  filesTab: "Files",
+  overviewTab: "Overview",
+  uploadFile: "Upload File",
+  uploadFolder: "Upload Folder",
+  downloadFromContainer: "Download from Container",
+  containerDestPath: "Destination path inside container",
+  containerSrcPath: "Source path inside container",
+  timestamps: "Timestamps",
+  exportLog: "Export .log",
 };
 
 const es: Translations = {
@@ -323,6 +381,35 @@ const es: Translations = {
   runCpusLabel: "Límite de CPU (--cpus)",
   runStarting: "Iniciando...",
   runSubmit: "Ejecutar",
+  envDiagTitle: "Diagnóstico de Dependencias",
+  envDiagSubtitle: "Verifica wsl.exe, wslc y wslc-compose o selecciona sus rutas manualmente",
+  envMissingBanner: "Faltan herramientas WSL en PATH. Configura sus rutas manualmente o instálalas.",
+  envReady: "Listo",
+  envMissing: "Faltante",
+  envBrowse: "Buscar...",
+  envRecheck: "Verificar",
+  cloneContainer: "Clonar / Recrear",
+  buildImage: "Construir Imagen",
+  buildImageTitle: "Construir Imagen desde Dockerfile",
+  buildContextLabel: "Carpeta de contexto",
+  buildDockerfileLabel: "Ruta de Dockerfile (opcional)",
+  buildTagLabel: "Tag de imagen (-t)",
+  buildArgsLabel: "Argumentos de build (CLAVE=VALOR, uno por línea)",
+  buildNoCache: "Desactivar caché de build (--no-cache)",
+  buildStart: "Iniciar Build",
+  diskUsageTitle: "Uso de Disco",
+  systemPrune: "Limpieza del Sistema",
+  pruneIncludeVolumes: "Incluir volúmenes sin uso",
+  openInExplorer: "Abrir en Explorador",
+  filesTab: "Archivos",
+  overviewTab: "Resumen",
+  uploadFile: "Subir Archivo",
+  uploadFolder: "Subir Carpeta",
+  downloadFromContainer: "Descargar del Contenedor",
+  containerDestPath: "Ruta destino dentro del contenedor",
+  containerSrcPath: "Ruta origen dentro del contenedor",
+  timestamps: "Timestamps",
+  exportLog: "Exportar .log",
 };
 
 export function getTranslations(lang: string): Translations {

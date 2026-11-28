@@ -376,9 +376,60 @@ type PullProgressEvent struct {
 }
 
 type PruneSummary struct {
-	OperationID       string `json:"operationId"`
-	RemovedContainers int    `json:"removedContainers"`
-	RemovedImages     int    `json:"removedImages"`
-	RemovedVolumes    int    `json:"removedVolumes"`
+	OperationID       string   `json:"operationId"`
+	RemovedContainers int      `json:"removedContainers"`
+	RemovedImages     int      `json:"removedImages"`
+	RemovedVolumes    int      `json:"removedVolumes"`
 	Errors            []string `json:"errors"`
+}
+
+type ToolDiagnostic struct {
+	Name      string `json:"name"`
+	Available bool   `json:"available"`
+	Path      string `json:"path"`
+	Version   string `json:"version"`
+	Error     string `json:"error"`
+}
+
+type EnvironmentStatus struct {
+	WSL      ToolDiagnostic `json:"wsl"`
+	WSLC     ToolDiagnostic `json:"wslc"`
+	Compose  ToolDiagnostic `json:"compose"`
+	AllReady bool           `json:"allReady"`
+}
+
+type BuildImageRequest struct {
+	ContextDir string   `json:"contextDir"`
+	Dockerfile string   `json:"dockerfile"`
+	Tag        string   `json:"tag"`
+	BuildArgs  []string `json:"buildArgs"`
+	NoCache    bool     `json:"noCache"`
+}
+
+type DiskUsageItem struct {
+	Type        string `json:"type"`
+	TotalCount  int    `json:"totalCount"`
+	ActiveCount int    `json:"activeCount"`
+	SizeBytes   int64  `json:"sizeBytes"`
+	SizeLabel   string `json:"sizeLabel"`
+}
+
+type DiskUsageSummary struct {
+	Images     DiskUsageItem `json:"images"`
+	Containers DiskUsageItem `json:"containers"`
+	Volumes    DiskUsageItem `json:"volumes"`
+	TotalBytes int64         `json:"totalBytes"`
+	TotalLabel string        `json:"totalLabel"`
+	Source     string        `json:"source"`
+}
+
+type VolumeInspect struct {
+	Name       string            `json:"name"`
+	Driver     string            `json:"driver"`
+	Scope      string            `json:"scope"`
+	Mountpoint string            `json:"mountpoint"`
+	CreatedAt  string            `json:"createdAt"`
+	Size       string            `json:"size"`
+	Labels     map[string]string `json:"labels"`
+	Containers []string          `json:"containers"`
 }

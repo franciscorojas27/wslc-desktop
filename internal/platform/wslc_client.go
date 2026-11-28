@@ -1073,3 +1073,316 @@ func (c *WSLCClient) StreamLogs(ctx context.Context, containerID string, tail st
 	args = append(args, containerID)
 	return c.runner.RunStream(ctx, bin, "", onLine, args...)
 }
+
+
+func (c *WSLCClient) CheckEnvironment(ctx context.Context) domain.EnvironmentStatus {
+	checkTool := func(name string, resolve func() (string, error), versionArgs ...string) domain.ToolDiagnostic {
+		diag := domain.ToolDiagnostic{Name: name}
+		bin, err := resolve()
+		if err != nil {
+			diag.Error = err.Error()
+			return diag
+		}
+		diag.Path = bin
+		out, vErr := c.runner.Run(ctx, bin, "", versionArgs...)
+		if vErr != nil {
+			diag.Available = true
+			diag.Version = "installed"
+			return diag
+		}
+		diag.Available = true
+		clean := strings.ReplaceAll(out, "\x00", "")
+		for _, line := range strings.Split(clean, "\n") {
+			trimmed := strings.TrimSpace(line)
+			if trimmed == "" || strings.HasPrefix(trimmed, "Copyright") || strings.HasPrefix(trimmed, "For privacy") {
+				continue
+			}
+			diag.Version = trimmed
+			break
+		}
+		if diag.Version == "" {
+			diag.Version = "installed"
+		}
+		return diag
+	}
+
+	wslDiag := checkTool("wsl.exe", func() (string, error) {
+		return c.runner.ResolveBinary("wsl.exe", "wsl")
+	}, "--version")
+	wslcDiag := checkTool("wslc", c.runner.ResolveWSLC, "--version")
+	composeDiag := checkTool("wslc-compose", c.runner.ResolveCompose, "--version")
+
+	return domain.EnvironmentStatus{
+		WSL:      wslDiag,
+		WSLC:     wslcDiag,
+		Compose:  composeDiag,
+		AllReady: wslDiag.Available && wslcDiag.Available && composeDiag.Available,
+	}
+}
+
+func buildImageArgs(req domain.BuildImageRequest) []string {
+	args := []string{"build", "--progress", "plain"}
+	if tag := strings.TrimSpace(req.Tag); tag != "" {
+		args = append(args, "-t", tag)
+	}
+	if df := strings.TrimSpace(req.Dockerfile); df != "" {
+		args = append(args, "-f", df)
+	}
+	if req.NoCache {
+		args = append(args, "--no-cache")
+	}
+	for _, ba := range req.BuildArgs {
+		if trimmed := strings.TrimSpace(ba); trimmed != "" {
+			args = append(args, "--build-arg", trimmed)
+		}
+	}
+	contextDir := strings.TrimSpace(req.ContextDir)
+	if contextDir == "" {
+		contextDir = "."
+	}
+	args = append(args, contextDir)
+	return args
+}
+
+func (c *WSLCClient) BuildImageStream(ctx context.Context, req domain.BuildImageRequest, onLine func(stream string, line string)) error {
+	bin, err := c.runner.ResolveWSLC()
+	if err != nil {
+		return err
+	}
+	return c.runner.RunStream(ctx, bin, strings.TrimSpace(req.ContextDir), onLine, buildImageArgs(req)...)
+}
+
+func (c *WSLCClient) CopyToContainer(ctx context.Context, containerID string, localPath string, containerPath string) error {
+	src := strings.TrimSpace(localPath)
+	dst := strings.TrimSpace(containerPath)
+	if src == "" || dst == "" {
+		return fmt.Errorf("source and destination paths are required")
+	}
+	_, err := c.runWSLC(ctx, "cp", src, strings.TrimSpace(containerID)+":"+dst)
+	return err
+}
+
+func (c *WSLCClient) CopyFromContainer(ctx context.Context, containerID string, containerPath string, localPath string) error {
+	src := strings.TrimSpace(containerPath)
+	dst := strings.TrimSpace(localPath)
+	if src == "" || dst == "" {
+		return fmt.Errorf("source and destination paths are required")
+	}
+	_, err := c.runWSLC(ctx, "cp", strings.TrimSpace(containerID)+":"+src, dst)
+	return err
+}
+
+type rawVolumeInspect struct {
+	Name       string            `json:"Name"`
+	Driver     string            `json:"Driver"`
+	Scope      string            `json:"Scope"`
+	Mountpoint string            `json:"Mountpoint"`
+	CreatedAt  string            `json:"CreatedAt"`
+	Labels     map[string]string `json:"Labels"`
+}
+
+func parseVolumeInspectJSON(raw string) (domain.VolumeInspect, error) {
+	var docs []rawVolumeInspect
+	if err := json.Unmarshal([]byte(raw), &docs); err != nil {
+		var single rawVolumeInspect
+		if singleErr := json.Unmarshal([]byte(raw), &single); singleErr != nil {
+			return domain.VolumeInspect{}, fmt.Errorf("failed to parse volume inspect output: %w", err)
+		}
+		docs = []rawVolumeInspect{single}
+	}
+	if len(docs) == 0 {
+		return domain.VolumeInspect{}, domain.ErrNotFound
+	}
+	doc := docs[0]
+	labels := doc.Labels
+	if labels == nil {
+		labels = map[string]string{}
+	}
+	return domain.VolumeInspect{
+		Name:       strings.TrimSpace(doc.Name),
+		Driver:     strings.TrimSpace(doc.Driver),
+		Scope:      strings.TrimSpace(doc.Scope),
+		Mountpoint: strings.TrimSpace(doc.Mountpoint),
+		CreatedAt:  strings.TrimSpace(doc.CreatedAt),
+		Labels:     labels,
+		Containers: []string{},
+	}, nil
+}
+
+func (c *WSLCClient) InspectVolume(ctx context.Context, name string) (domain.VolumeInspect, error) {
+	out, err := c.runWSLC(ctx, "volume", "inspect", strings.TrimSpace(name))
+	if err != nil {
+		return domain.VolumeInspect{}, err
+	}
+	return parseVolumeInspectJSON(out)
+}
+
+func (c *WSLCClient) OpenInExplorer(targetPath string) error {
+	trimmed := strings.TrimSpace(targetPath)
+	if trimmed == "" {
+		return fmt.Errorf("path is empty")
+	}
+	return c.runner.StartDetached("explorer.exe", "", trimmed)
+}
+
+func parseHumanSizeBytes(raw string) int64 {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" || trimmed == "—" || trimmed == "-" {
+		return 0
+	}
+	i := 0
+	for i < len(trimmed) && ((trimmed[i] >= '0' && trimmed[i] <= '9') || trimmed[i] == '.') {
+		i++
+	}
+	if i == 0 {
+		return 0
+	}
+	val, err := strconv.ParseFloat(trimmed[:i], 64)
+	if err != nil {
+		return 0
+	}
+	unit := strings.ToLower(strings.TrimSpace(trimmed[i:]))
+	switch unit {
+	case "b":
+		return int64(val)
+	case "kb", "kib":
+		return int64(val * 1024)
+	case "mb", "mib":
+		return int64(val * 1024 * 1024)
+	case "gb", "gib":
+		return int64(val * 1024 * 1024 * 1024)
+	case "tb", "tib":
+		return int64(val * 1024 * 1024 * 1024 * 1024)
+	default:
+		return int64(val)
+	}
+}
+
+func formatSizeBytes(bytes int64) string {
+	if bytes <= 0 {
+		return "0 B"
+	}
+	const (
+		kb = 1024
+		mb = kb * 1024
+		gb = mb * 1024
+	)
+	switch {
+	case bytes >= gb:
+		return fmt.Sprintf("%.2f GB", float64(bytes)/float64(gb))
+	case bytes >= mb:
+		return fmt.Sprintf("%.1f MB", float64(bytes)/float64(mb))
+	case bytes >= kb:
+		return fmt.Sprintf("%.1f KB", float64(bytes)/float64(kb))
+	default:
+		return fmt.Sprintf("%d B", bytes)
+	}
+}
+
+type rawSystemDFRow struct {
+	Type        string `json:"Type"`
+	TotalCount  string `json:"TotalCount"`
+	Active      string `json:"Active"`
+	Size        string `json:"Size"`
+}
+
+func (c *WSLCClient) DiskUsage(ctx context.Context) (domain.DiskUsageSummary, error) {
+	summary := domain.DiskUsageSummary{
+		Images:     domain.DiskUsageItem{Type: "Images", SizeLabel: "0 B"},
+		Containers: domain.DiskUsageItem{Type: "Containers", SizeLabel: "0 B"},
+		Volumes:    domain.DiskUsageItem{Type: "Volumes", SizeLabel: "0 B"},
+		TotalLabel: "0 B",
+		Source:     "computed",
+	}
+
+	if out, err := c.runWSLC(ctx, "system", "df", "--format", "json"); err == nil && strings.TrimSpace(out) != "" {
+		parsedAny := false
+		for _, line := range strings.Split(out, "\n") {
+			trimmed := strings.TrimSpace(line)
+			if !strings.HasPrefix(trimmed, "{") {
+				continue
+			}
+			var row rawSystemDFRow
+			if uErr := json.Unmarshal([]byte(trimmed), &row); uErr != nil {
+				continue
+			}
+			parsedAny = true
+			totalN, _ := strconv.Atoi(strings.TrimSpace(row.TotalCount))
+			activeN, _ := strconv.Atoi(strings.TrimSpace(row.Active))
+			szBytes := parseHumanSizeBytes(row.Size)
+			item := domain.DiskUsageItem{
+				Type:        row.Type,
+				TotalCount:  totalN,
+				ActiveCount: activeN,
+				SizeBytes:   szBytes,
+				SizeLabel:   formatSizeBytes(szBytes),
+			}
+			switch strings.ToLower(strings.TrimSpace(row.Type)) {
+			case "images":
+				summary.Images = item
+			case "containers":
+				summary.Containers = item
+			case "local volumes", "volumes":
+				summary.Volumes = item
+			}
+		}
+		if parsedAny {
+			summary.Source = "wslc"
+			summary.TotalBytes = summary.Images.SizeBytes + summary.Containers.SizeBytes + summary.Volumes.SizeBytes
+			summary.TotalLabel = formatSizeBytes(summary.TotalBytes)
+			return summary, nil
+		}
+	}
+
+	if imgs, err := c.ListImages(ctx); err == nil {
+		var imgBytes int64
+		active := 0
+		for _, img := range imgs {
+			imgBytes += parseHumanSizeBytes(img.Size)
+			if img.InUse {
+				active++
+			}
+		}
+		summary.Images = domain.DiskUsageItem{
+			Type:        "Images",
+			TotalCount:  len(imgs),
+			ActiveCount: active,
+			SizeBytes:   imgBytes,
+			SizeLabel:   formatSizeBytes(imgBytes),
+		}
+	}
+
+	if containers, err := c.ListContainers(ctx); err == nil {
+		running := 0
+		for _, ctr := range containers {
+			if ctr.State == "running" {
+				running++
+			}
+		}
+		summary.Containers = domain.DiskUsageItem{
+			Type:        "Containers",
+			TotalCount:  len(containers),
+			ActiveCount: running,
+			SizeBytes:   0,
+			SizeLabel:   fmt.Sprintf("%d/%d", running, len(containers)),
+		}
+	}
+
+	if vols, err := c.ListVolumes(ctx); err == nil {
+		var volBytes int64
+		for _, v := range vols {
+			volBytes += parseHumanSizeBytes(v.Size)
+		}
+		summary.Volumes = domain.DiskUsageItem{
+			Type:        "Volumes",
+			TotalCount:  len(vols),
+			ActiveCount: len(vols),
+			SizeBytes:   volBytes,
+			SizeLabel:   formatSizeBytes(volBytes),
+		}
+	}
+
+	summary.TotalBytes = summary.Images.SizeBytes + summary.Containers.SizeBytes + summary.Volumes.SizeBytes
+	summary.TotalLabel = formatSizeBytes(summary.TotalBytes)
+	return summary, nil
+}

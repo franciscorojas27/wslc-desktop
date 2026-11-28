@@ -1,18 +1,28 @@
 import { FormEvent, useMemo, useState } from "react";
 import { hubApi } from "../api/hub";
 import type { Translations } from "../i18n/translations";
-import type { Image, ImageInspect, Network, PullProgressEvent } from "../types/models";
+import type {
+  BuildImageRequest,
+  DiskUsageSummary,
+  Image,
+  ImageInspect,
+  Network,
+  PullProgressEvent,
+} from "../types/models";
 import {
   CloseIcon,
   CopyIcon,
+  HammerIcon,
   InspectIcon,
   PlayIcon,
   RefreshIcon,
   SearchIcon,
+  SparkleIcon,
   TagIcon,
   TrashIcon,
   UploadIcon,
 } from "./Icons";
+import { BuildImageModal } from "./BuildImageModal";
 import { ImageInspectDrawer } from "./ImageInspectDrawer";
 import { RunImageModal } from "./RunImageModal";
 
@@ -20,10 +30,13 @@ interface ImagesViewProps {
   t: Translations;
   images: Image[];
   networks: Network[];
+  diskUsage: DiskUsageSummary | null;
   pullProgress: PullProgressEvent | null;
   busyKey: string | null;
   onRefresh: () => void;
   onClearPull: () => void;
+  onBuildImage: (req: BuildImageRequest) => void;
+  onOpenPrune: () => void;
   onRunAction: (key: string, fn: () => Promise<unknown>, successMsg?: string) => void;
   onCopy: (text: string) => void;
   onError: (msg: string) => void;
@@ -33,16 +46,20 @@ export function ImagesView({
   t,
   images,
   networks,
+  diskUsage,
   pullProgress,
   busyKey,
   onRefresh,
   onClearPull,
+  onBuildImage,
+  onOpenPrune,
   onRunAction,
   onCopy,
   onError,
 }: ImagesViewProps) {
   const [query, setQuery] = useState("");
   const [runTarget, setRunTarget] = useState<string | null>(null);
+  const [buildOpen, setBuildOpen] = useState(false);
   const [tagSource, setTagSource] = useState<string | null>(null);
   const [tagTarget, setTagTarget] = useState("");
   const [inspectDetail, setInspectDetail] = useState<ImageInspect | null>(null);
@@ -100,14 +117,40 @@ export function ImagesView({
     <div>
       <div className="view-header">
         <div className="view-title-group">
-          <h1 className="view-title">Images</h1>
-          <p className="view-subtitle">{images.length} local images</p>
+          <h1 className="view-title">{t.navImages}</h1>
+          <p className="view-subtitle">
+            {images.length} local images
+            {diskUsage ? ` · ${t.diskUsageTitle}: ${diskUsage.totalLabel}` : ""}
+          </p>
         </div>
-        <button type="button" className="btn" onClick={onRefresh}>
-          <RefreshIcon size={13} />
-          Refresh
-        </button>
+        <div style={{ display: "flex", gap: "8px" }}>
+          <button type="button" className="btn btn-primary" onClick={() => setBuildOpen(true)}>
+            <HammerIcon size={13} />
+            {t.buildImage}
+          </button>
+          <button type="button" className="btn" onClick={onOpenPrune}>
+            <SparkleIcon size={13} />
+            {t.systemPrune}
+          </button>
+          <button type="button" className="btn" onClick={onRefresh}>
+            <RefreshIcon size={13} />
+            {t.refresh}
+          </button>
+        </div>
       </div>
+
+      {diskUsage && (
+        <div className="banner info" style={{ marginBottom: "14px" }}>
+          <span className="mono" style={{ fontSize: "11.5px" }}>
+            {t.diskUsageTitle}: {t.navImages} {diskUsage.images.sizeLabel} ({diskUsage.images.totalCount}) ·{" "}
+            {t.navContainers} {diskUsage.containers.activeCount}/{diskUsage.containers.totalCount} ·{" "}
+            {t.navVolumes} {diskUsage.volumes.sizeLabel} ({diskUsage.volumes.totalCount})
+          </span>
+          <span className="mono" style={{ fontSize: "11.5px", fontWeight: 600 }}>
+            {diskUsage.totalLabel}
+          </span>
+        </div>
+      )}
 
       {pullProgress && pullProgress.action === "push" && (
         <div className="pull-card">
@@ -296,6 +339,14 @@ export function ImagesView({
           detail={inspectDetail}
           onCopy={onCopy}
           onClose={() => setInspectDetail(null)}
+        />
+      )}
+
+      {buildOpen && (
+        <BuildImageModal
+          t={t}
+          onSubmit={onBuildImage}
+          onClose={() => setBuildOpen(false)}
         />
       )}
 

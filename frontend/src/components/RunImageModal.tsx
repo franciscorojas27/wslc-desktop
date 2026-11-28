@@ -7,6 +7,7 @@ import { ChevronDownIcon, ChevronRightIcon, CloseIcon, PlayIcon } from "./Icons"
 interface RunImageModalProps {
   t: Translations;
   imageRef: string;
+  initialRequest?: Partial<RunContainerRequest>;
   allowEditImage?: boolean;
   images: Image[];
   networks: Network[];
@@ -24,6 +25,7 @@ function parseExposedPortNumber(raw: string): string {
 export function RunImageModal({
   t,
   imageRef,
+  initialRequest,
   allowEditImage = false,
   images,
   networks,
@@ -31,23 +33,31 @@ export function RunImageModal({
   onSubmit,
   onClose,
 }: RunImageModalProps) {
-  const [image, setImage] = useState(imageRef);
+  const [image, setImage] = useState(initialRequest?.image ?? imageRef);
   const [suggestionsOpen, setSuggestionsOpen] = useState(false);
   const [exposedPorts, setExposedPorts] = useState<string[]>([]);
-  const [name, setName] = useState("");
-  const [network, setNetwork] = useState("default");
-  const [portsText, setPortsText] = useState("");
-  const [volumesText, setVolumesText] = useState("");
-  const [envText, setEnvText] = useState("");
-  const [command, setCommand] = useState("");
-  const [restart, setRestart] = useState("no");
-  const [autoRemove, setAutoRemove] = useState(false);
-  const [advancedOpen, setAdvancedOpen] = useState(false);
-  const [entrypoint, setEntrypoint] = useState("");
-  const [workdir, setWorkdir] = useState("");
-  const [labelsText, setLabelsText] = useState("");
-  const [memory, setMemory] = useState("");
-  const [cpus, setCpus] = useState("");
+  const [name, setName] = useState(initialRequest?.name ?? "");
+  const [network, setNetwork] = useState(initialRequest?.network || "default");
+  const [portsText, setPortsText] = useState((initialRequest?.ports ?? []).join("\n"));
+  const [volumesText, setVolumesText] = useState((initialRequest?.volumes ?? []).join("\n"));
+  const [envText, setEnvText] = useState((initialRequest?.env ?? []).join("\n"));
+  const [command, setCommand] = useState(initialRequest?.command ?? "");
+  const [restart, setRestart] = useState(initialRequest?.restart || "no");
+  const [autoRemove, setAutoRemove] = useState(Boolean(initialRequest?.autoRemove));
+  const [advancedOpen, setAdvancedOpen] = useState(
+    Boolean(
+      initialRequest?.entrypoint ||
+        initialRequest?.workdir ||
+        (initialRequest?.labels && initialRequest.labels.length > 0) ||
+        initialRequest?.memory ||
+        initialRequest?.cpus
+    )
+  );
+  const [entrypoint, setEntrypoint] = useState(initialRequest?.entrypoint ?? "");
+  const [workdir, setWorkdir] = useState(initialRequest?.workdir ?? "");
+  const [labelsText, setLabelsText] = useState((initialRequest?.labels ?? []).join("\n"));
+  const [memory, setMemory] = useState(initialRequest?.memory ?? "");
+  const [cpus, setCpus] = useState(initialRequest?.cpus ?? "");
 
   const networkOptions = useMemo(() => {
     const seen = new Set<string>(["default"]);

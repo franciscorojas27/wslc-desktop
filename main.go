@@ -70,6 +70,47 @@ func (b *wailsBridge) PickDirectory(title string) (string, error) {
 	return dlg.PromptForSingleSelection()
 }
 
+func (b *wailsBridge) PickFile(title string, filterName string, pattern string) (string, error) {
+	b.mu.RLock()
+	app := b.app
+	win := b.window
+	b.mu.RUnlock()
+	if app == nil {
+		return "", domain.ErrRuntimeUnavailable
+	}
+	dlg := app.Dialog.OpenFile().
+		SetTitle(title).
+		CanChooseDirectories(false).
+		CanChooseFiles(true)
+	if filterName != "" && pattern != "" {
+		dlg.AddFilter(filterName, pattern)
+	}
+	if win != nil {
+		dlg.AttachToWindow(win)
+	}
+	return dlg.PromptForSingleSelection()
+}
+
+func (b *wailsBridge) SaveFile(title string, defaultFilename string, filterName string, pattern string) (string, error) {
+	b.mu.RLock()
+	app := b.app
+	win := b.window
+	b.mu.RUnlock()
+	if app == nil {
+		return "", domain.ErrRuntimeUnavailable
+	}
+	dlg := app.Dialog.SaveFile().
+		SetMessage(title).
+		SetFilename(defaultFilename)
+	if filterName != "" && pattern != "" {
+		dlg.AddFilter(filterName, pattern)
+	}
+	if win != nil {
+		dlg.AttachToWindow(win)
+	}
+	return dlg.PromptForSingleSelection()
+}
+
 func (b *wailsBridge) OpenURL(target string) error {
 	b.mu.RLock()
 	app := b.app

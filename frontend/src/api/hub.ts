@@ -1,10 +1,13 @@
 import { Call } from "@wailsio/runtime";
 import type {
   AppSettings,
+  BuildImageRequest,
   Container,
   ContainerInspect,
   ContainerStats,
   CreateNetworkRequest,
+  DiskUsageSummary,
+  EnvironmentStatus,
   Image,
   ImageInspect,
   LogSession,
@@ -23,6 +26,7 @@ import type {
   SystemSummary,
   TerminalSession,
   Volume,
+  VolumeInspect,
 } from "../types/models";
 
 const SERVICE = "wslc-desktop/internal/services.HubService";
@@ -33,6 +37,14 @@ function invoke<T>(method: string, ...args: unknown[]): Promise<T> {
 
 export const hubApi = {
   getSummary: () => invoke<SystemSummary>("GetSummary"),
+  checkEnvironment: () => invoke<EnvironmentStatus>("CheckEnvironment"),
+  getDiskUsage: () => invoke<DiskUsageSummary>("GetDiskUsage"),
+  pickBinaryFile: (title: string) => invoke<string>("PickBinaryFile", title),
+  pickDirectory: (title: string) => invoke<string>("PickDirectory", title),
+  pickFile: (title: string, filterName: string, pattern: string) =>
+    invoke<string>("PickFile", title, filterName, pattern),
+  saveLogFile: (defaultName: string, content: string) =>
+    invoke<string>("SaveLogFile", defaultName, content),
   isEngineSleeping: () => invoke<boolean>("IsEngineSleeping"),
   shutdownWSLEngine: () => invoke<void>("ShutdownWSLEngine"),
   wakeWSLEngine: () => invoke<void>("WakeWSLEngine"),
@@ -81,9 +93,20 @@ export const hubApi = {
   searchRegistry: (query: string) => invoke<RegistrySearchResult[]>("SearchRegistry", query),
   pullImage: (image: string) => invoke<string>("PullImage", image),
   pushImage: (image: string) => invoke<string>("PushImage", image),
+  buildImage: (req: BuildImageRequest) => invoke<LogSession>("BuildImage", req),
 
   listVolumes: () => invoke<Volume[]>("ListVolumes"),
+  inspectVolume: (name: string) => invoke<VolumeInspect>("InspectVolume", name),
+  openPathInExplorer: (path: string) => invoke<void>("OpenPathInExplorer", path),
   removeVolume: (name: string, force: boolean) => invoke<void>("RemoveVolume", name, force),
+  copyToContainer: (containerId: string, localPath: string, containerPath: string) =>
+    invoke<void>("CopyToContainer", containerId, localPath, containerPath),
+  copyFromContainer: (containerId: string, containerPath: string, localPath: string) =>
+    invoke<void>("CopyFromContainer", containerId, containerPath, localPath),
+  pickAndUploadToContainer: (containerId: string, containerPath: string, pickDir: boolean) =>
+    invoke<string>("PickAndUploadToContainer", containerId, containerPath, pickDir),
+  pickAndDownloadFromContainer: (containerId: string, containerPath: string) =>
+    invoke<string>("PickAndDownloadFromContainer", containerId, containerPath),
   listNetworks: () => invoke<Network[]>("ListNetworks"),
   inspectNetwork: (name: string) => invoke<NetworkInspect>("InspectNetwork", name),
   createNetwork: (req: CreateNetworkRequest) => invoke<void>("CreateNetwork", req),
@@ -94,6 +117,8 @@ export const hubApi = {
     invoke<void>("DisconnectNetwork", network, container),
   pruneNetworks: () => invoke<void>("PruneNetworks"),
   pruneAll: () => invoke<PruneSummary>("PruneAll"),
+  pruneAllWithOptions: (includeVolumes: boolean) =>
+    invoke<PruneSummary>("PruneAllWithOptions", includeVolumes),
 
   startGroupLogs: (projectName: string, tail = "100") =>
     invoke<LogSession>("StartGroupLogs", projectName, tail),

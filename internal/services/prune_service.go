@@ -18,6 +18,10 @@ func NewPruneService(wslc *platform.WSLCClient) *PruneService {
 }
 
 func (s *PruneService) PruneAll(ctx context.Context) (domain.PruneSummary, error) {
+	return s.PruneAllWithOptions(ctx, true)
+}
+
+func (s *PruneService) PruneAllWithOptions(ctx context.Context, includeVolumes bool) (domain.PruneSummary, error) {
 	summary := domain.PruneSummary{
 		OperationID: uuid.NewString(),
 		Errors:      []string{},
@@ -52,14 +56,16 @@ func (s *PruneService) PruneAll(ctx context.Context) (domain.PruneSummary, error
 		}
 	}
 
-	volumesBefore, volErr := s.wslc.ListVolumes(ctx)
-	if volErr == nil {
-		if pruneErr := s.wslc.PruneVolumes(ctx); pruneErr != nil {
-			summary.Errors = append(summary.Errors, "volumes: "+pruneErr.Error())
-		} else if volumesAfter, afterErr := s.wslc.ListVolumes(ctx); afterErr == nil {
-			diff := len(volumesBefore) - len(volumesAfter)
-			if diff > 0 {
-				summary.RemovedVolumes = diff
+	if includeVolumes {
+		volumesBefore, volErr := s.wslc.ListVolumes(ctx)
+		if volErr == nil {
+			if pruneErr := s.wslc.PruneVolumes(ctx); pruneErr != nil {
+				summary.Errors = append(summary.Errors, "volumes: "+pruneErr.Error())
+			} else if volumesAfter, afterErr := s.wslc.ListVolumes(ctx); afterErr == nil {
+				diff := len(volumesBefore) - len(volumesAfter)
+				if diff > 0 {
+					summary.RemovedVolumes = diff
+				}
 			}
 		}
 	}

@@ -12,6 +12,14 @@ import * as config$0 from "../config/models.js";
 // @ts-ignore: Unused imports
 import * as domain$0 from "../domain/models.js";
 
+export function BuildImage(req: domain$0.BuildImageRequest): $CancellablePromise<domain$0.LogSession> {
+    return $Call.ByID(367564057, req);
+}
+
+export function CheckEnvironment(): $CancellablePromise<domain$0.EnvironmentStatus> {
+    return $Call.ByID(1033408069);
+}
+
 export function CloseAllTerminals(): $CancellablePromise<void> {
     return $Call.ByID(2289819508);
 }
@@ -24,8 +32,16 @@ export function ConnectNetwork(network: string, container: string): $Cancellable
     return $Call.ByID(1625986288, network, container);
 }
 
+export function CopyFromContainer(containerID: string, containerPath: string, localPath: string): $CancellablePromise<void> {
+    return $Call.ByID(171031564, containerID, containerPath, localPath);
+}
+
 export function CopyText(text: string): $CancellablePromise<boolean> {
     return $Call.ByID(3571159698, text);
+}
+
+export function CopyToContainer(containerID: string, localPath: string, containerPath: string): $CancellablePromise<void> {
+    return $Call.ByID(2114748871, containerID, localPath, containerPath);
 }
 
 export function CreateNetwork(req: domain$0.CreateNetworkRequest): $CancellablePromise<void> {
@@ -34,6 +50,10 @@ export function CreateNetwork(req: domain$0.CreateNetworkRequest): $CancellableP
 
 export function DisconnectNetwork(network: string, container: string): $CancellablePromise<void> {
     return $Call.ByID(2501917268, network, container);
+}
+
+export function GetDiskUsage(): $CancellablePromise<domain$0.DiskUsageSummary> {
+    return $Call.ByID(3326360904);
 }
 
 export function GetRepositoryDetail(fullName: string): $CancellablePromise<domain$0.RegistryRepoDetail> {
@@ -62,6 +82,10 @@ export function InspectImage(id: string): $CancellablePromise<domain$0.ImageInsp
 
 export function InspectNetwork(name: string): $CancellablePromise<domain$0.NetworkInspect> {
     return $Call.ByID(3127147062, name);
+}
+
+export function InspectVolume(name: string): $CancellablePromise<domain$0.VolumeInspect> {
+    return $Call.ByID(2721461378, name);
 }
 
 export function IsEngineSleeping(): $CancellablePromise<boolean> {
@@ -108,6 +132,10 @@ export function LogoutRegistry(server: string): $CancellablePromise<void> {
     return $Call.ByID(2256400249, server);
 }
 
+export function OpenPathInExplorer(targetPath: string): $CancellablePromise<void> {
+    return $Call.ByID(1196115231, targetPath);
+}
+
 export function OpenStackInVSCode(id: string): $CancellablePromise<void> {
     return $Call.ByID(2768730121, id);
 }
@@ -116,12 +144,36 @@ export function OpenURL(target: string): $CancellablePromise<void> {
     return $Call.ByID(2411611957, target);
 }
 
+export function PickAndDownloadFromContainer(containerID: string, containerPath: string): $CancellablePromise<string> {
+    return $Call.ByID(930058441, containerID, containerPath);
+}
+
 export function PickAndRegisterStack(): $CancellablePromise<domain$0.StackRecord> {
     return $Call.ByID(3898181137);
 }
 
+export function PickAndUploadToContainer(containerID: string, containerPath: string, pickDir: boolean): $CancellablePromise<string> {
+    return $Call.ByID(4261142917, containerID, containerPath, pickDir);
+}
+
+export function PickBinaryFile(title: string): $CancellablePromise<string> {
+    return $Call.ByID(2049698042, title);
+}
+
+export function PickDirectory(title: string): $CancellablePromise<string> {
+    return $Call.ByID(3564083736, title);
+}
+
+export function PickFile(title: string, filterName: string, pattern: string): $CancellablePromise<string> {
+    return $Call.ByID(7287859, title, filterName, pattern);
+}
+
 export function PruneAll(): $CancellablePromise<domain$0.PruneSummary> {
     return $Call.ByID(2728895319);
+}
+
+export function PruneAllWithOptions(includeVolumes: boolean): $CancellablePromise<domain$0.PruneSummary> {
+    return $Call.ByID(3118429275, includeVolumes);
 }
 
 export function PruneNetworks(): $CancellablePromise<void> {
@@ -182,6 +234,10 @@ export function RestartStackByProject(projectName: string): $CancellablePromise<
 
 export function RunContainer(req: domain$0.RunContainerRequest): $CancellablePromise<string> {
     return $Call.ByID(257916044, req);
+}
+
+export function SaveLogFile(defaultName: string, content: string): $CancellablePromise<string> {
+    return $Call.ByID(67050851, defaultName, content);
 }
 
 export function SaveSettings(next: config$0.AppSettings): $CancellablePromise<config$0.AppSettings> {

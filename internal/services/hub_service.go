@@ -2,10 +2,14 @@ package services
 
 import (
 	"context"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"github.com/google/uuid"
 
 	"wslc-desktop/internal/config"
 	"wslc-desktop/internal/domain"
@@ -578,6 +582,196 @@ func (h *HubService) CopyText(text string) bool {
 		return false
 	}
 	return h.host.CopyText(text)
+}
+
+func (h *HubService) CheckEnvironment() domain.EnvironmentStatus {
+	ctx, cancel := h.commandContext(10 * time.Second)
+	defer cancel()
+	return h.wslc.CheckEnvironment(ctx)
+}
+
+func (h *HubService) GetDiskUsage() (domain.DiskUsageSummary, error) {
+	if h.engineSleeping.Load() {
+		return domain.DiskUsageSummary{
+			Images:     domain.DiskUsageItem{Type: "Images", SizeLabel: "0 B"},
+			Containers: domain.DiskUsageItem{Type: "Containers", SizeLabel: "0 B"},
+			Volumes:    domain.DiskUsageItem{Type: "Volumes", SizeLabel: "0 B"},
+			TotalLabel: "0 B",
+			Source:     "sleeping",
+		}, nil
+	}
+	ctx, cancel := h.commandContext(15 * time.Second)
+	defer cancel()
+	return h.wslc.DiskUsage(ctx)
+}
+
+func (h *HubService) PickBinaryFile(title string) (string, error) {
+	if h.host == nil {
+		return "", domain.ErrRuntimeUnavailable
+	}
+	return h.host.PickFile(title, "Executables (*.exe)", "*.exe")
+}
+
+func (h *HubService) PickDirectory(title string) (string, error) {
+	if h.host == nil {
+		return "", domain.ErrRuntimeUnavailable
+	}
+	return h.host.PickDirectory(title)
+}
+
+func (h *HubService) PickFile(title string, filterName string, pattern string) (string, error) {
+	if h.host == nil {
+		return "", domain.ErrRuntimeUnavailable
+	}
+	return h.host.PickFile(title, filterName, pattern)
+}
+
+func (h *HubService) SaveLogFile(defaultName string, content string) (string, error) {
+	if h.host == nil {
+		return "", domain.ErrRuntimeUnavailable
+	}
+	name := strings.TrimSpace(defaultName)
+	if name == "" {
+		name = "wslc-logs.log"
+	}
+	if !strings.HasSuffix(strings.ToLower(name), ".log") && !strings.HasSuffix(strings.ToLower(name), ".txt") {
+		name += ".log"
+	}
+	dst, err := h.host.SaveFile("Export Log", name, "Log Files (*.log;*.txt)", "*.log;*.txt")
+	if err != nil || dst == "" {
+		return "", err
+	}
+	if writeErr := os.WriteFile(dst, []byte(content), 0o644); writeErr != nil {
+		return "", writeErr
+	}
+	return dst, nil
+}
+
+func (h *HubService) BuildImage(req domain.BuildImageRequest) (domain.LogSession, error) {
+	h.wakeIfSleeping()
+	sessionID := uuid.NewString()
+	label := strings.TrimSpace(req.Tag)
+	if label == "" {
+		label = filepath.Base(strings.TrimSpace(req.ContextDir))
+	}
+	if label == "" || label == "." {
+		label = "image"
+	}
+	session := domain.LogSession{
+		SessionID:     sessionID,
+		ContainerID:   "build:" + sessionID,
+		ContainerName: "build: " + label,
+	}
+
+	go func() {
+		ctx, cancel := h.commandContext(15 * time.Minute)
+		defer cancel()
+		err := h.wslc.BuildImageStream(ctx, req, func(stream string, line string) {
+			if h.host != nil {
+				h.host.Emit("hub:logs:line", domain.LogLine{
+					SessionID:   sessionID,
+					ContainerID: session.ContainerID,
+					Stream:      stream,
+					Text:        line,
+					Timestamp:   time.Now().Format("15:04:05"),
+				})
+			}
+		})
+		reason := "build completed"
+		if err != nil {
+			reason = "build failed: " + err.Error()
+			if h.host != nil {
+				h.host.Emit("hub:logs:line", domain.LogLine{
+					SessionID:   sessionID,
+					ContainerID: session.ContainerID,
+					Stream:      "stderr",
+					Text:        err.Error(),
+					Timestamp:   time.Now().Format("15:04:05"),
+				})
+			}
+		}
+		if h.host != nil {
+			h.host.Emit("hub:logs:closed", domain.LogClosedEvent{
+				SessionID:   sessionID,
+				ContainerID: session.ContainerID,
+				Reason:      reason,
+			})
+			h.host.Emit("hub:refresh", "build")
+		}
+	}()
+
+	return session, nil
+}
+
+func (h *HubService) InspectVolume(name string) (domain.VolumeInspect, error) {
+	ctx, cancel := h.commandContext(15 * time.Second)
+	defer cancel()
+	return h.volumes.Inspect(ctx, name)
+}
+
+func (h *HubService) OpenPathInExplorer(targetPath string) error {
+	return h.wslc.OpenInExplorer(targetPath)
+}
+
+func (h *HubService) CopyToContainer(containerID string, localPath string, containerPath string) error {
+	h.wakeIfSleeping()
+	ctx, cancel := h.commandContext(2 * time.Minute)
+	defer cancel()
+	return h.wslc.CopyToContainer(ctx, containerID, localPath, containerPath)
+}
+
+func (h *HubService) CopyFromContainer(containerID string, containerPath string, localPath string) error {
+	h.wakeIfSleeping()
+	ctx, cancel := h.commandContext(2 * time.Minute)
+	defer cancel()
+	return h.wslc.CopyFromContainer(ctx, containerID, containerPath, localPath)
+}
+
+func (h *HubService) PickAndUploadToContainer(containerID string, containerPath string, pickDir bool) (string, error) {
+	if h.host == nil {
+		return "", domain.ErrRuntimeUnavailable
+	}
+	var (
+		localPath string
+		err       error
+	)
+	if pickDir {
+		localPath, err = h.host.PickDirectory("Select folder to upload")
+	} else {
+		localPath, err = h.host.PickFile("Select file to upload", "All Files (*.*)", "*.*")
+	}
+	if err != nil || localPath == "" {
+		return "", err
+	}
+	if cpErr := h.CopyToContainer(containerID, localPath, containerPath); cpErr != nil {
+		return "", cpErr
+	}
+	return localPath, nil
+}
+
+func (h *HubService) PickAndDownloadFromContainer(containerID string, containerPath string) (string, error) {
+	if h.host == nil {
+		return "", domain.ErrRuntimeUnavailable
+	}
+	baseName := filepath.Base(strings.TrimSpace(containerPath))
+	if baseName == "" || baseName == "/" || baseName == "." {
+		baseName = "download"
+	}
+	localPath, err := h.host.SaveFile("Save file from container", baseName, "All Files (*.*)", "*.*")
+	if err != nil || localPath == "" {
+		return "", err
+	}
+	if cpErr := h.CopyFromContainer(containerID, containerPath, localPath); cpErr != nil {
+		return "", cpErr
+	}
+	return localPath, nil
+}
+
+func (h *HubService) PruneAllWithOptions(includeVolumes bool) (domain.PruneSummary, error) {
+	h.wakeIfSleeping()
+	ctx, cancel := h.commandContext(2 * time.Minute)
+	defer cancel()
+	return h.prune.PruneAllWithOptions(ctx, includeVolumes)
 }
 
 func (h *HubService) Shutdown() {

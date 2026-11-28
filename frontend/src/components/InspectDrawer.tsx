@@ -1,26 +1,72 @@
 import { useState } from "react";
+import { hubApi } from "../api/hub";
+import type { Translations } from "../i18n/translations";
 import type { ContainerInspect, ContainerStats } from "../types/models";
-import { CloseIcon, CopyIcon, EyeIcon, EyeOffIcon } from "./Icons";
+import { CloseIcon, CopyIcon, DownloadIcon, EyeIcon, EyeOffIcon, FolderOpenIcon, UploadIcon } from "./Icons";
 
 interface InspectDrawerProps {
+  t: Translations;
   detail: ContainerInspect;
   stats?: ContainerStats;
   onClose: () => void;
   onCopy: (text: string) => void;
   onOpenUrl: (url: string) => void;
+  onToast: (msg: string) => void;
+  onError: (msg: string) => void;
 }
 
 export function InspectDrawer({
+  t,
   detail,
   stats,
   onClose,
   onCopy,
   onOpenUrl,
+  onToast,
+  onError,
 }: InspectDrawerProps) {
+  const [tab, setTab] = useState<"overview" | "files">("overview");
   const [revealed, setRevealed] = useState<Record<string, boolean>>({});
+  const [uploadDest, setUploadDest] = useState("/tmp");
+  const [downloadSrc, setDownloadSrc] = useState("/etc/hosts");
+  const [transferBusy, setTransferBusy] = useState(false);
 
   const toggleReveal = (key: string) => {
     setRevealed((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const handleUpload = async (pickDir: boolean) => {
+    if (!uploadDest.trim()) {
+      return;
+    }
+    setTransferBusy(true);
+    try {
+      const picked = await hubApi.pickAndUploadToContainer(detail.id, uploadDest.trim(), pickDir);
+      if (picked) {
+        onToast(`Uploaded ${picked} → ${uploadDest.trim()}`);
+      }
+    } catch (err) {
+      onError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setTransferBusy(false);
+    }
+  };
+
+  const handleDownload = async () => {
+    if (!downloadSrc.trim()) {
+      return;
+    }
+    setTransferBusy(true);
+    try {
+      const saved = await hubApi.pickAndDownloadFromContainer(detail.id, downloadSrc.trim());
+      if (saved) {
+        onToast(`Downloaded → ${saved}`);
+      }
+    } catch (err) {
+      onError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setTransferBusy(false);
+    }
   };
 
   return (
@@ -38,7 +84,85 @@ export function InspectDrawer({
           </button>
         </div>
 
+        <div className="drawer-tabs">
+          <button
+            type="button"
+            className={`drawer-tab ${tab === "overview" ? "active" : ""}`}
+            onClick={() => setTab("overview")}
+          >
+            {t.overviewTab}
+          </button>
+          <button
+            type="button"
+            className={`drawer-tab ${tab === "files" ? "active" : ""}`}
+            onClick={() => setTab("files")}
+          >
+            {t.filesTab}
+          </button>
+        </div>
+
         <div className="inspect-body">
+          {tab === "files" ? (
+            <>
+              <div className="inspect-section">
+                <span className="inspect-section-title">{t.uploadFile}</span>
+                <div className="field-group">
+                  <label className="field-label">{t.containerDestPath}</label>
+                  <input
+                    className="field-input mono"
+                    placeholder="/tmp"
+                    value={uploadDest}
+                    onChange={(e) => setUploadDest(e.target.value)}
+                  />
+                </div>
+                <div style={{ display: "flex", gap: "8px" }}>
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    disabled={transferBusy || !uploadDest.trim()}
+                    onClick={() => void handleUpload(false)}
+                  >
+                    <UploadIcon size={13} />
+                    {t.uploadFile}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn"
+                    disabled={transferBusy || !uploadDest.trim()}
+                    onClick={() => void handleUpload(true)}
+                  >
+                    <FolderOpenIcon size={13} />
+                    {t.uploadFolder}
+                  </button>
+                </div>
+              </div>
+
+              <div className="inspect-section">
+                <span className="inspect-section-title">{t.downloadFromContainer}</span>
+                <div className="field-group">
+                  <label className="field-label">{t.containerSrcPath}</label>
+                  <input
+                    className="field-input mono"
+                    placeholder="/app/config.json"
+                    value={downloadSrc}
+                    onChange={(e) => setDownloadSrc(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    disabled={transferBusy || !downloadSrc.trim()}
+                    onClick={() => void handleDownload()}
+                  >
+                    <DownloadIcon size={13} />
+                    {t.downloadFromContainer}
+                  </button>
+                </div>
+              </div>
+            </>
+          ) : (
+            <>
           <div className="inspect-section">
             <span className="inspect-section-title">Overview</span>
             <div className="kv-grid">
@@ -197,6 +321,8 @@ export function InspectDrawer({
               <span className="muted">No environment variables</span>
             )}
           </div>
+            </>
+          )}
         </div>
       </aside>
     </div>

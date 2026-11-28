@@ -3,11 +3,14 @@ import { Events } from "@wailsio/runtime";
 import { hubApi } from "../api/hub";
 import type {
   AppSettings,
+  BuildImageRequest,
   ConsoleTab,
   Container,
   ContainerInspect,
   ContainerStats,
+  DiskUsageSummary,
   EngineStateEvent,
+  EnvironmentStatus,
   Image,
   LogClosedEvent,
   LogLine,
@@ -66,6 +69,8 @@ export function useHub() {
   const [images, setImages] = useState<Image[]>([]);
   const [volumes, setVolumes] = useState<Volume[]>([]);
   const [networks, setNetworks] = useState<Network[]>([]);
+  const [envStatus, setEnvStatus] = useState<EnvironmentStatus | null>(null);
+  const [diskUsage, setDiskUsage] = useState<DiskUsageSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [errorBanner, setErrorBanner] = useState<string>("");
@@ -94,6 +99,15 @@ export function useHub() {
     }, 2600);
   }, []);
 
+  const recheckEnvironment = useCallback(async () => {
+    try {
+      const status = await hubApi.checkEnvironment();
+      setEnvStatus(status);
+    } catch {
+      return;
+    }
+  }, []);
+
   useEffect(() => {
     void hubApi
       .getSettings()
@@ -109,7 +123,8 @@ export function useHub() {
         setEngineSleeping(!!sleeping);
       })
       .catch(() => undefined);
-  }, []);
+    void recheckEnvironment();
+  }, [recheckEnvironment]);
 
   const updateSettings = useCallback(
     async (next: AppSettings, successMsg?: string) => {
@@ -137,12 +152,13 @@ export function useHub() {
       return;
     }
     try {
-      const [cList, sList, iList, vList, nList] = await Promise.all([
+      const [cList, sList, iList, vList, nList, df] = await Promise.all([
         hubApi.listContainers(),
         hubApi.listStacks(),
         hubApi.listImages(),
         hubApi.listVolumes(),
         hubApi.listNetworks(),
+        hubApi.getDiskUsage().catch(() => null),
       ]);
       if (engineSleepingRef.current) {
         return;
@@ -158,6 +174,9 @@ export function useHub() {
       setImages(safeImages);
       setVolumes(safeVolumes);
       setNetworks(safeNetworks);
+      if (df) {
+        setDiskUsage(df);
+      }
       setErrorBanner("");
 
       const runningCount = safeContainers.filter((c) => c.state === "running").length;
@@ -245,6 +264,27 @@ export function useHub() {
         sessionId: session.sessionId,
         containerId,
         containerName,
+      };
+      setLogsBySession((prev) => ({ ...prev, [session.sessionId]: [] }));
+      setConsoleTabs((prev) => [...prev, tab]);
+      setActiveConsoleTabId(tab.id);
+      setConsoleOpen(true);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setErrorBanner(msg);
+    }
+  }, []);
+
+  const startBuildImage = useCallback(async (req: BuildImageRequest) => {
+    try {
+      const session = await hubApi.buildImage(req);
+      const tab: ConsoleTab = {
+        id: session.sessionId,
+        kind: "logs",
+        title: session.containerName || `build: ${req.tag || "image"}`,
+        sessionId: session.sessionId,
+        containerId: session.containerId,
+        containerName: session.containerName,
       };
       setLogsBySession((prev) => ({ ...prev, [session.sessionId]: [] }));
       setConsoleTabs((prev) => [...prev, tab]);
@@ -586,6 +626,10 @@ export function useHub() {
     images,
     volumes,
     networks,
+    envStatus,
+    recheckEnvironment,
+    diskUsage,
+    startBuildImage,
     loading,
     busyKey,
     errorBanner,

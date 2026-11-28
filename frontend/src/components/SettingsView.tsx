@@ -1,22 +1,31 @@
 import { FormEvent, useEffect, useState } from "react";
+import { hubApi } from "../api/hub";
 import type { Translations } from "../i18n/translations";
-import type { AppSettings, ThemeMode } from "../types/models";
-import { MonitorIcon, MoonIcon, SunIcon } from "./Icons";
+import type { AppSettings, DiskUsageSummary, EnvironmentStatus, ThemeMode } from "../types/models";
+import { FolderOpenIcon, MonitorIcon, MoonIcon, RefreshIcon, SparkleIcon, SunIcon } from "./Icons";
 
 interface SettingsViewProps {
   settings: AppSettings;
+  envStatus: EnvironmentStatus | null;
+  diskUsage: DiskUsageSummary | null;
   resolvedTheme: "dark" | "light";
   systemPrefersDark: boolean;
   t: Translations;
   onSave: (next: AppSettings, msg?: string) => void;
+  onRecheckEnv: () => void;
+  onOpenPrune: () => void;
 }
 
 export function SettingsView({
   settings,
+  envStatus,
+  diskUsage,
   resolvedTheme,
   systemPrefersDark,
   t,
   onSave,
+  onRecheckEnv,
+  onOpenPrune,
 }: SettingsViewProps) {
   const [form, setForm] = useState<AppSettings>(settings);
 
@@ -38,6 +47,20 @@ export function SettingsView({
   const isSystemTheme = form.theme === "system";
   const isDarkActive = resolvedTheme === "dark";
   const systemToneLabel = systemPrefersDark ? t.themeDark : t.themeLight;
+
+  const handleBrowseBinary = async (field: "wslcPath" | "composePath", title: string) => {
+    try {
+      const picked = await hubApi.pickBinaryFile(title);
+      if (picked) {
+        const next = { ...form, [field]: picked };
+        setForm(next);
+        onSave(next, t.settingsSaved);
+        onRecheckEnv();
+      }
+    } catch {
+      return;
+    }
+  };
 
   return (
     <div>
@@ -233,33 +256,126 @@ export function SettingsView({
         </section>
 
         <section className="settings-section">
-          <h2 className="settings-section-title">{t.settingsPaths}</h2>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px" }}>
+            <h2 className="settings-section-title">{t.envDiagTitle}</h2>
+            <button type="button" className="btn btn-sm" onClick={onRecheckEnv}>
+              <RefreshIcon size={12} />
+              {t.envRecheck}
+            </button>
+          </div>
+          {envStatus && (
+            <div className="settings-toggles">
+              {[envStatus.wsl, envStatus.wslc, envStatus.compose].map((tool) => (
+                <div key={tool.name} className="theme-switch-row">
+                  <div className="cell-stack" style={{ minWidth: 0 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                      <span className={`status-dot ${tool.available ? "running" : "error"}`} />
+                      <span className="item-name mono">{tool.name}</span>
+                      <span className={`tag ${tool.available ? "running" : ""}`}>
+                        {tool.available ? t.envReady : t.envMissing}
+                      </span>
+                    </div>
+                    <span className="mono muted ellipsis" style={{ fontSize: "11px" }}>
+                      {tool.available ? `${tool.version} · ${tool.path}` : tool.error}
+                    </span>
+                  </div>
+                  {tool.name === "wslc" && (
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      onClick={() => void handleBrowseBinary("wslcPath", "Select wslc.exe")}
+                    >
+                      <FolderOpenIcon size={12} />
+                      {t.envBrowse}
+                    </button>
+                  )}
+                  {tool.name === "wslc-compose" && (
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      onClick={() => void handleBrowseBinary("composePath", "Select wslc-compose.exe")}
+                    >
+                      <FolderOpenIcon size={12} />
+                      {t.envBrowse}
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+
           <div className="settings-grid">
             <div className="field-group">
               <label className="field-label">{t.settingsWslcPath}</label>
-              <input
-                className="field-input mono"
-                placeholder={t.settingsPathPlaceholder}
-                value={form.wslcPath}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, wslcPath: e.target.value }))
-                }
-              />
+              <div style={{ display: "flex", gap: "6px" }}>
+                <input
+                  className="field-input mono"
+                  placeholder={t.settingsPathPlaceholder}
+                  value={form.wslcPath}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, wslcPath: e.target.value }))
+                  }
+                />
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => void handleBrowseBinary("wslcPath", "Select wslc.exe")}
+                >
+                  {t.envBrowse}
+                </button>
+              </div>
             </div>
 
             <div className="field-group">
               <label className="field-label">{t.settingsComposePath}</label>
-              <input
-                className="field-input mono"
-                placeholder={t.settingsPathPlaceholder}
-                value={form.composePath}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, composePath: e.target.value }))
-                }
-              />
+              <div style={{ display: "flex", gap: "6px" }}>
+                <input
+                  className="field-input mono"
+                  placeholder={t.settingsPathPlaceholder}
+                  value={form.composePath}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, composePath: e.target.value }))
+                  }
+                />
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => void handleBrowseBinary("composePath", "Select wslc-compose.exe")}
+                >
+                  {t.envBrowse}
+                </button>
+              </div>
             </div>
           </div>
         </section>
+
+        {diskUsage && (
+          <section className="settings-section">
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px" }}>
+              <h2 className="settings-section-title">
+                {t.diskUsageTitle} · {diskUsage.totalLabel}
+              </h2>
+              <button type="button" className="btn btn-sm btn-danger" onClick={onOpenPrune}>
+                <SparkleIcon size={12} />
+                {t.systemPrune}
+              </button>
+            </div>
+            <div className="kv-grid">
+              <span className="kv-key">{t.navImages}</span>
+              <span className="kv-val mono">
+                {diskUsage.images.totalCount} ({diskUsage.images.activeCount} active) · {diskUsage.images.sizeLabel}
+              </span>
+              <span className="kv-key">{t.navContainers}</span>
+              <span className="kv-val mono">
+                {diskUsage.containers.activeCount}/{diskUsage.containers.totalCount} {t.running}
+              </span>
+              <span className="kv-key">{t.navVolumes}</span>
+              <span className="kv-val mono">
+                {diskUsage.volumes.totalCount} · {diskUsage.volumes.sizeLabel}
+              </span>
+            </div>
+          </section>
+        )}
 
         <div style={{ display: "flex", justifyContent: "flex-end" }}>
           <button type="submit" className="btn btn-primary">

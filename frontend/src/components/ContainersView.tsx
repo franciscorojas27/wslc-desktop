@@ -1,12 +1,13 @@
 import { useMemo, useState } from "react";
 import { hubApi } from "../api/hub";
 import type { Translations } from "../i18n/translations";
-import type { Container, ContainerStats, Image, Network } from "../types/models";
+import type { Container, ContainerStats, Image, Network, RunContainerRequest } from "../types/models";
 import { formatContainerStatus } from "../utils/formatStatus";
 import { aggregateGroupMetrics } from "../utils/metrics";
 import {
   ChevronDownIcon,
   ChevronRightIcon,
+  CloneIcon,
   ConsoleIcon,
   CopyIcon,
   InspectIcon,
@@ -69,6 +70,51 @@ export function ContainersView({
   const [filter, setFilter] = useState<StateFilter>("all");
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [runModalOpen, setRunModalOpen] = useState(false);
+  const [cloneSeed, setCloneSeed] = useState<Partial<RunContainerRequest> | undefined>(undefined);
+
+  const openCloneModal = async (c: Container) => {
+    try {
+      const detail = await hubApi.inspectContainer(c.id);
+      const ports = (detail.ports ?? []).map((p) =>
+        p.hostIp ? `${p.hostIp}:${p.hostPort}:${p.containerPort}` : `${p.hostPort}:${p.containerPort}`
+      );
+      const volumes = (detail.mounts ?? [])
+        .map((m) => {
+          const src = m.name || m.source;
+          if (!src || !m.destination) {
+            return "";
+          }
+          return m.readWrite ? `${src}:${m.destination}` : `${src}:${m.destination}:ro`;
+        })
+        .filter(Boolean);
+      const env = (detail.env ?? []).map((e) => `${e.key}=${e.value}`);
+      const labels = Object.entries(detail.labels ?? {})
+        .filter(([k]) => !k.startsWith("com.wslc."))
+        .map(([k, v]) => `${k}=${v}`);
+      const netName = detail.networks && detail.networks.length > 0 ? detail.networks[0].name : "default";
+      const baseName = (detail.name || c.name || "").replace(/^\//, "");
+      setCloneSeed({
+        image: detail.image || c.image,
+        name: baseName ? `${baseName}-copy` : "",
+        network: netName || "default",
+        ports,
+        volumes,
+        env,
+        command: (detail.command ?? []).join(" "),
+        entrypoint: (detail.entrypoint ?? []).join(" "),
+        workdir: detail.workingDir || "",
+        labels,
+        restart: "no",
+      });
+      setRunModalOpen(true);
+    } catch {
+      setCloneSeed({
+        image: c.image,
+        name: c.name ? `${c.name}-copy` : "",
+      });
+      setRunModalOpen(true);
+    }
+  };
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -300,6 +346,15 @@ export function ContainersView({
                   <button
                     type="button"
                     className="icon-btn"
+                    title={t.cloneContainer}
+                    disabled={rowBusy}
+                    onClick={() => void openCloneModal(c)}
+                  >
+                    <CloneIcon />
+                  </button>
+                  <button
+                    type="button"
+                    className="icon-btn"
                     title="Inspect container"
                     onClick={() => onOpenInspect(c.id)}
                   >
@@ -343,7 +398,10 @@ export function ContainersView({
             type="button"
             className="btn btn-primary"
             disabled={busyKey === "c:run"}
-            onClick={() => setRunModalOpen(true)}
+            onClick={() => {
+              setCloneSeed(undefined);
+              setRunModalOpen(true);
+            }}
           >
             <PlusIcon size={13} />
             {t.runContainer}
@@ -524,17 +582,22 @@ export function ContainersView({
         <RunImageModal
           t={t}
           imageRef=""
+          initialRequest={cloneSeed}
           allowEditImage
           images={images}
           networks={networks}
           busy={busyKey === "c:run"}
-          onClose={() => setRunModalOpen(false)}
+          onClose={() => {
+            setRunModalOpen(false);
+            setCloneSeed(undefined);
+          }}
           onSubmit={(req) =>
             onRunAction(
               "c:run",
               async () => {
                 await hubApi.runContainer(req);
                 setRunModalOpen(false);
+                setCloneSeed(undefined);
               },
               `Started container from ${req.image}`
             )

@@ -12,8 +12,10 @@ import type {
   TerminalOutputEvent,
 } from "../types/models";
 import {
+  ClockIcon,
   CloseIcon,
   ConsoleIcon,
+  DownloadIcon,
   LogLinesIcon,
   MaximizeIcon,
   MinimizeIcon,
@@ -202,6 +204,7 @@ interface LogsPaneProps {
 function LogsPane({ tab, lines, fontSize, onClear }: LogsPaneProps) {
   const [filter, setFilter] = useState("");
   const [paused, setPaused] = useState(false);
+  const [showTimestamps, setShowTimestamps] = useState(true);
   const [mutedServices, setMutedServices] = useState<Record<string, boolean>>({});
   const bodyRef = useRef<HTMLDivElement | null>(null);
 
@@ -241,6 +244,28 @@ function LogsPane({ tab, lines, fontSize, onClear }: LogsPaneProps) {
     }
   }, [visibleLines, paused]);
 
+  const handleExportLog = async () => {
+    const content = visibleLines
+      .map((line) => {
+        const parts: string[] = [];
+        if (showTimestamps && line.timestamp) {
+          parts.push(line.timestamp);
+        }
+        if (tab.isGroup && line.serviceName) {
+          parts.push(`[${line.serviceName}]`);
+        }
+        parts.push(line.text);
+        return parts.join(" ");
+      })
+      .join("\n");
+    const safeName = (tab.containerName || tab.title || "logs").replace(/[^a-zA-Z0-9._-]+/g, "-");
+    try {
+      await hubApi.saveLogFile(`${safeName}.log`, content);
+    } catch {
+      return;
+    }
+  };
+
   return (
     <>
       <div className="log-toolbar">
@@ -275,6 +300,18 @@ function LogsPane({ tab, lines, fontSize, onClear }: LogsPaneProps) {
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
           />
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={() => setShowTimestamps((v) => !v)}
+          >
+            <ClockIcon size={11} />
+            {showTimestamps ? "Hide time" : "Timestamps"}
+          </button>
+          <button type="button" className="btn btn-sm" onClick={() => void handleExportLog()}>
+            <DownloadIcon size={11} />
+            Export .log
+          </button>
           <button type="button" className="btn btn-sm" onClick={() => setPaused((p) => !p)}>
             {paused ? <PlayIcon size={11} /> : <PauseIcon size={11} />}
             {paused ? "Resume" : "Pause"}
@@ -294,8 +331,13 @@ function LogsPane({ tab, lines, fontSize, onClear }: LogsPaneProps) {
             <div
               key={`${line.timestamp}-${idx}`}
               className={`log-line ${tab.isGroup ? "group-log-line" : ""}`}
+              style={
+                !showTimestamps
+                  ? { gridTemplateColumns: tab.isGroup ? "92px 1fr" : "1fr" }
+                  : undefined
+              }
             >
-              <span className="log-time">{line.timestamp}</span>
+              {showTimestamps && <span className="log-time">{line.timestamp}</span>}
               {tab.isGroup && (
                 <span
                   className="log-service-tag"

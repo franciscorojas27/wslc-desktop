@@ -408,3 +408,54 @@ export interface PruneSummary {
   removedVolumes: number;
   errors: string[];
 }
+
+export interface ToolDiagnostic {
+  name: string;
+  available: boolean;
+  path: string;
+  version: string;
+  error: string;
+}
+
+export interface EnvironmentStatus {
+  wsl: ToolDiagnostic;
+  wslc: ToolDiagnostic;
+  compose: ToolDiagnostic;
+  allReady: boolean;
+}
+
+export interface BuildImageRequest {
+  contextDir: string;
+  dockerfile: string;
+  tag: string;
+  buildArgs: string[];
+  noCache: boolean;
+}
+
+export interface DiskUsageItem {
+  type: string;
+  totalCount: number;
+  activeCount: number;
+  sizeBytes: number;
+  sizeLabel: string;
+}
+
+export interface DiskUsageSummary {
+  images: DiskUsageItem;
+  containers: DiskUsageItem;
+  volumes: DiskUsageItem;
+  totalBytes: number;
+  totalLabel: string;
+  source: string;
+}
+
+export interface VolumeInspect {
+  name: string;
+  driver: string;
+  scope: string;
+  mountpoint: string;
+  createdAt: string;
+  size: string;
+  labels: Record<string, string>;
+  containers: string[];
+}

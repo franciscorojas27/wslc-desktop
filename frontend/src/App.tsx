@@ -74,10 +74,10 @@ export function App() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [hub]);
 
-  const handleConfirmPrune = async () => {
+  const handleConfirmPrune = async (includeVolumes: boolean) => {
     setPruneBusy(true);
     try {
-      const res = await hubApi.pruneAll();
+      const res = await hubApi.pruneAllWithOptions(includeVolumes);
       setPruneResult(res);
       await hub.refreshAll();
     } catch (err) {
@@ -122,6 +122,39 @@ export function App() {
 
       <main className="workspace">
         <div className="main-scroll">
+          {hub.envStatus && !hub.envStatus.allReady && (
+            <div className="banner error">
+              <span>
+                {t.envMissingBanner}{" "}
+                <strong className="mono">
+                  {[
+                    !hub.envStatus.wsl.available ? "wsl.exe" : "",
+                    !hub.envStatus.wslc.available ? "wslc" : "",
+                    !hub.envStatus.compose.available ? "wslc-compose" : "",
+                  ]
+                    .filter(Boolean)
+                    .join(", ")}
+                </strong>
+              </span>
+              <div style={{ display: "flex", gap: "6px" }}>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => setActiveTab("settings")}
+                >
+                  {t.navSettings}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => void hub.recheckEnvironment()}
+                >
+                  {t.envRecheck}
+                </button>
+              </div>
+            </div>
+          )}
+
           {hub.errorBanner && (
             <div className="banner error">
               <span>{hub.errorBanner}</span>
@@ -204,10 +237,13 @@ export function App() {
               t={t}
               images={hub.images}
               networks={hub.networks}
+              diskUsage={hub.diskUsage}
               pullProgress={hub.pullProgress}
               busyKey={hub.busyKey}
               onRefresh={() => void hub.refreshAll()}
               onClearPull={() => hub.setPullProgress(null)}
+              onBuildImage={(req) => void hub.startBuildImage(req)}
+              onOpenPrune={() => setPruneOpen(true)}
               onRunAction={hub.runAction}
               onCopy={(text) => void hub.copyAddress(text)}
               onError={(msg) => hub.setErrorBanner(msg)}
@@ -216,11 +252,13 @@ export function App() {
 
           {activeTab === "volumes" && (
             <VolumesView
+              t={t}
               volumes={hub.volumes}
               busyKey={hub.busyKey}
               onRefresh={() => void hub.refreshAll()}
               onRunAction={hub.runAction}
               onCopy={(text) => void hub.copyAddress(text)}
+              onError={(msg) => hub.setErrorBanner(msg)}
             />
           )}
 
@@ -249,10 +287,14 @@ export function App() {
           {activeTab === "settings" && (
             <SettingsView
               settings={hub.settings}
+              envStatus={hub.envStatus}
+              diskUsage={hub.diskUsage}
               resolvedTheme={resolvedTheme}
               systemPrefersDark={systemPrefersDark}
               t={t}
               onSave={(next, msg) => void hub.updateSettings(next, msg)}
+              onRecheckEnv={() => void hub.recheckEnvironment()}
+              onOpenPrune={() => setPruneOpen(true)}
             />
           )}
         </div>
@@ -299,6 +341,7 @@ export function App() {
 
       {hub.inspectData && (
         <InspectDrawer
+          t={t}
           detail={hub.inspectData}
           stats={
             hub.statsByContainer[hub.inspectData.shortId] ||
@@ -308,6 +351,8 @@ export function App() {
           onClose={hub.closeInspect}
           onCopy={(text) => void hub.copyAddress(text)}
           onOpenUrl={(url) => void hub.openPortUrl(url)}
+          onToast={(msg) => hub.showToast(msg)}
+          onError={(msg) => hub.setErrorBanner(msg)}
         />
       )}
 
@@ -377,9 +422,10 @@ export function App() {
 
       {pruneOpen && (
         <PruneModal
+          t={t}
           busy={pruneBusy}
           result={pruneResult}
-          onConfirm={() => void handleConfirmPrune()}
+          onConfirm={(includeVolumes) => void handleConfirmPrune(includeVolumes)}
           onClose={closePruneModal}
         />
       )}
