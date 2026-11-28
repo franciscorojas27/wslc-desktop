@@ -5,12 +5,15 @@ import type { ContainerStats, Stack, StackEnvFile } from "../types/models";
 import { formatContainerStatus } from "../utils/formatStatus";
 import { aggregateGroupMetrics } from "../utils/metrics";
 import {
+  ChevronDownIcon,
+  ChevronRightIcon,
   CodeIcon,
   ConsoleIcon,
   CopyIcon,
   FileTextIcon,
   FolderPlusIcon,
   LogLinesIcon,
+  MoreVerticalIcon,
   PlayIcon,
   PowerIcon,
   RefreshIcon,
@@ -56,6 +59,16 @@ export function StacksView({
     stackName: string;
     envFile: StackEnvFile;
   } | null>(null);
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  const [openMenu, setOpenMenu] = useState<{
+    stack: Stack;
+    x: number;
+    y: number;
+  } | null>(null);
+
+  const toggleStack = (id: string) => {
+    setCollapsed((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
 
   const openEnvEditor = async (stack: Stack) => {
     try {
@@ -141,6 +154,7 @@ export function StacksView({
       ) : (
         <div className="stack-list">
           {stacks.map((stack) => {
+            const isCollapsed = !!collapsed[stack.id];
             const stackBusy = busyKey?.startsWith(`s:${stack.id}:`) ?? false;
             const keys = stack.services.flatMap((s) =>
               [s.containerId, s.containerName].filter(Boolean)
@@ -149,8 +163,13 @@ export function StacksView({
 
             return (
               <div key={stack.id} className="stack-card">
-                <div className="stack-card-header">
-                  <div className="stack-meta">
+                <div className={`stack-card-header ${isCollapsed ? "collapsed" : ""}`}>
+                  <button
+                    type="button"
+                    className="group-toggle stack-meta"
+                    onClick={() => toggleStack(stack.id)}
+                  >
+                    {isCollapsed ? <ChevronRightIcon /> : <ChevronDownIcon />}
                     <span
                       className={`status-dot ${
                         stack.status === "running"
@@ -160,7 +179,7 @@ export function StacksView({
                           : ""
                       }`}
                     />
-                    <div className="cell-stack">
+                    <div className="cell-stack" style={{ textAlign: "left" }}>
                       <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
                         <span className="item-name">{stack.name}</span>
                         <span className={`status-text ${stack.runningCount > 0 ? "running" : ""}`}>
@@ -177,7 +196,7 @@ export function StacksView({
                         {stack.directory || "com.wslc.compose.project"}
                       </span>
                     </div>
-                  </div>
+                  </button>
 
                   <div className="stack-actions">
                     <button
@@ -213,21 +232,6 @@ export function StacksView({
                           disabled={stackBusy}
                           onClick={() =>
                             onRunAction(
-                              `s:${stack.id}:restart`,
-                              () => hubApi.restartStackByProject(stack.projectName),
-                              `Restarted ${stack.name}`
-                            )
-                          }
-                        >
-                          <RefreshIcon size={12} />
-                          {t.restartGroup}
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-sm"
-                          disabled={stackBusy}
-                          onClick={() =>
-                            onRunAction(
                               `s:${stack.id}:stop`,
                               () => hubApi.stopStackByProject(stack.projectName),
                               `Stopped ${stack.name}`
@@ -237,47 +241,9 @@ export function StacksView({
                           <StopIcon size={12} />
                           {t.stopAll}
                         </button>
-                        <button
-                          type="button"
-                          className="btn btn-sm"
-                          onClick={() =>
-                            onRunAction(
-                              "stack:register",
-                              () => hubApi.pickAndRegisterStack(),
-                              "Linked compose folder"
-                            )
-                          }
-                        >
-                          <FolderPlusIcon size={12} />
-                          {t.linkFolder}
-                        </button>
                       </>
                     ) : (
                       <>
-                        <button
-                          type="button"
-                          className="btn btn-sm"
-                          title="Open in VS Code"
-                          onClick={() =>
-                            onRunAction(
-                              `s:${stack.id}:vscode`,
-                              () => hubApi.openStackInVSCode(stack.id),
-                              `Opened ${stack.name} in VS Code`
-                            )
-                          }
-                        >
-                          <CodeIcon size={12} />
-                          VS Code
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-sm"
-                          title="Edit .env file"
-                          onClick={() => void openEnvEditor(stack)}
-                        >
-                          <FileTextIcon size={12} />
-                          .env
-                        </button>
                         <button
                           type="button"
                           className="btn btn-sm"
@@ -299,35 +265,6 @@ export function StacksView({
                           disabled={stackBusy}
                           onClick={() =>
                             onRunAction(
-                              `s:${stack.id}:restart`,
-                              () => hubApi.stackRestart(stack.id),
-                              `Restarted ${stack.name}`
-                            )
-                          }
-                        >
-                          <RefreshIcon size={12} />
-                          Restart
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-sm"
-                          disabled={stackBusy}
-                          onClick={() =>
-                            onRunAction(
-                              `s:${stack.id}:rebuild`,
-                              () => hubApi.stackUp(stack.id, true),
-                              `Rebuilt stack ${stack.name}`
-                            )
-                          }
-                        >
-                          Rebuild
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-sm"
-                          disabled={stackBusy}
-                          onClick={() =>
-                            onRunAction(
                               `s:${stack.id}:down`,
                               () => hubApi.stackDown(stack.id),
                               `Stopped stack ${stack.name}`
@@ -337,34 +274,41 @@ export function StacksView({
                           <StopIcon size={12} />
                           Down
                         </button>
-                        <button
-                          type="button"
-                          className="icon-btn danger"
-                          title="Unregister stack"
-                          disabled={stackBusy}
-                          onClick={() =>
-                            onRunAction(
-                              `s:${stack.id}:unregister`,
-                              () => hubApi.unregisterStack(stack.id),
-                              `Unregistered ${stack.name}`
-                            )
-                          }
-                        >
-                          <TrashIcon />
-                        </button>
                       </>
                     )}
+
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      title="More stack actions"
+                      disabled={stackBusy}
+                      onClick={(e) => {
+                        const rect = e.currentTarget.getBoundingClientRect();
+                        const menuWidth = 180;
+                        const menuHeight = stack.discovered ? 100 : 210;
+                        const x = Math.max(8, Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 8));
+                        const y =
+                          rect.bottom + menuHeight > window.innerHeight
+                            ? Math.max(8, rect.top - menuHeight - 4)
+                            : rect.bottom + 4;
+                        setOpenMenu({ stack, x, y });
+                      }}
+                    >
+                      <MoreVerticalIcon />
+                    </button>
                   </div>
                 </div>
 
-                <table className="data-table">
-                  <colgroup>
-                    <col />
-                    <col style={{ width: "24%" }} />
-                    <col style={{ width: "18%" }} />
-                    <col style={{ width: "18%" }} />
-                    <col style={{ width: "168px" }} />
-                  </colgroup>
+                {!isCollapsed && (
+                  <div className="table-scroll">
+                    <table className="data-table">
+                      <colgroup>
+                        <col style={{ width: "26%" }} />
+                        <col style={{ width: "24%" }} />
+                        <col style={{ width: "16%" }} />
+                        <col style={{ width: "16%" }} />
+                        <col style={{ width: "152px" }} />
+                      </colgroup>
                   <thead>
                     <tr>
                       <th>Service</th>
@@ -521,9 +465,138 @@ export function StacksView({
                     })}
                   </tbody>
                 </table>
+                  </div>
+                )}
               </div>
             );
           })}
+        </div>
+      )}
+
+      {openMenu && (
+        <div className="row-menu-backdrop" onClick={() => setOpenMenu(null)}>
+          <div
+            className="row-menu"
+            style={{ left: `${openMenu.x}px`, top: `${openMenu.y}px` }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {openMenu.stack.discovered ? (
+              <>
+                <button
+                  type="button"
+                  className="row-menu-item"
+                  onClick={() => {
+                    const st = openMenu.stack;
+                    setOpenMenu(null);
+                    onRunAction(
+                      `s:${st.id}:restart`,
+                      () => hubApi.restartStackByProject(st.projectName),
+                      `Restarted ${st.name}`
+                    );
+                  }}
+                >
+                  <RefreshIcon size={13} />
+                  <span>{t.restartGroup}</span>
+                </button>
+                <button
+                  type="button"
+                  className="row-menu-item"
+                  onClick={() => {
+                    setOpenMenu(null);
+                    onRunAction(
+                      "stack:register",
+                      () => hubApi.pickAndRegisterStack(),
+                      "Linked compose folder"
+                    );
+                  }}
+                >
+                  <FolderPlusIcon size={13} />
+                  <span>{t.linkFolder}</span>
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="row-menu-item"
+                  onClick={() => {
+                    const st = openMenu.stack;
+                    setOpenMenu(null);
+                    onRunAction(
+                      `s:${st.id}:restart`,
+                      () => hubApi.stackRestart(st.id),
+                      `Restarted ${st.name}`
+                    );
+                  }}
+                >
+                  <RefreshIcon size={13} />
+                  <span>Restart</span>
+                </button>
+                <button
+                  type="button"
+                  className="row-menu-item"
+                  onClick={() => {
+                    const st = openMenu.stack;
+                    setOpenMenu(null);
+                    onRunAction(
+                      `s:${st.id}:rebuild`,
+                      () => hubApi.stackUp(st.id, true),
+                      `Rebuilt stack ${st.name}`
+                    );
+                  }}
+                >
+                  <PlayIcon size={13} />
+                  <span>Rebuild</span>
+                </button>
+                <div className="row-menu-sep" />
+                <button
+                  type="button"
+                  className="row-menu-item"
+                  onClick={() => {
+                    const st = openMenu.stack;
+                    setOpenMenu(null);
+                    onRunAction(
+                      `s:${st.id}:vscode`,
+                      () => hubApi.openStackInVSCode(st.id),
+                      `Opened ${st.name} in VS Code`
+                    );
+                  }}
+                >
+                  <CodeIcon size={13} />
+                  <span>Open in VS Code</span>
+                </button>
+                <button
+                  type="button"
+                  className="row-menu-item"
+                  onClick={() => {
+                    const st = openMenu.stack;
+                    setOpenMenu(null);
+                    void openEnvEditor(st);
+                  }}
+                >
+                  <FileTextIcon size={13} />
+                  <span>Edit .env</span>
+                </button>
+                <div className="row-menu-sep" />
+                <button
+                  type="button"
+                  className="row-menu-item danger"
+                  onClick={() => {
+                    const st = openMenu.stack;
+                    setOpenMenu(null);
+                    onRunAction(
+                      `s:${st.id}:unregister`,
+                      () => hubApi.unregisterStack(st.id),
+                      `Unregistered ${st.name}`
+                    );
+                  }}
+                >
+                  <TrashIcon size={13} />
+                  <span>Unregister</span>
+                </button>
+              </>
+            )}
+          </div>
         </div>
       )}
 

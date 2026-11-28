@@ -168,7 +168,8 @@ export function ContainersView({
   };
 
   const renderRows = (list: Container[]) => (
-    <table className="data-table">
+    <div className="table-scroll">
+      <table className="data-table">
       <colgroup>
         <col style={{ width: "28%" }} />
         <col style={{ width: "19%" }} />
@@ -359,7 +360,8 @@ export function ContainersView({
           );
         })}
       </tbody>
-    </table>
+      </table>
+    </div>
   );
 
   return (
@@ -462,7 +464,7 @@ export function ContainersView({
 
             return (
               <div key={group.projectName} className="stack-card">
-                <div className="group-header">
+                <div className={`group-header ${isCollapsed ? "collapsed" : ""}`}>
                   <button
                     type="button"
                     className="group-toggle"
@@ -544,13 +546,20 @@ export function ContainersView({
           {standalone.length > 0 && (
             <div className="table-card">
               {composeGroups.length > 0 && (
-                <div className="group-header">
-                  <span className="item-name muted" style={{ fontSize: "12px" }}>
-                    {t.standaloneContainers} ({standalone.length})
-                  </span>
+                <div className={`group-header ${collapsed["__standalone__"] ? "collapsed" : ""}`}>
+                  <button
+                    type="button"
+                    className="group-toggle"
+                    onClick={() => toggleGroup("__standalone__")}
+                  >
+                    {collapsed["__standalone__"] ? <ChevronRightIcon /> : <ChevronDownIcon />}
+                    <span className="item-name muted" style={{ fontSize: "12px" }}>
+                      {t.standaloneContainers} ({standalone.length})
+                    </span>
+                  </button>
                 </div>
               )}
-              {renderRows(standalone)}
+              {!collapsed["__standalone__"] && renderRows(standalone)}
             </div>
           )}
         </div>
