@@ -12,6 +12,7 @@ import {
   CopyIcon,
   InspectIcon,
   LogLinesIcon,
+  MoreVerticalIcon,
   PlayIcon,
   PlusIcon,
   PowerIcon,
@@ -71,6 +72,11 @@ export function ContainersView({
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [runModalOpen, setRunModalOpen] = useState(false);
   const [cloneSeed, setCloneSeed] = useState<Partial<RunContainerRequest> | undefined>(undefined);
+  const [openMenu, setOpenMenu] = useState<{
+    container: Container;
+    x: number;
+    y: number;
+  } | null>(null);
 
   const openCloneModal = async (c: Container) => {
     try {
@@ -164,12 +170,12 @@ export function ContainersView({
   const renderRows = (list: Container[]) => (
     <table className="data-table">
       <colgroup>
-        <col />
-        <col style={{ width: "21%" }} />
+        <col style={{ width: "28%" }} />
+        <col style={{ width: "19%" }} />
         <col style={{ width: "12%" }} />
-        <col style={{ width: "16%" }} />
+        <col style={{ width: "15%" }} />
         <col style={{ width: "13%" }} />
-        <col style={{ width: "224px" }} />
+        <col style={{ width: "126px" }} />
       </colgroup>
       <thead>
         <tr>
@@ -310,21 +316,6 @@ export function ContainersView({
                   <button
                     type="button"
                     className="icon-btn"
-                    title="Restart"
-                    disabled={rowBusy}
-                    onClick={() =>
-                      onRunAction(
-                        `c:${c.id}:restart`,
-                        () => hubApi.restartContainer(c.id),
-                        `Restarted ${c.name}`
-                      )
-                    }
-                  >
-                    <RefreshIcon />
-                  </button>
-                  <button
-                    type="button"
-                    className="icon-btn"
                     title="Live logs"
                     onClick={() => onOpenLogs(c.id, c.name || c.shortId)}
                   >
@@ -346,34 +337,21 @@ export function ContainersView({
                   <button
                     type="button"
                     className="icon-btn"
-                    title={t.cloneContainer}
+                    title="More actions"
                     disabled={rowBusy}
-                    onClick={() => void openCloneModal(c)}
+                    onClick={(e) => {
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      const menuWidth = 176;
+                      const menuHeight = 160;
+                      const x = Math.max(8, Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 8));
+                      const y =
+                        rect.bottom + menuHeight > window.innerHeight
+                          ? Math.max(8, rect.top - menuHeight - 4)
+                          : rect.bottom + 4;
+                      setOpenMenu({ container: c, x, y });
+                    }}
                   >
-                    <CloneIcon />
-                  </button>
-                  <button
-                    type="button"
-                    className="icon-btn"
-                    title="Inspect container"
-                    onClick={() => onOpenInspect(c.id)}
-                  >
-                    <InspectIcon />
-                  </button>
-                  <button
-                    type="button"
-                    className="icon-btn danger"
-                    title="Remove container"
-                    disabled={rowBusy}
-                    onClick={() =>
-                      onRunAction(
-                        `c:${c.id}:rm`,
-                        () => hubApi.removeContainer(c.id, isRunning),
-                        `Removed ${c.name}`
-                      )
-                    }
-                  >
-                    <TrashIcon />
+                    <MoreVerticalIcon />
                   </button>
                 </div>
               </td>
@@ -578,6 +556,75 @@ export function ContainersView({
         </div>
       )}
 
+      {openMenu && (
+        <div className="row-menu-backdrop" onClick={() => setOpenMenu(null)}>
+          <div
+            className="row-menu"
+            style={{ left: `${openMenu.x}px`, top: `${openMenu.y}px` }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              className="row-menu-item"
+              onClick={() => {
+                const c = openMenu.container;
+                setOpenMenu(null);
+                onRunAction(
+                  `c:${c.id}:restart`,
+                  () => hubApi.restartContainer(c.id),
+                  `Restarted ${c.name}`
+                );
+              }}
+            >
+              <RefreshIcon size={13} />
+              <span>Restart</span>
+            </button>
+            <button
+              type="button"
+              className="row-menu-item"
+              onClick={() => {
+                const c = openMenu.container;
+                setOpenMenu(null);
+                onOpenInspect(c.id);
+              }}
+            >
+              <InspectIcon size={13} />
+              <span>Inspect</span>
+            </button>
+            <button
+              type="button"
+              className="row-menu-item"
+              onClick={() => {
+                const c = openMenu.container;
+                setOpenMenu(null);
+                void openCloneModal(c);
+              }}
+            >
+              <CloneIcon size={13} />
+              <span>{t.cloneContainer}</span>
+            </button>
+            <div className="row-menu-sep" />
+            <button
+              type="button"
+              className="row-menu-item danger"
+              onClick={() => {
+                const c = openMenu.container;
+                const isRunning = c.state === "running";
+                setOpenMenu(null);
+                onRunAction(
+                  `c:${c.id}:rm`,
+                  () => hubApi.removeContainer(c.id, isRunning),
+                  `Removed ${c.name}`
+                );
+              }}
+            >
+              <TrashIcon size={13} />
+              <span>Remove</span>
+            </button>
+          </div>
+        </div>
+      )}
+
       {runModalOpen && (
         <RunImageModal
           t={t}
@@ -586,22 +633,16 @@ export function ContainersView({
           allowEditImage
           images={images}
           networks={networks}
-          busy={busyKey === "c:run"}
           onClose={() => {
             setRunModalOpen(false);
             setCloneSeed(undefined);
           }}
-          onSubmit={(req) =>
-            onRunAction(
-              "c:run",
-              async () => {
-                await hubApi.runContainer(req);
-                setRunModalOpen(false);
-                setCloneSeed(undefined);
-              },
-              `Started container from ${req.image}`
-            )
-          }
+          onSubmit={async (req) => {
+            await hubApi.runContainer(req);
+            setRunModalOpen(false);
+            setCloneSeed(undefined);
+            onRefresh();
+          }}
         />
       )}
     </div>

@@ -434,3 +434,13 @@ export function ClockIcon({ size = 13 }: IconProps) {
     </svg>
   );
 }
+
+export function MoreVerticalIcon({ size = 14 }: IconProps) {
+  return (
+    <svg {...baseProps(size)}>
+      <circle cx="12" cy="5" r="1.2" fill="currentColor" />
+      <circle cx="12" cy="12" r="1.2" fill="currentColor" />
+      <circle cx="12" cy="19" r="1.2" fill="currentColor" />
+    </svg>
+  );
+}

@@ -11,8 +11,8 @@ interface RunImageModalProps {
   allowEditImage?: boolean;
   images: Image[];
   networks: Network[];
-  busy: boolean;
-  onSubmit: (req: RunContainerRequest) => void;
+  busy?: boolean;
+  onSubmit: (req: RunContainerRequest) => Promise<void>;
   onClose: () => void;
 }
 
@@ -58,7 +58,10 @@ export function RunImageModal({
   const [labelsText, setLabelsText] = useState((initialRequest?.labels ?? []).join("\n"));
   const [memory, setMemory] = useState(initialRequest?.memory ?? "");
   const [cpus, setCpus] = useState(initialRequest?.cpus ?? "");
+  const [submitting, setSubmitting] = useState(false);
+  const [modalError, setModalError] = useState("");
   const advancedRef = useRef<HTMLDivElement | null>(null);
+  const bodyRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (advancedOpen && advancedRef.current) {
@@ -173,33 +176,46 @@ export function RunImageModal({
     setPortsText(next.join("\n"));
   };
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     const targetImage = image.trim();
     if (!targetImage) {
       return;
     }
-    onSubmit({
-      image: targetImage,
-      name: name.trim(),
-      network,
-      ports: splitLines(portsText),
-      volumes: splitLines(volumesText),
-      env: splitLines(envText),
-      command: command.trim(),
-      restart: autoRemove ? "no" : restart,
-      autoRemove,
-      entrypoint: entrypoint.trim(),
-      workdir: workdir.trim(),
-      labels: splitLines(labelsText),
-      memory: memory.trim(),
-      cpus: cpus.trim(),
-    });
+    setModalError("");
+    setSubmitting(true);
+    try {
+      await onSubmit({
+        image: targetImage,
+        name: name.trim(),
+        network,
+        ports: splitLines(portsText),
+        volumes: splitLines(volumesText),
+        env: splitLines(envText),
+        command: command.trim(),
+        restart: autoRemove ? "no" : restart,
+        autoRemove,
+        entrypoint: entrypoint.trim(),
+        workdir: workdir.trim(),
+        labels: splitLines(labelsText),
+        memory: memory.trim(),
+        cpus: cpus.trim(),
+      });
+    } catch (err) {
+      setModalError(err instanceof Error ? err.message : String(err));
+      if (bodyRef.current) {
+        bodyRef.current.scrollTop = 0;
+      }
+    } finally {
+      setSubmitting(false);
+    }
   };
+
+  const isBusy = Boolean(busy) || submitting;
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <form className="modal-card" onClick={(e) => e.stopPropagation()} onSubmit={handleSubmit}>
+      <form className="modal-card" onClick={(e) => e.stopPropagation()} onSubmit={(e) => void handleSubmit(e)}>
         <div className="modal-header">
           <h2 className="modal-title">{t.runModalTitle}</h2>
           <button type="button" className="icon-btn" onClick={onClose}>
@@ -207,7 +223,19 @@ export function RunImageModal({
           </button>
         </div>
 
-        <div className="modal-body">
+        <div ref={bodyRef} className="modal-body">
+          {modalError && (
+            <div className="banner error" style={{ marginBottom: 0 }}>
+              <span style={{ wordBreak: "break-word" }}>{modalError}</span>
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() => setModalError("")}
+              >
+                <CloseIcon size={11} />
+              </button>
+            </div>
+          )}
           <div className="field-group autocomplete-wrap">
             <label className="field-label">{t.runImageLabel}</label>
             <input
@@ -450,9 +478,9 @@ export function RunImageModal({
           <button type="button" className="btn" onClick={onClose}>
             {t.cancel}
           </button>
-          <button type="submit" className="btn btn-primary" disabled={busy || !image.trim()}>
+          <button type="submit" className="btn btn-primary" disabled={isBusy || !image.trim()}>
             <PlayIcon size={12} />
-            {busy ? t.runStarting : t.runSubmit}
+            {isBusy ? t.runStarting : t.runSubmit}
           </button>
         </div>
       </form>

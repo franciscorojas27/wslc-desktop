@@ -356,18 +356,12 @@ export function ImagesView({
           imageRef={runTarget}
           images={images}
           networks={networks}
-          busy={busyKey === `img:run:${runTarget}`}
           onClose={() => setRunTarget(null)}
-          onSubmit={(req) =>
-            onRunAction(
-              `img:run:${runTarget}`,
-              async () => {
-                await hubApi.runContainer(req);
-                setRunTarget(null);
-              },
-              `Started container from ${req.image}`
-            )
-          }
+          onSubmit={async (req) => {
+            await hubApi.runContainer(req);
+            setRunTarget(null);
+            onRefresh();
+          }}
         />
       )}
 
