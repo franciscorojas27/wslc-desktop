@@ -134,6 +134,14 @@ export interface Translations {
   containerSrcPath: string;
   timestamps: string;
   exportLog: string;
+  createVolume: string;
+  createVolumeTitle: string;
+  volumeNameLabel: string;
+  volumeDriverLabel: string;
+  volumeLabelsLabel: string;
+  volumeOptionsLabel: string;
+  creating: string;
+  create: string;
 }
 
 const en: Translations = {
@@ -272,6 +280,14 @@ const en: Translations = {
   containerSrcPath: "Source path inside container",
   timestamps: "Timestamps",
   exportLog: "Export .log",
+  createVolume: "Create Volume",
+  createVolumeTitle: "Create Volume",
+  volumeNameLabel: "Volume name",
+  volumeDriverLabel: "Driver (-d)",
+  volumeLabelsLabel: "Labels (KEY=VALUE, one per line)",
+  volumeOptionsLabel: "Driver options (KEY=VALUE, one per line)",
+  creating: "Creating...",
+  create: "Create",
 };
 
 const es: Translations = {
@@ -410,6 +426,14 @@ const es: Translations = {
   containerSrcPath: "Ruta origen dentro del contenedor",
   timestamps: "Timestamps",
   exportLog: "Exportar .log",
+  createVolume: "Crear Volumen",
+  createVolumeTitle: "Crear Volumen",
+  volumeNameLabel: "Nombre del volumen",
+  volumeDriverLabel: "Driver (-d)",
+  volumeLabelsLabel: "Etiquetas (CLAVE=VALOR, una por línea)",
+  volumeOptionsLabel: "Opciones del driver (CLAVE=VALOR, una por línea)",
+  creating: "Creando...",
+  create: "Crear",
 };
 
 export function getTranslations(lang: string): Translations {

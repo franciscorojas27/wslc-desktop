@@ -143,6 +143,13 @@ type Volume struct {
 	Size       string `json:"size"`
 }
 
+type CreateVolumeRequest struct {
+	Name    string   `json:"name"`
+	Driver  string   `json:"driver"`
+	Labels  []string `json:"labels"`
+	Options []string `json:"options"`
+}
+
 type Network struct {
 	ID        string `json:"id"`
 	Name      string `json:"name"`

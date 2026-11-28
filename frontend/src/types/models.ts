@@ -176,6 +176,13 @@ export interface Volume {
   size: string;
 }
 
+export interface CreateVolumeRequest {
+  name: string;
+  driver: string;
+  labels: string[];
+  options: string[];
+}
+
 export interface Network {
   id: string;
   name: string;

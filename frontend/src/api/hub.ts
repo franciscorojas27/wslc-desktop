@@ -6,6 +6,7 @@ import type {
   ContainerInspect,
   ContainerStats,
   CreateNetworkRequest,
+  CreateVolumeRequest,
   DiskUsageSummary,
   EnvironmentStatus,
   Image,
@@ -96,6 +97,7 @@ export const hubApi = {
   buildImage: (req: BuildImageRequest) => invoke<LogSession>("BuildImage", req),
 
   listVolumes: () => invoke<Volume[]>("ListVolumes"),
+  createVolume: (req: CreateVolumeRequest) => invoke<void>("CreateVolume", req),
   inspectVolume: (name: string) => invoke<VolumeInspect>("InspectVolume", name),
   openPathInExplorer: (path: string) => invoke<void>("OpenPathInExplorer", path),
   removeVolume: (name: string, force: boolean) => invoke<void>("RemoveVolume", name, force),

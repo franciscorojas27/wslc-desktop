@@ -9,6 +9,7 @@ export type {
     ContainerNetworkInfo,
     ContainerStats,
     CreateNetworkRequest,
+    CreateVolumeRequest,
     DiskUsageItem,
     DiskUsageSummary,
     EngineStateEvent,

@@ -83,6 +83,13 @@ export interface CreateNetworkRequest {
     "ipv6": boolean;
 }
 
+export interface CreateVolumeRequest {
+    "name": string;
+    "driver": string;
+    "labels": string[] | null;
+    "options": string[] | null;
+}
+
 export interface DiskUsageItem {
     "type": string;
     "totalCount": number;

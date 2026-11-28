@@ -48,6 +48,10 @@ export function CreateNetwork(req: domain$0.CreateNetworkRequest): $CancellableP
     return $Call.ByID(3295936846, req);
 }
 
+export function CreateVolume(req: domain$0.CreateVolumeRequest): $CancellablePromise<void> {
+    return $Call.ByID(981655914, req);
+}
+
 export function DisconnectNetwork(network: string, container: string): $CancellablePromise<void> {
     return $Call.ByID(2501917268, network, container);
 }

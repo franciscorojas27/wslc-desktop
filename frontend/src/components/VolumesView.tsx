@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { FormEvent, useMemo, useState } from "react";
 import { hubApi } from "../api/hub";
 import type { Translations } from "../i18n/translations";
 import type { Volume, VolumeInspect } from "../types/models";
@@ -7,6 +7,7 @@ import {
   CopyIcon,
   FolderOpenIcon,
   InspectIcon,
+  PlusIcon,
   RefreshIcon,
   SearchIcon,
   TrashIcon,
@@ -33,6 +34,47 @@ export function VolumesView({
 }: VolumesViewProps) {
   const [query, setQuery] = useState("");
   const [inspectDetail, setInspectDetail] = useState<VolumeInspect | null>(null);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [volName, setVolName] = useState("");
+  const [volDriver, setVolDriver] = useState("guest");
+  const [volLabels, setVolLabels] = useState("");
+  const [volOptions, setVolOptions] = useState("");
+  const [createBusy, setCreateBusy] = useState(false);
+  const [createError, setCreateError] = useState("");
+
+  const resetCreateForm = () => {
+    setVolName("");
+    setVolDriver("guest");
+    setVolLabels("");
+    setVolOptions("");
+    setCreateError("");
+  };
+
+  const handleCreateSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setCreateError("");
+    setCreateBusy(true);
+    try {
+      const splitLines = (raw: string) =>
+        raw
+          .split(/\r?\n/)
+          .map((s) => s.trim())
+          .filter(Boolean);
+      await hubApi.createVolume({
+        name: volName.trim(),
+        driver: volDriver,
+        labels: splitLines(volLabels),
+        options: splitLines(volOptions),
+      });
+      setCreateOpen(false);
+      resetCreateForm();
+      onRefresh();
+    } catch (err) {
+      setCreateError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setCreateBusy(false);
+    }
+  };
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -71,10 +113,23 @@ export function VolumesView({
           <h1 className="view-title">{t.navVolumes}</h1>
           <p className="view-subtitle">{volumes.length} persistent volumes</p>
         </div>
-        <button type="button" className="btn" onClick={onRefresh}>
-          <RefreshIcon size={13} />
-          {t.refresh}
-        </button>
+        <div style={{ display: "flex", gap: "8px" }}>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => {
+              resetCreateForm();
+              setCreateOpen(true);
+            }}
+          >
+            <PlusIcon size={13} />
+            {t.createVolume}
+          </button>
+          <button type="button" className="btn" onClick={onRefresh}>
+            <RefreshIcon size={13} />
+            {t.refresh}
+          </button>
+        </div>
       </div>
 
       <div className="toolbar">
@@ -185,6 +240,105 @@ export function VolumesView({
               })}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {createOpen && (
+        <div className="modal-backdrop" onClick={() => setCreateOpen(false)}>
+          <form
+            className="modal-card"
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={(e) => void handleCreateSubmit(e)}
+          >
+            <div className="modal-header">
+              <h2 className="modal-title">{t.createVolumeTitle}</h2>
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => setCreateOpen(false)}
+              >
+                <CloseIcon />
+              </button>
+            </div>
+            <div className="modal-body">
+              {createError && (
+                <div className="banner error" style={{ marginBottom: 0 }}>
+                  <span style={{ wordBreak: "break-word" }}>{createError}</span>
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={() => setCreateError("")}
+                  >
+                    <CloseIcon size={11} />
+                  </button>
+                </div>
+              )}
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 160px", gap: "10px" }}>
+                <div className="field-group">
+                  <label className="field-label">{t.volumeNameLabel}</label>
+                  <input
+                    className="field-input mono"
+                    placeholder="pg-data"
+                    value={volName}
+                    onChange={(e) => setVolName(e.target.value)}
+                    autoFocus
+                  />
+                </div>
+                <div className="field-group">
+                  <label className="field-label">{t.volumeDriverLabel}</label>
+                  <select
+                    className="field-input mono"
+                    value={volDriver}
+                    onChange={(e) => setVolDriver(e.target.value)}
+                  >
+                    <option value="guest">guest</option>
+                    <option value="vhd">vhd</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="field-group">
+                <label className="field-label">{t.volumeLabelsLabel}</label>
+                <textarea
+                  className="field-textarea"
+                  rows={2}
+                  placeholder="env=dev"
+                  value={volLabels}
+                  onChange={(e) => setVolLabels(e.target.value)}
+                />
+              </div>
+
+              <div className="field-group">
+                <label className="field-label">{t.volumeOptionsLabel}</label>
+                <textarea
+                  className="field-textarea"
+                  rows={2}
+                  placeholder="size=10G"
+                  value={volOptions}
+                  onChange={(e) => setVolOptions(e.target.value)}
+                />
+              </div>
+            </div>
+            <div className="modal-footer">
+              <button
+                type="button"
+                className="btn"
+                disabled={createBusy}
+                onClick={() => setCreateOpen(false)}
+              >
+                {t.cancel}
+              </button>
+              <button
+                type="submit"
+                className="btn btn-primary"
+                disabled={createBusy || !volName.trim()}
+              >
+                <PlusIcon size={13} />
+                {createBusy ? t.creating : t.create}
+              </button>
+            </div>
+          </form>
         </div>
       )}
 

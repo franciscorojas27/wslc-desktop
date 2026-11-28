@@ -419,6 +419,13 @@ func (h *HubService) RemoveVolume(name string, force bool) error {
 	return h.volumes.Remove(ctx, name, force)
 }
 
+func (h *HubService) CreateVolume(req domain.CreateVolumeRequest) error {
+	h.wakeIfSleeping()
+	ctx, cancel := h.commandContext(30 * time.Second)
+	defer cancel()
+	return h.volumes.Create(ctx, req)
+}
+
 func (h *HubService) ListNetworks() ([]domain.Network, error) {
 	if h.engineSleeping.Load() {
 		return []domain.Network{}, nil

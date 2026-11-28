@@ -20,6 +20,10 @@ func (s *VolumeService) List(ctx context.Context) ([]domain.Volume, error) {
 	return s.wslc.ListVolumes(ctx)
 }
 
+func (s *VolumeService) Create(ctx context.Context, req domain.CreateVolumeRequest) error {
+	return s.wslc.CreateVolume(ctx, req)
+}
+
 func (s *VolumeService) Remove(ctx context.Context, name string, force bool) error {
 	target := strings.TrimSpace(name)
 	if target == "" {

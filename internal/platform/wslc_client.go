@@ -1217,6 +1217,28 @@ func (c *WSLCClient) InspectVolume(ctx context.Context, name string) (domain.Vol
 	return parseVolumeInspectJSON(out)
 }
 
+func (c *WSLCClient) CreateVolume(ctx context.Context, req domain.CreateVolumeRequest) error {
+	args := []string{"volume", "create"}
+	if driver := strings.TrimSpace(req.Driver); driver != "" {
+		args = append(args, "-d", driver)
+	}
+	for _, lbl := range req.Labels {
+		if trimmed := strings.TrimSpace(lbl); trimmed != "" {
+			args = append(args, "-l", trimmed)
+		}
+	}
+	for _, opt := range req.Options {
+		if trimmed := strings.TrimSpace(opt); trimmed != "" {
+			args = append(args, "-o", trimmed)
+		}
+	}
+	if name := strings.TrimSpace(req.Name); name != "" {
+		args = append(args, name)
+	}
+	_, err := c.runWSLC(ctx, args...)
+	return err
+}
+
 func (c *WSLCClient) OpenInExplorer(targetPath string) error {
 	trimmed := strings.TrimSpace(targetPath)
 	if trimmed == "" {
