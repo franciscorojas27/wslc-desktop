@@ -1,59 +1,100 @@
-# Welcome to Your New Wails3 Project!
+# WSLC Hub
 
-Congratulations on generating your Wails3 application! This README will guide you through the next steps to get your project up and running.
+Native Windows desktop control center for **WSL Containers (`wslc`)**, **Compose stacks (`wslc-compose`)**, and **OCI registries**. Built with Go, Wails v3, React, TypeScript, and `xterm.js`.
 
-## Getting Started
+## Features
 
-1. Navigate to your project directory in the terminal.
+- **Containers**: Start, stop, restart, run, inspect, and remove containers with live CPU/RAM metrics, clickable port links, Compose project grouping, and clear error handling for stale WSL bind mounts.
+- **Compose Stacks**: Auto-detect running Compose projects or register local `compose.yaml` directories. Run `Up`, `Down`, `Restart`, `Rebuild`, group start/stop/restart, edit `.env` files, open in VS Code, and stream merged group logs with per-service filtering.
+- **Networks**: List, inspect (IPAM subnet/gateway, labels, attached containers), create custom networks (driver, CIDR subnet, gateway, internal, IPv6), connect/disconnect containers, and prune unused networks.
+- **Images & Volumes**: Pull, push, tag, inspect layers/env/metadata, launch containers directly from images, manage volumes, and prune unused resources.
+- **Docker Hub & OCI Registry**: Search Docker Hub, inspect repository READMEs and paginated tags with architecture badges and digests, pull specific tags, and manage multiple OCI registry profiles (`login` / `logout`).
+- **Integrated Console Dock**: Resizable bottom dock with multi-tab native Windows ConPTY shells (`PowerShell`), container `exec` terminals, and live log streams.
+- **WSL Engine Shutdown & Sleep Mode**: Shut down WSL2 (`wsl --shutdown`) from the sidebar, Command Palette, or System Tray to free `VmmemWSL` RAM. Polling pauses automatically while sleeping and wakes on demand or on any container/stack action.
+- **Dynamic System Tray**: Single-instance desktop app with live container/stack submenus, active indicator badge, RAM summary, quick actions, and close-to-tray support.
+- **Command Palette (`Ctrl + K`)**: Fast keyboard navigation and actions across stacks, containers, views, engine power, and language.
+- **Settings**: Bilingual interface (`English` / `Español`), system-first theme with Light / Dark switch (pure black `#000000` dark mode), configurable refresh interval, default container shell, console font size, Windows startup toggle, and optional binary path overrides.
 
-2. To run your application in development mode, use the following command:
+## Keyboard Shortcuts
 
-   ```
-   wails3 dev
-   ```
+| Shortcut | Action |
+| --- | --- |
+| `Ctrl + K` | Open Command Palette |
+| `` Ctrl + ` `` | Toggle Integrated Console Dock |
+| `Esc` | Close active modal or inspector drawer |
 
-   This will start your application and enable hot-reloading for both frontend and backend changes.
+## Requirements
 
-3. To build your application for production, use:
+### Runtime
+- Windows 10/11 (64-bit) with WSL2 enabled
+- `wslc` installed and available in `PATH` (or configured in Settings)
+- `wslc-compose` for Compose stack lifecycle actions (optional)
+- Microsoft Edge WebView2 Runtime (bundled via bootstrapper in the NSIS installer)
 
-   ```
-   wails3 build
-   ```
+### Development & Packaging
+- Go 1.26+
+- [Wails v3 CLI](https://v3.wails.io/) (`wails3`)
+- [Bun](https://bun.sh/)
+- [NSIS](https://nsis.sourceforge.io/) (`makensis`) for building the Windows installer
 
-   This will create a production-ready executable in the `build` directory.
+## Development
 
-## Exploring Wails3 Features
+Run in development mode with hot reload:
 
-Now that you have your project set up, it's time to explore the features that Wails3 offers:
+```powershell
+wails3 dev
+```
 
-1. **Check out the examples**: The best way to learn is by example. Visit the `examples` directory in the `v3/examples` directory to see various sample applications.
+Run static checks and tests:
 
-2. **Run an example**: To run any of the examples, navigate to the example's directory and use:
+```powershell
+go vet ./...
+go test -v ./...
+```
 
-   ```
-   go run .
-   ```
+## Build & Package
 
-   Note: Some examples may be under development during the alpha phase.
+Build the standalone production executable (`bin/wslc-hub.exe`):
 
-3. **Explore the documentation**: Visit the [Wails3 documentation](https://v3.wails.io/) for in-depth guides and API references.
+```powershell
+wails3 build
+```
 
-4. **Join the community**: Have questions or want to share your progress? Join the [Wails Discord](https://discord.gg/JDdSxwjhGf) or visit the [Wails discussions on GitHub](https://github.com/wailsapp/wails/discussions).
+Build the Windows NSIS installer (`bin/wslc-hub-amd64-installer.exe`):
+
+```powershell
+wails3 task package
+```
+
+For a per-user installer (`$LOCALAPPDATA\Programs\WSLC Hub`) without admin UAC prompt:
+
+```powershell
+wails3 task package INSTALL_SCOPE=user
+```
 
 ## Project Structure
 
-Take a moment to familiarize yourself with your project structure:
+```text
+wslc-hub/
+├── main.go                     # Wails v3 app bootstrap, single instance, event wiring
+├── tray_manager.go             # Dynamic Windows system tray menu and icon badge
+├── internal/
+│   ├── config/                 # Persistent settings and data directory paths
+│   ├── domain/                 # Shared models and typed errors
+│   ├── platform/               # wslc, wslc-compose, Docker Hub, ConPTY, hidden Windows subprocesses
+│   └── services/               # HubService, Containers, Stacks, Images, Volumes, Networks, Logs, Terminal, Stats
+├── frontend/
+│   └── src/
+│       ├── api/                # Wails v3 service bindings wrapper
+│       ├── components/         # Views, drawers, modals, ConsoleDock, Sidebar
+│       ├── hooks/              # Central hub state and event subscriptions
+│       ├── i18n/               # English and Spanish translations
+│       └── styles/             # Theme variables (pure black dark & light)
+└── build/
+    ├── config.yml              # Wails v3 project metadata
+    └── windows/                # Icon, version info.json, manifest, NSIS installer scripts
+```
 
-- `frontend/`: Contains your frontend code (HTML, CSS, JavaScript/TypeScript)
-- `main.go`: The entry point of your Go backend
-- `app.go`: Define your application structure and methods here
-- `wails.json`: Configuration file for your Wails project
+## License
 
-## Next Steps
-
-1. Modify the frontend in the `frontend/` directory to create your desired UI.
-2. Add backend functionality in `main.go`.
-3. Use `wails3 dev` to see your changes in real-time.
-4. When ready, build your application with `wails3 build`.
-
-Happy coding with Wails3! If you encounter any issues or have questions, don't hesitate to consult the documentation or reach out to the Wails community.
+Copyright (c) 2026 FR.
