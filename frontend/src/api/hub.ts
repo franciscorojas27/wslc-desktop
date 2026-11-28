@@ -96,6 +96,8 @@ export const hubApi = {
   pullImage: (image: string) => invoke<string>("PullImage", image),
   pushImage: (image: string) => invoke<string>("PushImage", image),
   buildImage: (req: BuildImageRequest) => invoke<LogSession>("BuildImage", req),
+  pickAndLoadImageTar: () => invoke<string>("PickAndLoadImageTar"),
+  pickAndSaveImageTar: (imageRef: string) => invoke<string>("PickAndSaveImageTar", imageRef),
 
   listVolumes: () => invoke<Volume[]>("ListVolumes"),
   createVolume: (req: CreateVolumeRequest) => invoke<void>("CreateVolume", req),

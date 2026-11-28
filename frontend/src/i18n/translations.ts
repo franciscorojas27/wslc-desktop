@@ -147,6 +147,8 @@ export interface Translations {
   newFolderPlaceholder: string;
   emptyFolder: string;
   filePreview: string;
+  loadTar: string;
+  exportTar: string;
 }
 
 const en: Translations = {
@@ -298,6 +300,8 @@ const en: Translations = {
   newFolderPlaceholder: "Folder name",
   emptyFolder: "This folder is empty",
   filePreview: "File Preview",
+  loadTar: "Load .tar",
+  exportTar: "Export .tar",
 };
 
 const es: Translations = {
@@ -449,6 +453,8 @@ const es: Translations = {
   newFolderPlaceholder: "Nombre de carpeta",
   emptyFolder: "Esta carpeta está vacía",
   filePreview: "Vista previa",
+  loadTar: "Cargar .tar",
+  exportTar: "Exportar .tar",
 };
 
 export function getTranslations(lang: string): Translations {

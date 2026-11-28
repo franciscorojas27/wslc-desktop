@@ -404,6 +404,53 @@ func (h *HubService) PushImage(image string) (string, error) {
 	return h.images.Push(image)
 }
 
+func (h *HubService) PickAndLoadImageTar() (string, error) {
+	if h.host == nil {
+		return "", domain.ErrRuntimeUnavailable
+	}
+	picked, err := h.host.PickFile("Load Image from Tar Archive", "Tar Archives (*.tar;*.tar.gz;*.tgz)", "*.tar;*.tar.gz;*.tgz")
+	if err != nil || picked == "" {
+		return "", err
+	}
+	h.wakeIfSleeping()
+	ctx, cancel := h.commandContext(10 * time.Minute)
+	defer cancel()
+	out, loadErr := h.wslc.LoadImageTar(ctx, picked)
+	if loadErr != nil {
+		return "", loadErr
+	}
+	if strings.TrimSpace(out) != "" {
+		return strings.TrimSpace(out), nil
+	}
+	return filepath.Base(picked), nil
+}
+
+func (h *HubService) PickAndSaveImageTar(imageRef string) (string, error) {
+	if h.host == nil {
+		return "", domain.ErrRuntimeUnavailable
+	}
+	ref := strings.TrimSpace(imageRef)
+	if ref == "" {
+		return "", domain.ErrNotFound
+	}
+	replacer := strings.NewReplacer("/", "-", ":", "-", "\\", "-", " ", "-")
+	defaultName := replacer.Replace(ref) + ".tar"
+	dst, err := h.host.SaveFile("Export Image to Tar Archive", defaultName, "Tar Archive (*.tar)", "*.tar")
+	if err != nil || dst == "" {
+		return "", err
+	}
+	if !strings.HasSuffix(strings.ToLower(dst), ".tar") {
+		dst += ".tar"
+	}
+	h.wakeIfSleeping()
+	ctx, cancel := h.commandContext(10 * time.Minute)
+	defer cancel()
+	if saveErr := h.wslc.SaveImageTar(ctx, ref, dst); saveErr != nil {
+		return "", saveErr
+	}
+	return dst, nil
+}
+
 func (h *HubService) ListVolumes() ([]domain.Volume, error) {
 	if h.engineSleeping.Load() {
 		return []domain.Volume{}, nil

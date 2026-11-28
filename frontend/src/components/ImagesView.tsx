@@ -12,8 +12,10 @@ import type {
 import {
   CloseIcon,
   CopyIcon,
+  DownloadIcon,
   HammerIcon,
   InspectIcon,
+  MoreVerticalIcon,
   PlayIcon,
   RefreshIcon,
   SearchIcon,
@@ -63,6 +65,11 @@ export function ImagesView({
   const [tagSource, setTagSource] = useState<string | null>(null);
   const [tagTarget, setTagTarget] = useState("");
   const [inspectDetail, setInspectDetail] = useState<ImageInspect | null>(null);
+  const [openMenu, setOpenMenu] = useState<{
+    image: Image;
+    x: number;
+    y: number;
+  } | null>(null);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -123,10 +130,28 @@ export function ImagesView({
             {diskUsage ? ` · ${t.diskUsageTitle}: ${diskUsage.totalLabel}` : ""}
           </p>
         </div>
-        <div style={{ display: "flex", gap: "8px" }}>
+        <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
           <button type="button" className="btn btn-primary" onClick={() => setBuildOpen(true)}>
             <HammerIcon size={13} />
             {t.buildImage}
+          </button>
+          <button
+            type="button"
+            className="btn"
+            disabled={busyKey === "img:load-tar"}
+            onClick={() =>
+              onRunAction(
+                "img:load-tar",
+                async () => {
+                  const res = await hubApi.pickAndLoadImageTar();
+                  return res;
+                },
+                "Image loaded from .tar"
+              )
+            }
+          >
+            <UploadIcon size={13} />
+            {t.loadTar}
           </button>
           <button type="button" className="btn" onClick={onOpenPrune}>
             <SparkleIcon size={13} />
@@ -208,12 +233,12 @@ export function ImagesView({
         <div className="table-card">
           <table className="data-table">
             <colgroup>
-              <col />
+              <col style={{ width: "26%" }} />
               <col style={{ width: "14%" }} />
               <col style={{ width: "20%" }} />
               <col style={{ width: "11%" }} />
               <col style={{ width: "14%" }} />
-              <col style={{ width: "168px" }} />
+              <col style={{ width: "112px" }} />
             </colgroup>
             <thead>
               <tr>
@@ -293,36 +318,21 @@ export function ImagesView({
                         <button
                           type="button"
                           className="icon-btn"
-                          title="Tag image"
-                          onClick={() => {
-                            setTagSource(img.reference);
-                            setTagTarget(img.reference);
+                          title="More actions"
+                          disabled={rowBusy}
+                          onClick={(e) => {
+                            const rect = e.currentTarget.getBoundingClientRect();
+                            const menuWidth = 172;
+                            const menuHeight = 165;
+                            const x = Math.max(8, Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 8));
+                            const y =
+                              rect.bottom + menuHeight > window.innerHeight
+                                ? Math.max(8, rect.top - menuHeight - 4)
+                                : rect.bottom + 4;
+                            setOpenMenu({ image: img, x, y });
                           }}
                         >
-                          <TagIcon />
-                        </button>
-                        <button
-                          type="button"
-                          className="icon-btn"
-                          title="Push image to registry"
-                          onClick={() => void handlePush(img.reference)}
-                        >
-                          <UploadIcon />
-                        </button>
-                        <button
-                          type="button"
-                          className="icon-btn danger"
-                          title={img.inUse ? "In use by container" : "Remove image"}
-                          disabled={rowBusy || img.inUse}
-                          onClick={() =>
-                            onRunAction(
-                              `img:${img.id}`,
-                              () => hubApi.removeImage(img.id, false),
-                              `Removed ${img.reference}`
-                            )
-                          }
-                        >
-                          <TrashIcon />
+                          <MoreVerticalIcon />
                         </button>
                       </div>
                     </td>
@@ -331,6 +341,76 @@ export function ImagesView({
               })}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {openMenu && (
+        <div className="row-menu-backdrop" onClick={() => setOpenMenu(null)}>
+          <div
+            className="row-menu"
+            style={{ left: `${openMenu.x}px`, top: `${openMenu.y}px` }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              className="row-menu-item"
+              onClick={() => {
+                const img = openMenu.image;
+                setOpenMenu(null);
+                setTagSource(img.reference);
+                setTagTarget(img.reference);
+              }}
+            >
+              <TagIcon size={13} />
+              <span>Tag image</span>
+            </button>
+            <button
+              type="button"
+              className="row-menu-item"
+              onClick={() => {
+                const img = openMenu.image;
+                setOpenMenu(null);
+                void handlePush(img.reference);
+              }}
+            >
+              <UploadIcon size={13} />
+              <span>Push to registry</span>
+            </button>
+            <button
+              type="button"
+              className="row-menu-item"
+              onClick={() => {
+                const img = openMenu.image;
+                setOpenMenu(null);
+                onRunAction(
+                  `img:save:${img.id}`,
+                  () => hubApi.pickAndSaveImageTar(img.reference || img.id),
+                  `Exported ${img.reference}`
+                );
+              }}
+            >
+              <DownloadIcon size={13} />
+              <span>{t.exportTar}</span>
+            </button>
+            <div className="row-menu-sep" />
+            <button
+              type="button"
+              className="row-menu-item danger"
+              disabled={openMenu.image.inUse}
+              onClick={() => {
+                const img = openMenu.image;
+                setOpenMenu(null);
+                onRunAction(
+                  `img:${img.id}`,
+                  () => hubApi.removeImage(img.id, false),
+                  `Removed ${img.reference}`
+                );
+              }}
+            >
+              <TrashIcon size={13} />
+              <span>Remove</span>
+            </button>
+          </div>
         </div>
       )}
 

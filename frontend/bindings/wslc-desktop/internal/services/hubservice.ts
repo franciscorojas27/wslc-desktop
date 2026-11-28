@@ -168,8 +168,16 @@ export function PickAndDownloadFromVolume(volumeName: string, relPath: string): 
     return $Call.ByID(3563080012, volumeName, relPath);
 }
 
+export function PickAndLoadImageTar(): $CancellablePromise<string> {
+    return $Call.ByID(243911090);
+}
+
 export function PickAndRegisterStack(): $CancellablePromise<domain$0.StackRecord> {
     return $Call.ByID(3898181137);
+}
+
+export function PickAndSaveImageTar(imageRef: string): $CancellablePromise<string> {
+    return $Call.ByID(3254372903, imageRef);
 }
 
 export function PickAndUploadToContainer(containerID: string, containerPath: string, pickDir: boolean): $CancellablePromise<string> {

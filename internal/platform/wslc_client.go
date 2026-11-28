@@ -1152,6 +1152,24 @@ func (c *WSLCClient) BuildImageStream(ctx context.Context, req domain.BuildImage
 	return c.runner.RunStream(ctx, bin, strings.TrimSpace(req.ContextDir), onLine, buildImageArgs(req)...)
 }
 
+func (c *WSLCClient) LoadImageTar(ctx context.Context, tarPath string) (string, error) {
+	src := strings.TrimSpace(tarPath)
+	if src == "" {
+		return "", fmt.Errorf("tar file path is required")
+	}
+	return c.runWSLC(ctx, "load", "-i", src)
+}
+
+func (c *WSLCClient) SaveImageTar(ctx context.Context, imageRef string, tarPath string) error {
+	ref := strings.TrimSpace(imageRef)
+	dst := strings.TrimSpace(tarPath)
+	if ref == "" || dst == "" {
+		return fmt.Errorf("image reference and output path are required")
+	}
+	_, err := c.runWSLC(ctx, "save", "-o", dst, ref)
+	return err
+}
+
 func (c *WSLCClient) CopyToContainer(ctx context.Context, containerID string, localPath string, containerPath string) error {
 	src := strings.TrimSpace(localPath)
 	dst := strings.TrimSpace(containerPath)
