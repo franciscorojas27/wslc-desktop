@@ -359,11 +359,11 @@ export function StacksView({
 
                 <table className="data-table">
                   <colgroup>
+                    <col />
                     <col style={{ width: "24%" }} />
-                    <col style={{ width: "22%" }} />
-                    <col style={{ width: "16%" }} />
                     <col style={{ width: "18%" }} />
-                    <col style={{ width: "20%" }} />
+                    <col style={{ width: "18%" }} />
+                    <col style={{ width: "168px" }} />
                   </colgroup>
                   <thead>
                     <tr>

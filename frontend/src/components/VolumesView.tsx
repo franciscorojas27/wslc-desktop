@@ -102,9 +102,9 @@ export function VolumesView({
             <colgroup>
               <col style={{ width: "26%" }} />
               <col style={{ width: "12%" }} />
-              <col style={{ width: "40%" }} />
-              <col style={{ width: "10%" }} />
-              <col style={{ width: "12%" }} />
+              <col />
+              <col style={{ width: "11%" }} />
+              <col style={{ width: "86px" }} />
             </colgroup>
             <thead>
               <tr>

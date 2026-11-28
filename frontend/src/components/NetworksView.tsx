@@ -186,12 +186,12 @@ export function NetworksView({
         <div className="table-card">
           <table className="data-table">
             <colgroup>
-              <col style={{ width: "30%" }} />
+              <col />
               <col style={{ width: "16%" }} />
               <col style={{ width: "14%" }} />
               <col style={{ width: "14%" }} />
-              <col style={{ width: "12%" }} />
               <col style={{ width: "14%" }} />
+              <col style={{ width: "86px" }} />
             </colgroup>
             <thead>
               <tr>

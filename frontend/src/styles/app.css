@@ -549,7 +549,8 @@ select {
   background: var(--bg-sidebar);
   border: 1px solid var(--border-subtle);
   border-radius: 6px;
-  overflow: hidden;
+  overflow-x: auto;
+  overflow-y: hidden;
 }
 
 .data-table {
