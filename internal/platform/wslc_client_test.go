@@ -1,0 +1,163 @@
+package platform
+
+import (
+	"context"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+)
+
+func TestParseWSLCContainerLabelsAndPorts(t *testing.T) {
+	raw := rawWSLCContainer{
+		ID:     "1f3e8a5e9f50",
+		Names:  "wslc-compose-web-1",
+		Image:  "nginx:alpine",
+		State:  "exited",
+		Status: "Exited (255) Less than a second ago",
+		Labels: `com.microsoft.wsl.container.metadata={"V1":{"Ports":[{"BindingAddress":"127.0.0.1","ContainerPort":80,"Family":2,"HostPort":8080,"Protocol":6,"VmPort":20003}]}},com.wslc.compose.project=wslc-compose,com.wslc.compose.service=web`,
+	}
+
+	c := mapRawContainer(raw)
+	if c.ComposeProject != "wslc-compose" {
+		t.Fatalf("expected compose project wslc-compose, got %q", c.ComposeProject)
+	}
+	if c.ComposeService != "web" {
+		t.Fatalf("expected compose service web, got %q", c.ComposeService)
+	}
+	if len(c.Ports) != 1 || c.Ports[0].Address != "127.0.0.1:8080" || c.Ports[0].ContainerPort != 80 {
+		t.Fatalf("unexpected ports parsed: %+v", c.Ports)
+	}
+}
+
+func TestParseInspectJSON(t *testing.T) {
+	raw := `[{"Id":"1f3e8a5e9f5016fe1e5a50ca3ef913b392d0302895372d73a18a985982f6f929","Name":"/web","Config":{"Image":"nginx:alpine","Env":["API_KEY=secret123","PORT=80"],"Cmd":["nginx"]},"State":{"Status":"exited","Running":false,"ExitCode":0},"NetworkSettings":{"Networks":{"front":{"IPAddress":"172.19.0.2"}}},"Ports":{"80/tcp":[{"HostIp":"127.0.0.1","HostPort":"8080"}]}}]`
+	detail, err := parseInspectJSON(raw)
+	if err != nil {
+		t.Fatalf("parseInspectJSON failed: %v", err)
+	}
+	if detail.IPAddress != "172.19.0.2" {
+		t.Fatalf("expected IP 172.19.0.2, got %q", detail.IPAddress)
+	}
+	if len(detail.Ports) != 1 || detail.Ports[0].Address != "127.0.0.1:8080" {
+		t.Fatalf("unexpected inspect ports: %+v", detail.Ports)
+	}
+	foundSensitive := false
+	for _, e := range detail.Env {
+		if e.Key == "API_KEY" && e.Sensitive {
+			foundSensitive = true
+		}
+	}
+	if !foundSensitive {
+		t.Fatalf("expected API_KEY to be flagged sensitive")
+	}
+}
+
+func TestLiveWSLCClientIntegration(t *testing.T) {
+	runner := NewCommandRunner()
+	client := NewWSLCClient(runner)
+	if !client.IsAvailable() {
+		t.Skip("wslc not available")
+	}
+
+	ctx := context.Background()
+	containers, err := client.ListContainers(ctx)
+	if err != nil {
+		t.Skipf("wslc live call blocked in current environment: %v", err)
+	}
+	images, err := client.ListImages(ctx)
+	if err != nil {
+		t.Fatalf("ListImages failed: %v", err)
+	}
+	volumes, err := client.ListVolumes(ctx)
+	if err != nil {
+		t.Fatalf("ListVolumes failed: %v", err)
+	}
+	if len(containers) > 0 {
+		detail, inspectErr := client.InspectContainer(ctx, containers[0].ID)
+		if inspectErr != nil {
+			t.Fatalf("InspectContainer failed: %v", inspectErr)
+		}
+		if detail.ID == "" {
+			t.Fatalf("expected non-empty inspect ID")
+		}
+	}
+	t.Logf("live wslc: %d containers, %d images, %d volumes", len(containers), len(images), len(volumes))
+}
+
+func TestLocalShellInteractiveEcho(t *testing.T) {
+	runner := NewCommandRunner()
+	var (
+		mu  sync.Mutex
+		out strings.Builder
+	)
+	proc, err := StartLocalShell(
+		context.Background(),
+		runner,
+		100,
+		28,
+		func(data []byte) {
+			mu.Lock()
+			out.Write(data)
+			mu.Unlock()
+		},
+		nil,
+	)
+	if err != nil {
+		t.Fatalf("StartLocalShell failed: %v", err)
+	}
+	defer func() { _ = proc.Close() }()
+
+	if err := proc.Write([]byte("echo WSLC_SHELL_OK\r\n")); err != nil {
+		t.Fatalf("Write failed: %v", err)
+	}
+
+	deadline := time.Now().Add(6 * time.Second)
+	for time.Now().Before(deadline) {
+		mu.Lock()
+		text := out.String()
+		mu.Unlock()
+		if strings.Contains(text, "WSLC_SHELL_OK") {
+			t.Logf("local shell responded (pty=%v)", proc.UsePTY())
+			return
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	mu.Lock()
+	finalText := out.String()
+	mu.Unlock()
+	t.Fatalf("local shell did not echo expected marker, got: %q", finalText)
+}
+
+func TestParseImageInspectAndRegistryStore(t *testing.T) {
+	raw := `[{"Id":"sha256:ad0c3809","Architecture":"amd64","Os":"linux","Size":69080476,"RepoTags":["nginx:alpine"],"RepoDigests":["nginx@sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc17f4e31ae"],"RootFS":{"Layers":["sha256:aaa","sha256:bbb"]},"Config":{"ExposedPorts":{"80/tcp":{}},"Env":["NGINX_VERSION=1.31.10"]}}]`
+	detail, err := parseImageInspectJSON(raw)
+	if err != nil {
+		t.Fatalf("parseImageInspectJSON failed: %v", err)
+	}
+	if len(detail.Layers) != 2 || detail.Architecture != "amd64" || len(detail.ExposedPorts) != 1 {
+		t.Fatalf("unexpected image inspect parsed: %+v", detail)
+	}
+
+	tmpFile := filepath.Join(t.TempDir(), "registries.json")
+	store := NewRegistryStore(tmpFile)
+	profile, err := store.UpsertActive("https://hub.docker.com/", "alice")
+	if err != nil {
+		t.Fatalf("UpsertActive failed: %v", err)
+	}
+	if profile.ID == "" || profile.Server != "docker.io" || !profile.Active {
+		t.Fatalf("unexpected profile: %+v", profile)
+	}
+	if err := store.MarkInactive("docker.io"); err != nil {
+		t.Fatalf("MarkInactive failed: %v", err)
+	}
+	content, err := os.ReadFile(tmpFile)
+	if err != nil {
+		t.Fatalf("ReadFile failed: %v", err)
+	}
+	if strings.Contains(strings.ToLower(string(content)), "password") || strings.Contains(strings.ToLower(string(content)), "token") {
+		t.Fatalf("registry store must not persist secrets")
+	}
+}

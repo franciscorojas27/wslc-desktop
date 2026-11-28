@@ -1,0 +1,321 @@
+export type NavTab = "containers" | "stacks" | "images" | "volumes" | "registry";
+
+export interface PortMapping {
+  hostIp: string;
+  hostPort: number;
+  containerPort: number;
+  protocol: string;
+  address: string;
+  url: string;
+}
+
+export interface Container {
+  id: string;
+  shortId: string;
+  name: string;
+  image: string;
+  state: string;
+  status: string;
+  createdAt: string;
+  runningFor: string;
+  ports: PortMapping[];
+  networks: string[];
+  composeProject: string;
+  composeService: string;
+}
+
+export interface ContainerMount {
+  type: string;
+  name: string;
+  source: string;
+  destination: string;
+  readWrite: boolean;
+}
+
+export interface ContainerNetworkInfo {
+  name: string;
+  ipAddress: string;
+  gateway: string;
+  macAddress: string;
+}
+
+export interface EnvVar {
+  key: string;
+  value: string;
+  sensitive: boolean;
+}
+
+export interface ContainerInspect {
+  id: string;
+  shortId: string;
+  name: string;
+  image: string;
+  state: string;
+  running: boolean;
+  exitCode: number;
+  createdAt: string;
+  startedAt: string;
+  finishedAt: string;
+  workingDir: string;
+  user: string;
+  entrypoint: string[];
+  command: string[];
+  ipAddress: string;
+  networks: ContainerNetworkInfo[];
+  ports: PortMapping[];
+  mounts: ContainerMount[];
+  env: EnvVar[];
+  labels: Record<string, string>;
+}
+
+export interface ContainerStats {
+  id: string;
+  shortId: string;
+  name: string;
+  cpuPerc: string;
+  memUsage: string;
+  memPerc: string;
+  netIO: string;
+  blockIO: string;
+  pids: number;
+}
+
+export interface StatsSnapshotEvent {
+  streamId: string;
+  items: ContainerStats[];
+}
+
+export interface RunContainerRequest {
+  image: string;
+  name: string;
+  ports: string[];
+  volumes: string[];
+  env: string[];
+  command: string;
+  restart: string;
+}
+
+export interface Image {
+  id: string;
+  repository: string;
+  tag: string;
+  reference: string;
+  digest: string;
+  shortDigest: string;
+  size: string;
+  createdSince: string;
+  containers: number;
+  inUse: boolean;
+}
+
+export interface ImageInspect {
+  id: string;
+  reference: string;
+  architecture: string;
+  os: string;
+  created: string;
+  size: number;
+  sizeLabel: string;
+  repoTags: string[];
+  repoDigests: string[];
+  layers: string[];
+  entrypoint: string[];
+  command: string[];
+  workingDir: string;
+  user: string;
+  exposedPorts: string[];
+  env: EnvVar[];
+  labels: Record<string, string>;
+}
+
+export interface Volume {
+  name: string;
+  driver: string;
+  mountpoint: string;
+  scope: string;
+  size: string;
+}
+
+export interface StackService {
+  name: string;
+  containerName: string;
+  image: string;
+  state: string;
+  status: string;
+  containerId: string;
+  ports: PortMapping[];
+}
+
+export interface Stack {
+  id: string;
+  name: string;
+  projectName: string;
+  directory: string;
+  composeFile: string;
+  discovered: boolean;
+  services: StackService[];
+  runningCount: number;
+  totalCount: number;
+  status: string;
+  createdAt: string;
+}
+
+export interface StackEnvFile {
+  stackId: string;
+  path: string;
+  content: string;
+  exists: boolean;
+}
+
+export interface LogSession {
+  sessionId: string;
+  containerId: string;
+  containerName: string;
+}
+
+export interface LogLine {
+  sessionId: string;
+  containerId: string;
+  stream: string;
+  text: string;
+  timestamp: string;
+}
+
+export interface LogClosedEvent {
+  sessionId: string;
+  containerId: string;
+  reason: string;
+}
+
+export interface TerminalSession {
+  sessionId: string;
+  kind: "shell" | "exec";
+  title: string;
+  containerId: string;
+  containerName: string;
+  usePty: boolean;
+}
+
+export interface ConsoleTab {
+  id: string;
+  kind: "shell" | "exec" | "logs";
+  title: string;
+  sessionId: string;
+  containerId?: string;
+  containerName?: string;
+  usePty?: boolean;
+  closedReason?: string;
+}
+
+export interface TerminalOutputEvent {
+  sessionId: string;
+  data: string;
+}
+
+export interface TerminalClosedEvent {
+  sessionId: string;
+  reason: string;
+}
+
+export interface SystemSummary {
+  runningContainers: number;
+  totalContainers: number;
+  imagesCount: number;
+  volumesCount: number;
+  stacksCount: number;
+  wslcReady: boolean;
+  composeReady: boolean;
+  error: string;
+}
+
+export interface OperationEvent {
+  id: string;
+  target: string;
+  action: string;
+  status: string;
+  message: string;
+  timestamp: string;
+}
+
+export interface RegistrySearchResult {
+  name: string;
+  description: string;
+  starCount: number;
+  pullCount: number;
+  isOfficial: boolean;
+}
+
+export interface RegistryLoginRequest {
+  server: string;
+  username: string;
+  password: string;
+}
+
+export interface RegistryProfile {
+  id: string;
+  name: string;
+  server: string;
+  username: string;
+  active: boolean;
+  updatedAt: string;
+}
+
+export interface RegistryRepoDetail {
+  namespace: string;
+  name: string;
+  fullName: string;
+  description: string;
+  fullDescription: string;
+  starCount: number;
+  pullCount: number;
+  isOfficial: boolean;
+  isPrivate: boolean;
+  lastUpdated: string;
+}
+
+export interface RegistryTag {
+  name: string;
+  digest: string;
+  shortDigest: string;
+  sizeBytes: number;
+  sizeFormatted: string;
+  lastUpdated: string;
+  architectures: string[];
+}
+
+export interface RegistryTagPage {
+  tags: RegistryTag[];
+  page: number;
+  hasMore: boolean;
+  totalCount: number;
+}
+
+export interface RegistryUserRepo {
+  namespace: string;
+  name: string;
+  fullName: string;
+  description: string;
+  isPrivate: boolean;
+  starCount: number;
+  pullCount: number;
+  lastUpdated: string;
+}
+
+export interface PullProgressEvent {
+  sessionId: string;
+  image: string;
+  action: string;
+  percent: number;
+  detail: string;
+  status: string;
+  done: boolean;
+  error: string;
+}
+
+export interface PruneSummary {
+  operationId: string;
+  removedContainers: number;
+  removedImages: number;
+  removedVolumes: number;
+  errors: string[];
+}

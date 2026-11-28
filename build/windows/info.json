@@ -1,0 +1,15 @@
+{
+	"fixed": {
+		"file_version": "1.0.0"
+	},
+	"info": {
+		"0409": {
+			"ProductVersion": "1.0.0",
+			"CompanyName": "wslc-hub",
+			"FileDescription": "wslc-hub",
+			"LegalCopyright": "© 2026 wslc-hub",
+			"ProductName": "wslc-hub",
+			"Comments": "WSL Containers Control Center"
+		}
+	}
+}

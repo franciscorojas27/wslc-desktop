@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Name=My Product
+Comment=A wslc-hub application
+# The Exec line includes %u to pass the URL to the application
+Exec=/usr/local/bin/wslc-hub.exe %u
+Terminal=false
+Type=Application
+Icon=wslc-hub.exe
+Categories=Utility;
+StartupWMClass=wslc-hub.exe
+
+ 
