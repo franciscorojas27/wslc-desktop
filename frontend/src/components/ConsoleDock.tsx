@@ -5,6 +5,7 @@ import { Terminal } from "@xterm/xterm";
 import "@xterm/xterm/css/xterm.css";
 import { hubApi } from "../api/hub";
 import { unwrapEventData } from "../hooks/useHub";
+import type { Translations } from "../i18n/translations";
 import type {
   ConsoleTab,
   LogLine,
@@ -195,13 +196,14 @@ function TerminalPane({ tab, active, fontSize, theme, onSessionClosed }: Termina
 }
 
 interface LogsPaneProps {
+  t: Translations;
   tab: ConsoleTab;
   lines: LogLine[];
   fontSize: number;
   onClear: (sessionId: string) => void;
 }
 
-function LogsPane({ tab, lines, fontSize, onClear }: LogsPaneProps) {
+function LogsPane({ t, tab, lines, fontSize, onClear }: LogsPaneProps) {
   const [filter, setFilter] = useState("");
   const [paused, setPaused] = useState(false);
   const [showTimestamps, setShowTimestamps] = useState(true);
@@ -296,7 +298,7 @@ function LogsPane({ tab, lines, fontSize, onClear }: LogsPaneProps) {
         <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
           <input
             className="log-filter"
-            placeholder="Filter logs..."
+            placeholder={t.filterLogsPlaceholder}
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
           />
@@ -306,19 +308,19 @@ function LogsPane({ tab, lines, fontSize, onClear }: LogsPaneProps) {
             onClick={() => setShowTimestamps((v) => !v)}
           >
             <ClockIcon size={11} />
-            {showTimestamps ? "Hide time" : "Timestamps"}
+            {showTimestamps ? t.hideTime : t.timestamps}
           </button>
           <button type="button" className="btn btn-sm" onClick={() => void handleExportLog()}>
             <DownloadIcon size={11} />
-            Export .log
+            {t.exportLog}
           </button>
           <button type="button" className="btn btn-sm" onClick={() => setPaused((p) => !p)}>
             {paused ? <PlayIcon size={11} /> : <PauseIcon size={11} />}
-            {paused ? "Resume" : "Pause"}
+            {paused ? t.resumeLogs : t.pauseLogs}
           </button>
           <button type="button" className="btn btn-sm" onClick={() => onClear(tab.sessionId)}>
             <TrashIcon size={12} />
-            Clear
+            {t.clearLogs}
           </button>
         </div>
       </div>
@@ -358,6 +360,7 @@ function LogsPane({ tab, lines, fontSize, onClear }: LogsPaneProps) {
 }
 
 interface ConsoleDockProps {
+  t: Translations;
   tabs: ConsoleTab[];
   activeTabId: string;
   logsBySession: Record<string, LogLine[]>;
@@ -373,6 +376,7 @@ interface ConsoleDockProps {
 }
 
 export function ConsoleDock({
+  t,
   tabs,
   activeTabId,
   logsBySession,
@@ -451,7 +455,7 @@ export function ConsoleDock({
         <div className="console-actions">
           {tabs.length > 0 && (
             <button type="button" className="btn btn-sm" onClick={onCloseAll}>
-              Close All
+              {t.closeAllTabs}
             </button>
           )}
           <button
@@ -475,6 +479,7 @@ export function ConsoleDock({
             <div key={tab.id} className={`console-pane ${isActive ? "" : "hidden"}`}>
               {tab.kind === "logs" ? (
                 <LogsPane
+                  t={t}
                   tab={tab}
                   lines={logsBySession[tab.sessionId] || []}
                   fontSize={fontSize}

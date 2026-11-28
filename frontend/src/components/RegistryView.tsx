@@ -1,5 +1,6 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { hubApi } from "../api/hub";
+import type { Translations } from "../i18n/translations";
 import type {
   PullProgressEvent,
   RegistryProfile,
@@ -10,6 +11,7 @@ import { DownloadIcon, KeyIcon, RefreshIcon, SearchIcon, TrashIcon } from "./Ico
 import { RepositoryDetailDrawer } from "./RepositoryDetailDrawer";
 
 interface RegistryViewProps {
+  t: Translations;
   pullProgress: PullProgressEvent | null;
   onClearPull: () => void;
   onCopy: (text: string) => void;
@@ -33,6 +35,7 @@ function formatCompact(n: number): string {
 }
 
 export function RegistryView({
+  t,
   pullProgress,
   onClearPull,
   onCopy,
@@ -176,10 +179,8 @@ export function RegistryView({
     <div>
       <div className="view-header">
         <div className="view-title-group">
-          <h1 className="view-title">Registry</h1>
-          <p className="view-subtitle">
-            Browse tags, inspect READMEs, manage registry sessions, and pull OCI images
-          </p>
+          <h1 className="view-title">{t.navRegistry}</h1>
+          <p className="view-subtitle">{t.registrySubtitle}</p>
         </div>
         <button
           type="button"
@@ -187,7 +188,7 @@ export function RegistryView({
           onClick={() => setShowLoginForm((prev) => !prev)}
         >
           <KeyIcon size={13} />
-          {showLoginForm ? "Hide Login" : "Sign In"}
+          {showLoginForm ? t.hideLogin : t.signIn}
         </button>
       </div>
 
@@ -209,7 +210,7 @@ export function RegistryView({
                     className="btn btn-sm"
                     onClick={() => void handleLogout(p)}
                   >
-                    Logout
+                    {t.logout}
                   </button>
                 ) : (
                   <button
@@ -221,7 +222,7 @@ export function RegistryView({
                       setShowLoginForm(true);
                     }}
                   >
-                    Sign In
+                    {t.signIn}
                   </button>
                 )}
                 <button

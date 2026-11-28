@@ -180,12 +180,12 @@ export function ContainersView({
       </colgroup>
       <thead>
         <tr>
-          <th>Container</th>
-          <th>Image</th>
-          <th>CPU / RAM</th>
-          <th>Ports</th>
-          <th>Status</th>
-          <th style={{ textAlign: "right" }}>Actions</th>
+          <th>{t.colContainer}</th>
+          <th>{t.colImage}</th>
+          <th>{t.colCpuRam}</th>
+          <th>{t.colPorts}</th>
+          <th>{t.colStatus}</th>
+          <th style={{ textAlign: "right" }}>{t.colActions}</th>
         </tr>
       </thead>
       <tbody>
@@ -404,7 +404,7 @@ export function ContainersView({
           </span>
           <input
             className="search-input"
-            placeholder="Filter by name, image, stack or ID..."
+            placeholder={t.filterContainersPlaceholder}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -586,7 +586,7 @@ export function ContainersView({
               }}
             >
               <RefreshIcon size={13} />
-              <span>Restart</span>
+              <span>{t.restartAction}</span>
             </button>
             <button
               type="button"
@@ -598,7 +598,7 @@ export function ContainersView({
               }}
             >
               <InspectIcon size={13} />
-              <span>Inspect</span>
+              <span>{t.inspectAction}</span>
             </button>
             <button
               type="button"
@@ -628,7 +628,7 @@ export function ContainersView({
               }}
             >
               <TrashIcon size={13} />
-              <span>Remove</span>
+              <span>{t.removeAction}</span>
             </button>
           </div>
         </div>

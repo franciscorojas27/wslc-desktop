@@ -85,7 +85,7 @@ export function StacksView({
         <div className="view-title-group">
           <h1 className="view-title">{t.navStacks}</h1>
           <p className="view-subtitle">
-            {stacks.length} compose stack(s)
+            {stacks.length} {t.composeStacksSubtitle}
           </p>
         </div>
         <div style={{ display: "flex", gap: "8px" }}>
@@ -311,11 +311,11 @@ export function StacksView({
                       </colgroup>
                   <thead>
                     <tr>
-                      <th>Service</th>
-                      <th>Image</th>
-                      <th>Ports</th>
-                      <th>Status</th>
-                      <th style={{ textAlign: "right" }}>Actions</th>
+                      <th>{t.colService}</th>
+                      <th>{t.colImage}</th>
+                      <th>{t.colPorts}</th>
+                      <th>{t.colStatus}</th>
+                      <th style={{ textAlign: "right" }}>{t.colActions}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -530,7 +530,7 @@ export function StacksView({
                   }}
                 >
                   <RefreshIcon size={13} />
-                  <span>Restart</span>
+                  <span>{t.restartAction}</span>
                 </button>
                 <button
                   type="button"
@@ -563,7 +563,7 @@ export function StacksView({
                   }}
                 >
                   <CodeIcon size={13} />
-                  <span>Open in VS Code</span>
+                  <span>{t.openInVSCode}</span>
                 </button>
                 <button
                   type="button"
@@ -575,7 +575,7 @@ export function StacksView({
                   }}
                 >
                   <FileTextIcon size={13} />
-                  <span>Edit .env</span>
+                  <span>{t.editEnv}</span>
                 </button>
                 <div className="row-menu-sep" />
                 <button
@@ -592,7 +592,7 @@ export function StacksView({
                   }}
                 >
                   <TrashIcon size={13} />
-                  <span>Unregister</span>
+                  <span>{t.unregisterAction}</span>
                 </button>
               </>
             )}

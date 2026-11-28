@@ -230,7 +230,9 @@ export function VolumesView({
       <div className="view-header">
         <div className="view-title-group">
           <h1 className="view-title">{t.navVolumes}</h1>
-          <p className="view-subtitle">{volumes.length} persistent volumes</p>
+          <p className="view-subtitle">
+            {volumes.length} {t.persistentVolumesSubtitle}
+          </p>
         </div>
         <div style={{ display: "flex", gap: "8px" }}>
           <button
@@ -258,7 +260,7 @@ export function VolumesView({
           </span>
           <input
             className="search-input"
-            placeholder="Filter by volume name or mountpoint..."
+            placeholder={t.filterVolumesPlaceholder}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -267,7 +269,7 @@ export function VolumesView({
 
       {filtered.length === 0 ? (
         <div className="empty-state">
-          <p className="empty-title">No volumes found</p>
+          <p className="empty-title">{t.noVolumesFound}</p>
           <p className="empty-desc">Persistent WSL container volumes will appear here.</p>
         </div>
       ) : (
@@ -282,11 +284,11 @@ export function VolumesView({
             </colgroup>
             <thead>
               <tr>
-                <th>Volume Name</th>
-                <th>Driver</th>
-                <th>Mountpoint</th>
-                <th>Size</th>
-                <th style={{ textAlign: "right" }}>Actions</th>
+                <th>{t.colVolumeName}</th>
+                <th>{t.colDriver}</th>
+                <th>{t.colMountpoint}</th>
+                <th>{t.colSize}</th>
+                <th style={{ textAlign: "right" }}>{t.colActions}</th>
               </tr>
             </thead>
             <tbody>

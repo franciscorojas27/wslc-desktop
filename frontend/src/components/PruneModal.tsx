@@ -45,7 +45,7 @@ export function PruneModal({ t, busy, result, onConfirm, onClose }: PruneModalPr
           ) : (
             <>
               <p className="secondary" style={{ margin: 0 }}>
-                This will permanently remove all stopped containers and unused images. Running containers will not be affected.
+                {t.pruneWarningDesc}
               </p>
               <label className="checkbox-row" style={{ marginTop: "6px" }}>
                 <input
@@ -62,7 +62,7 @@ export function PruneModal({ t, busy, result, onConfirm, onClose }: PruneModalPr
         <div className="modal-footer">
           {result ? (
             <button type="button" className="btn btn-primary" onClick={onClose}>
-              Done
+              {t.done}
             </button>
           ) : (
             <>
@@ -76,7 +76,7 @@ export function PruneModal({ t, busy, result, onConfirm, onClose }: PruneModalPr
                 disabled={busy}
               >
                 <TrashIcon size={13} />
-                {busy ? "Pruning..." : t.systemPrune}
+                {busy ? t.pruning : t.systemPrune}
               </button>
             </>
           )}

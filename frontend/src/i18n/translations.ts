@@ -149,6 +149,60 @@ export interface Translations {
   filePreview: string;
   loadTar: string;
   exportTar: string;
+  colContainer: string;
+  colImage: string;
+  colCpuRam: string;
+  colPorts: string;
+  colStatus: string;
+  colActions: string;
+  colService: string;
+  colRepository: string;
+  colTag: string;
+  colDigest: string;
+  colSize: string;
+  colUsage: string;
+  colVolumeName: string;
+  colDriver: string;
+  colMountpoint: string;
+  colNetwork: string;
+  colNetworkId: string;
+  colScope: string;
+  colMode: string;
+  filterContainersPlaceholder: string;
+  filterImagesPlaceholder: string;
+  filterVolumesPlaceholder: string;
+  filterNetworksPlaceholder: string;
+  localImagesSubtitle: string;
+  persistentVolumesSubtitle: string;
+  wslNetworksSubtitle: string;
+  composeStacksSubtitle: string;
+  registrySubtitle: string;
+  createNetwork: string;
+  noImagesFound: string;
+  noVolumesFound: string;
+  noNetworksFound: string;
+  restartAction: string;
+  inspectAction: string;
+  removeAction: string;
+  tagImageAction: string;
+  pushRegistryAction: string;
+  openInVSCode: string;
+  editEnv: string;
+  unregisterAction: string;
+  signIn: string;
+  hideLogin: string;
+  logout: string;
+  dismiss: string;
+  done: string;
+  pruning: string;
+  pruneWarningDesc: string;
+  clearLogs: string;
+  pauseLogs: string;
+  resumeLogs: string;
+  closeAllTabs: string;
+  filterLogsPlaceholder: string;
+  hideTime: string;
+  unused: string;
 }
 
 const en: Translations = {
@@ -302,6 +356,61 @@ const en: Translations = {
   filePreview: "File Preview",
   loadTar: "Load .tar",
   exportTar: "Export .tar",
+  colContainer: "Container",
+  colImage: "Image",
+  colCpuRam: "CPU / RAM",
+  colPorts: "Ports",
+  colStatus: "Status",
+  colActions: "Actions",
+  colService: "Service",
+  colRepository: "Repository",
+  colTag: "Tag",
+  colDigest: "Digest",
+  colSize: "Size",
+  colUsage: "Usage",
+  colVolumeName: "Volume Name",
+  colDriver: "Driver",
+  colMountpoint: "Mountpoint",
+  colNetwork: "Network",
+  colNetworkId: "Network ID",
+  colScope: "Scope",
+  colMode: "Mode",
+  filterContainersPlaceholder: "Filter by name, image, stack or ID...",
+  filterImagesPlaceholder: "Filter by repository, tag, digest or ID...",
+  filterVolumesPlaceholder: "Filter by volume name or mountpoint...",
+  filterNetworksPlaceholder: "Filter by network name, driver or ID...",
+  localImagesSubtitle: "local images",
+  persistentVolumesSubtitle: "persistent volumes",
+  wslNetworksSubtitle: "WSL networks",
+  composeStacksSubtitle: "compose stack(s)",
+  registrySubtitle: "Browse tags, inspect READMEs, manage registry sessions, and pull OCI images",
+  createNetwork: "Create Network",
+  noImagesFound: "No images found",
+  noVolumesFound: "No volumes found",
+  noNetworksFound: "No networks found",
+  restartAction: "Restart",
+  inspectAction: "Inspect",
+  removeAction: "Remove",
+  tagImageAction: "Tag image",
+  pushRegistryAction: "Push to registry",
+  openInVSCode: "Open in VS Code",
+  editEnv: "Edit .env",
+  unregisterAction: "Unregister",
+  signIn: "Sign In",
+  hideLogin: "Hide Login",
+  logout: "Logout",
+  dismiss: "Dismiss",
+  done: "Done",
+  pruning: "Pruning...",
+  pruneWarningDesc:
+    "This will permanently remove all stopped containers and unused images. Running containers will not be affected.",
+  clearLogs: "Clear",
+  pauseLogs: "Pause",
+  resumeLogs: "Resume",
+  closeAllTabs: "Close All",
+  filterLogsPlaceholder: "Filter logs...",
+  hideTime: "Hide time",
+  unused: "Unused",
 };
 
 const es: Translations = {
@@ -455,6 +564,61 @@ const es: Translations = {
   filePreview: "Vista previa",
   loadTar: "Cargar .tar",
   exportTar: "Exportar .tar",
+  colContainer: "Contenedor",
+  colImage: "Imagen",
+  colCpuRam: "CPU / RAM",
+  colPorts: "Puertos",
+  colStatus: "Estado",
+  colActions: "Acciones",
+  colService: "Servicio",
+  colRepository: "Repositorio",
+  colTag: "Tag",
+  colDigest: "Digest",
+  colSize: "Tamaño",
+  colUsage: "Uso",
+  colVolumeName: "Nombre del Volumen",
+  colDriver: "Driver",
+  colMountpoint: "Punto de Montaje",
+  colNetwork: "Red",
+  colNetworkId: "ID de Red",
+  colScope: "Ámbito",
+  colMode: "Modo",
+  filterContainersPlaceholder: "Filtrar por nombre, imagen, stack o ID...",
+  filterImagesPlaceholder: "Filtrar por repositorio, tag, digest o ID...",
+  filterVolumesPlaceholder: "Filtrar por nombre de volumen o montaje...",
+  filterNetworksPlaceholder: "Filtrar por nombre de red, driver o ID...",
+  localImagesSubtitle: "imágenes locales",
+  persistentVolumesSubtitle: "volúmenes persistentes",
+  wslNetworksSubtitle: "redes WSL",
+  composeStacksSubtitle: "stack(s) compose",
+  registrySubtitle: "Explora tags, lee READMEs, gestiona sesiones y descarga imágenes OCI",
+  createNetwork: "Crear Red",
+  noImagesFound: "No se encontraron imágenes",
+  noVolumesFound: "No se encontraron volúmenes",
+  noNetworksFound: "No se encontraron redes",
+  restartAction: "Reiniciar",
+  inspectAction: "Inspeccionar",
+  removeAction: "Eliminar",
+  tagImageAction: "Etiquetar imagen",
+  pushRegistryAction: "Subir al registro",
+  openInVSCode: "Abrir en VS Code",
+  editEnv: "Editar .env",
+  unregisterAction: "Desvincular",
+  signIn: "Iniciar Sesión",
+  hideLogin: "Ocultar Login",
+  logout: "Cerrar Sesión",
+  dismiss: "Cerrar",
+  done: "Listo",
+  pruning: "Limpiando...",
+  pruneWarningDesc:
+    "Esto eliminará permanentemente todos los contenedores detenidos e imágenes sin uso. Los contenedores activos no se verán afectados.",
+  clearLogs: "Limpiar",
+  pauseLogs: "Pausar",
+  resumeLogs: "Reanudar",
+  closeAllTabs: "Cerrar Todo",
+  filterLogsPlaceholder: "Filtrar logs...",
+  hideTime: "Ocultar hora",
+  unused: "Sin uso",
 };
 
 export function getTranslations(lang: string): Translations {

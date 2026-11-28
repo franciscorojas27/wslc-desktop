@@ -264,6 +264,7 @@ export function App() {
 
           {activeTab === "networks" && (
             <NetworksView
+              t={t}
               networks={hub.networks}
               containers={hub.containers}
               busyKey={hub.busyKey}
@@ -276,6 +277,7 @@ export function App() {
 
           {activeTab === "registry" && (
             <RegistryView
+              t={t}
               pullProgress={hub.pullProgress}
               onClearPull={() => hub.setPullProgress(null)}
               onCopy={(text) => void hub.copyAddress(text)}
@@ -301,6 +303,7 @@ export function App() {
 
         {hub.consoleOpen && (
           <ConsoleDock
+            t={t}
             tabs={hub.consoleTabs}
             activeTabId={hub.activeConsoleTabId}
             logsBySession={hub.logsBySession}

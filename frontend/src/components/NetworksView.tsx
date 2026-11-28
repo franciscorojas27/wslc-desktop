@@ -1,5 +1,6 @@
 import { FormEvent, useMemo, useState } from "react";
 import { hubApi } from "../api/hub";
+import type { Translations } from "../i18n/translations";
 import type { Container, Network, NetworkInspect } from "../types/models";
 import {
   CloseIcon,
@@ -13,6 +14,7 @@ import {
 } from "./Icons";
 
 interface NetworksViewProps {
+  t: Translations;
   networks: Network[];
   containers: Container[];
   busyKey: string | null;
@@ -23,6 +25,7 @@ interface NetworksViewProps {
 }
 
 export function NetworksView({
+  t,
   networks,
   containers,
   busyKey,
@@ -129,8 +132,10 @@ export function NetworksView({
     <div>
       <div className="view-header">
         <div className="view-title-group">
-          <h1 className="view-title">Networks</h1>
-          <p className="view-subtitle">{networks.length} WSL networks</p>
+          <h1 className="view-title">{t.navNetworks}</h1>
+          <p className="view-subtitle">
+            {networks.length} {t.wslNetworksSubtitle}
+          </p>
         </div>
         <div style={{ display: "flex", gap: "8px" }}>
           <button
@@ -146,11 +151,11 @@ export function NetworksView({
             }
           >
             <SparkleIcon size={13} />
-            Prune
+            {t.prune}
           </button>
           <button type="button" className="btn" onClick={onRefresh}>
             <RefreshIcon size={13} />
-            Refresh
+            {t.refresh}
           </button>
           <button
             type="button"
@@ -158,7 +163,7 @@ export function NetworksView({
             onClick={() => setCreateOpen(true)}
           >
             <PlusIcon size={13} />
-            Create Network
+            {t.createNetwork}
           </button>
         </div>
       </div>
@@ -170,7 +175,7 @@ export function NetworksView({
           </span>
           <input
             className="search-input"
-            placeholder="Filter by network name, driver or ID..."
+            placeholder={t.filterNetworksPlaceholder}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -179,7 +184,7 @@ export function NetworksView({
 
       {filtered.length === 0 ? (
         <div className="empty-state">
-          <p className="empty-title">No networks found</p>
+          <p className="empty-title">{t.noNetworksFound}</p>
           <p className="empty-desc">Create a bridge network or start a compose stack.</p>
         </div>
       ) : (
@@ -195,12 +200,12 @@ export function NetworksView({
             </colgroup>
             <thead>
               <tr>
-                <th>Network</th>
-                <th>Network ID</th>
-                <th>Driver</th>
-                <th>Scope</th>
-                <th>Mode</th>
-                <th style={{ textAlign: "right" }}>Actions</th>
+                <th>{t.colNetwork}</th>
+                <th>{t.colNetworkId}</th>
+                <th>{t.colDriver}</th>
+                <th>{t.colScope}</th>
+                <th>{t.colMode}</th>
+                <th style={{ textAlign: "right" }}>{t.colActions}</th>
               </tr>
             </thead>
             <tbody>

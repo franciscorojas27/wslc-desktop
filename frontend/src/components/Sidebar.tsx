@@ -93,8 +93,7 @@ export function Sidebar({
           <BoxIcon size={14} />
         </div>
         <div className="brand-text">
-          <span className="brand-name">wslc-desktop</span>
-          <span className="brand-sub">WSL Containers</span>
+          <span className="brand-name">WSLC Desktop</span>
         </div>
       </div>
 

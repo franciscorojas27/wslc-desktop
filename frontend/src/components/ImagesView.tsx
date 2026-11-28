@@ -126,7 +126,7 @@ export function ImagesView({
         <div className="view-title-group">
           <h1 className="view-title">{t.navImages}</h1>
           <p className="view-subtitle">
-            {images.length} local images
+            {images.length} {t.localImagesSubtitle}
             {diskUsage ? ` · ${t.diskUsageTitle}: ${diskUsage.totalLabel}` : ""}
           </p>
         </div>
@@ -217,7 +217,7 @@ export function ImagesView({
           </span>
           <input
             className="search-input"
-            placeholder="Filter by repository, tag, digest or ID..."
+            placeholder={t.filterImagesPlaceholder}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -226,7 +226,7 @@ export function ImagesView({
 
       {filtered.length === 0 ? (
         <div className="empty-state">
-          <p className="empty-title">No images found</p>
+          <p className="empty-title">{t.noImagesFound}</p>
           <p className="empty-desc">Pull images from the Registry tab or run a stack.</p>
         </div>
       ) : (
@@ -242,12 +242,12 @@ export function ImagesView({
             </colgroup>
             <thead>
               <tr>
-                <th>Repository</th>
-                <th>Tag</th>
-                <th>Digest</th>
-                <th>Size</th>
-                <th>Usage</th>
-                <th style={{ textAlign: "right" }}>Actions</th>
+                <th>{t.colRepository}</th>
+                <th>{t.colTag}</th>
+                <th>{t.colDigest}</th>
+                <th>{t.colSize}</th>
+                <th>{t.colUsage}</th>
+                <th style={{ textAlign: "right" }}>{t.colActions}</th>
               </tr>
             </thead>
             <tbody>
@@ -294,7 +294,7 @@ export function ImagesView({
                     </td>
                     <td>
                       <span className={`status-text ${img.inUse ? "running" : ""}`}>
-                        {img.inUse ? `${img.containers} container(s)` : "Unused"}
+                        {img.inUse ? `${img.containers}` : t.unused}
                       </span>
                     </td>
                     <td>
@@ -362,7 +362,7 @@ export function ImagesView({
               }}
             >
               <TagIcon size={13} />
-              <span>Tag image</span>
+              <span>{t.tagImageAction}</span>
             </button>
             <button
               type="button"
@@ -374,7 +374,7 @@ export function ImagesView({
               }}
             >
               <UploadIcon size={13} />
-              <span>Push to registry</span>
+              <span>{t.pushRegistryAction}</span>
             </button>
             <button
               type="button"
@@ -408,7 +408,7 @@ export function ImagesView({
               }}
             >
               <TrashIcon size={13} />
-              <span>Remove</span>
+              <span>{t.removeAction}</span>
             </button>
           </div>
         </div>
