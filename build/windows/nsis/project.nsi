@@ -3,7 +3,7 @@ Unicode true
 !define INFO_PROJECTNAME    "wslc-desktop"
 !define INFO_COMPANYNAME    "FR"
 !define INFO_PRODUCTNAME    "WSLC Desktop"
-!define INFO_PRODUCTVERSION "1.0.0"
+!define INFO_PRODUCTVERSION "1.1.0"
 !define INFO_COPYRIGHT      "Copyright (c) 2026 FR"
 !define PRODUCT_EXECUTABLE  "wslc-desktop.exe"
 !define UNINST_KEY_NAME     "WSLC Desktop"
