@@ -1,15 +1,18 @@
 {
-	"fixed": {
-		"file_version": "1.0.0"
-	},
-	"info": {
-		"0409": {
-			"ProductVersion": "1.0.0",
-			"CompanyName": "wslc-hub",
-			"FileDescription": "wslc-hub",
-			"LegalCopyright": "© 2026 wslc-hub",
-			"ProductName": "wslc-hub",
-			"Comments": "WSL Containers Control Center"
-		}
-	}
+  "fixed": {
+    "file_version": "1.0.0.0"
+  },
+  "info": {
+    "0000": {
+      "CompanyName": "FR",
+      "FileDescription": "WSLC Hub",
+      "FileVersion": "1.0.0",
+      "InternalName": "wslc-hub.exe",
+      "LegalCopyright": "Copyright (c) 2026 FR",
+      "OriginalFilename": "wslc-hub.exe",
+      "ProductName": "WSLC Hub",
+      "ProductVersion": "1.0.0",
+      "Comments": "Native Windows GUI for WSL containers, Compose stacks, and OCI registries"
+    }
+  }
 }
