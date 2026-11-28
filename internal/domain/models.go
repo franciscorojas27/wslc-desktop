@@ -86,13 +86,20 @@ type StatsSnapshotEvent struct {
 }
 
 type RunContainerRequest struct {
-	Image       string   `json:"image"`
-	Name        string   `json:"name"`
-	Ports       []string `json:"ports"`
-	Volumes     []string `json:"volumes"`
-	Env         []string `json:"env"`
-	Command     string   `json:"command"`
-	Restart     string   `json:"restart"`
+	Image      string   `json:"image"`
+	Name       string   `json:"name"`
+	Network    string   `json:"network"`
+	Ports      []string `json:"ports"`
+	Volumes    []string `json:"volumes"`
+	Env        []string `json:"env"`
+	Command    string   `json:"command"`
+	Restart    string   `json:"restart"`
+	AutoRemove bool     `json:"autoRemove"`
+	Entrypoint string   `json:"entrypoint"`
+	Workdir    string   `json:"workdir"`
+	Labels     []string `json:"labels"`
+	Memory     string   `json:"memory"`
+	CPUs       string   `json:"cpus"`
 }
 
 type Image struct {

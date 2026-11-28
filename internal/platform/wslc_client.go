@@ -528,13 +528,35 @@ func (c *WSLCClient) Stats(ctx context.Context) ([]domain.ContainerStats, error)
 	return items, nil
 }
 
-func (c *WSLCClient) RunContainer(ctx context.Context, req domain.RunContainerRequest) (string, error) {
+func buildRunContainerArgs(req domain.RunContainerRequest) []string {
 	args := []string{"run", "-d"}
 	if name := strings.TrimSpace(req.Name); name != "" {
 		args = append(args, "--name", name)
 	}
-	if restart := strings.TrimSpace(req.Restart); restart != "" {
+	if netName := strings.TrimSpace(req.Network); netName != "" && !strings.EqualFold(netName, "default") {
+		args = append(args, "--network", netName)
+	}
+	if req.AutoRemove {
+		args = append(args, "--rm")
+	} else if restart := strings.TrimSpace(req.Restart); restart != "" {
 		args = append(args, "--restart", restart)
+	}
+	if ep := strings.TrimSpace(req.Entrypoint); ep != "" {
+		args = append(args, "--entrypoint", ep)
+	}
+	if wd := strings.TrimSpace(req.Workdir); wd != "" {
+		args = append(args, "-w", wd)
+	}
+	if mem := strings.TrimSpace(req.Memory); mem != "" {
+		args = append(args, "--memory", mem)
+	}
+	if cpus := strings.TrimSpace(req.CPUs); cpus != "" {
+		args = append(args, "--cpus", cpus)
+	}
+	for _, lbl := range req.Labels {
+		if trimmed := strings.TrimSpace(lbl); trimmed != "" {
+			args = append(args, "-l", trimmed)
+		}
 	}
 	for _, p := range req.Ports {
 		if trimmed := strings.TrimSpace(p); trimmed != "" {
@@ -555,7 +577,11 @@ func (c *WSLCClient) RunContainer(ctx context.Context, req domain.RunContainerRe
 	if cmdStr := strings.TrimSpace(req.Command); cmdStr != "" {
 		args = append(args, strings.Fields(cmdStr)...)
 	}
-	return c.runWSLC(ctx, args...)
+	return args
+}
+
+func (c *WSLCClient) RunContainer(ctx context.Context, req domain.RunContainerRequest) (string, error) {
+	return c.runWSLC(ctx, buildRunContainerArgs(req)...)
 }
 
 func (c *WSLCClient) StartContainer(ctx context.Context, id string) error {

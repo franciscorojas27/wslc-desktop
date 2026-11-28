@@ -1,6 +1,7 @@
 import { FormEvent, useMemo, useState } from "react";
 import { hubApi } from "../api/hub";
-import type { Image, ImageInspect, PullProgressEvent } from "../types/models";
+import type { Translations } from "../i18n/translations";
+import type { Image, ImageInspect, Network, PullProgressEvent } from "../types/models";
 import {
   CloseIcon,
   CopyIcon,
@@ -16,7 +17,9 @@ import { ImageInspectDrawer } from "./ImageInspectDrawer";
 import { RunImageModal } from "./RunImageModal";
 
 interface ImagesViewProps {
+  t: Translations;
   images: Image[];
+  networks: Network[];
   pullProgress: PullProgressEvent | null;
   busyKey: string | null;
   onRefresh: () => void;
@@ -27,7 +30,9 @@ interface ImagesViewProps {
 }
 
 export function ImagesView({
+  t,
   images,
+  networks,
   pullProgress,
   busyKey,
   onRefresh,
@@ -296,7 +301,10 @@ export function ImagesView({
 
       {runTarget && (
         <RunImageModal
+          t={t}
           imageRef={runTarget}
+          images={images}
+          networks={networks}
           busy={busyKey === `img:run:${runTarget}`}
           onClose={() => setRunTarget(null)}
           onSubmit={(req) =>

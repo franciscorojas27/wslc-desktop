@@ -186,3 +186,46 @@ func TestParseNetworkInspectJSON(t *testing.T) {
 		t.Fatalf("unexpected network inspect: %+v", detail)
 	}
 }
+
+
+func TestBuildRunContainerArgs(t *testing.T) {
+	args := buildRunContainerArgs(domain.RunContainerRequest{
+		Image:      "nginx:alpine",
+		Name:       "web",
+		Network:    "app-net",
+		Ports:      []string{"127.0.0.1:8080:80"},
+		Volumes:    []string{"html:/usr/share/nginx/html"},
+		Env:        []string{"ENV=prod"},
+		Command:    "nginx -g daemon off;",
+		Restart:    "always",
+		AutoRemove: true,
+		Entrypoint: "/bin/sh",
+		Workdir:    "/app",
+		Labels:     []string{"tier=web", "owner=fr"},
+		Memory:     "512m",
+		CPUs:       "1.5",
+	})
+	joined := strings.Join(args, " ")
+	for _, want := range []string{
+		"--name web",
+		"--network app-net",
+		"--rm",
+		"--entrypoint /bin/sh",
+		"-w /app",
+		"--memory 512m",
+		"--cpus 1.5",
+		"-l tier=web",
+		"-l owner=fr",
+		"-p 127.0.0.1:8080:80",
+		"-v html:/usr/share/nginx/html",
+		"-e ENV=prod",
+		"nginx:alpine",
+	} {
+		if !strings.Contains(joined, want) {
+			t.Fatalf("expected %q in args: %s", want, joined)
+		}
+	}
+	if strings.Contains(joined, "--restart") {
+		t.Fatalf("expected --restart omitted when AutoRemove is true: %s", joined)
+	}
+}

@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { hubApi } from "../api/hub";
 import type { Translations } from "../i18n/translations";
-import type { Container, ContainerStats } from "../types/models";
+import type { Container, ContainerStats, Image, Network } from "../types/models";
 import { formatContainerStatus } from "../utils/formatStatus";
 import { aggregateGroupMetrics } from "../utils/metrics";
 import {
@@ -25,6 +25,8 @@ import { RunImageModal } from "./RunImageModal";
 interface ContainersViewProps {
   t: Translations;
   containers: Container[];
+  images: Image[];
+  networks: Network[];
   statsByContainer: Record<string, ContainerStats>;
   loading: boolean;
   busyKey: string | null;
@@ -46,6 +48,8 @@ type StateFilter = "all" | "running" | "exited";
 export function ContainersView({
   t,
   containers,
+  images,
+  networks,
   statsByContainer,
   loading,
   busyKey,
@@ -518,8 +522,11 @@ export function ContainersView({
 
       {runModalOpen && (
         <RunImageModal
+          t={t}
           imageRef=""
           allowEditImage
+          images={images}
+          networks={networks}
           busy={busyKey === "c:run"}
           onClose={() => setRunModalOpen(false)}
           onSubmit={(req) =>

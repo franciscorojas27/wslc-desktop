@@ -278,11 +278,18 @@ export interface RegistryUserRepo {
 export interface RunContainerRequest {
     "image": string;
     "name": string;
+    "network": string;
     "ports": string[] | null;
     "volumes": string[] | null;
     "env": string[] | null;
     "command": string;
     "restart": string;
+    "autoRemove": boolean;
+    "entrypoint": string;
+    "workdir": string;
+    "labels": string[] | null;
+    "memory": string;
+    "cpus": string;
 }
 
 export interface Stack {

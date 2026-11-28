@@ -121,11 +121,18 @@ export interface StatsSnapshotEvent {
 export interface RunContainerRequest {
   image: string;
   name: string;
+  network: string;
   ports: string[];
   volumes: string[];
   env: string[];
   command: string;
   restart: string;
+  autoRemove: boolean;
+  entrypoint: string;
+  workdir: string;
+  labels: string[];
+  memory: string;
+  cpus: string;
 }
 
 export interface Image {

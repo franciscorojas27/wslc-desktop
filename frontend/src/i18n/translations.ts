@@ -82,6 +82,29 @@ export interface Translations {
   themeDark: string;
   themeLight: string;
   themeSystemActive: string;
+  runModalTitle: string;
+  runImageLabel: string;
+  runImagePlaceholder: string;
+  runNameLabel: string;
+  runNamePlaceholder: string;
+  runNetworkLabel: string;
+  runNetworkDefault: string;
+  runPortsLabel: string;
+  runExposedPorts: string;
+  runAddAllPorts: string;
+  runVolumesLabel: string;
+  runEnvLabel: string;
+  runCommandLabel: string;
+  runRestartLabel: string;
+  runAutoRemove: string;
+  runAdvancedOptions: string;
+  runEntrypointLabel: string;
+  runWorkdirLabel: string;
+  runLabelsLabel: string;
+  runMemoryLabel: string;
+  runCpusLabel: string;
+  runStarting: string;
+  runSubmit: string;
 }
 
 const en: Translations = {
@@ -168,6 +191,29 @@ const en: Translations = {
   themeDark: "Dark",
   themeLight: "Light",
   themeSystemActive: "System",
+  runModalTitle: "Run Container",
+  runImageLabel: "Image",
+  runImagePlaceholder: "Select local image or type e.g. nginx:alpine",
+  runNameLabel: "Container name (optional)",
+  runNamePlaceholder: "e.g. local-redis",
+  runNetworkLabel: "Network",
+  runNetworkDefault: "default",
+  runPortsLabel: "Port mappings (one per line, e.g. 127.0.0.1:8080:80)",
+  runExposedPorts: "Exposed ports",
+  runAddAllPorts: "Add all",
+  runVolumesLabel: "Volumes (one per line, e.g. my_vol:/data)",
+  runEnvLabel: "Environment variables (KEY=VALUE, one per line)",
+  runCommandLabel: "Command override (optional)",
+  runRestartLabel: "Restart policy",
+  runAutoRemove: "Remove automatically when stopped (--rm)",
+  runAdvancedOptions: "Advanced options",
+  runEntrypointLabel: "Entrypoint (--entrypoint)",
+  runWorkdirLabel: "Working directory (-w)",
+  runLabelsLabel: "Labels (KEY=VALUE, one per line)",
+  runMemoryLabel: "Memory limit (--memory)",
+  runCpusLabel: "CPU limit (--cpus)",
+  runStarting: "Starting...",
+  runSubmit: "Run",
 };
 
 const es: Translations = {
@@ -254,6 +300,29 @@ const es: Translations = {
   themeDark: "Oscuro",
   themeLight: "Claro",
   themeSystemActive: "Sistema",
+  runModalTitle: "Ejecutar Contenedor",
+  runImageLabel: "Imagen",
+  runImagePlaceholder: "Elige una imagen local o escribe ej. nginx:alpine",
+  runNameLabel: "Nombre del contenedor (opcional)",
+  runNamePlaceholder: "ej. local-redis",
+  runNetworkLabel: "Red",
+  runNetworkDefault: "default",
+  runPortsLabel: "Puertos (uno por línea, ej. 127.0.0.1:8080:80)",
+  runExposedPorts: "Puertos expuestos",
+  runAddAllPorts: "Agregar todos",
+  runVolumesLabel: "Volúmenes (uno por línea, ej. my_vol:/data)",
+  runEnvLabel: "Variables de entorno (CLAVE=VALOR, una por línea)",
+  runCommandLabel: "Comando personalizado (opcional)",
+  runRestartLabel: "Política de reinicio",
+  runAutoRemove: "Eliminar automáticamente al detenerse (--rm)",
+  runAdvancedOptions: "Opciones avanzadas",
+  runEntrypointLabel: "Entrypoint (--entrypoint)",
+  runWorkdirLabel: "Directorio de trabajo (-w)",
+  runLabelsLabel: "Etiquetas (CLAVE=VALOR, una por línea)",
+  runMemoryLabel: "Límite de memoria (--memory)",
+  runCpusLabel: "Límite de CPU (--cpus)",
+  runStarting: "Iniciando...",
+  runSubmit: "Ejecutar",
 };
 
 export function getTranslations(lang: string): Translations {

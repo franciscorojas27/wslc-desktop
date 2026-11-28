@@ -161,6 +161,8 @@ export function App() {
             <ContainersView
               t={t}
               containers={hub.containers}
+              images={hub.images}
+              networks={hub.networks}
               statsByContainer={hub.statsByContainer}
               loading={hub.loading}
               busyKey={hub.busyKey}
@@ -199,7 +201,9 @@ export function App() {
 
           {activeTab === "images" && (
             <ImagesView
+              t={t}
               images={hub.images}
+              networks={hub.networks}
               pullProgress={hub.pullProgress}
               busyKey={hub.busyKey}
               onRefresh={() => void hub.refreshAll()}
