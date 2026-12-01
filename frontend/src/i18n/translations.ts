@@ -203,6 +203,21 @@ export interface Translations {
   filterLogsPlaceholder: string;
   hideTime: string;
   unused: string;
+  paletteServices: string;
+  paletteExecShell: string;
+  paletteOpenShellDesc: string;
+  paletteToggleConsoleDesc: string;
+  paletteStoppedCount: string;
+  palettePruneDesc: string;
+  paletteRefreshDesc: string;
+  paletteImagesCount: string;
+  paletteVolumesDesc: string;
+  paletteNetworksDesc: string;
+  paletteRegistryDesc: string;
+  paletteFooterNavigate: string;
+  paletteFooterRun: string;
+  paletteFooterPalette: string;
+  paletteFooterConsole: string;
 }
 
 const en: Translations = {
@@ -411,6 +426,21 @@ const en: Translations = {
   filterLogsPlaceholder: "Filter logs...",
   hideTime: "Hide time",
   unused: "Unused",
+  paletteServices: "services",
+  paletteExecShell: "exec interactive shell",
+  paletteOpenShellDesc: "PowerShell / wslc CLI tab",
+  paletteToggleConsoleDesc: "Show or hide bottom console dock",
+  paletteStoppedCount: "stopped",
+  palettePruneDesc: "Stopped containers, unused images, orphan volumes",
+  paletteRefreshDesc: "Reload workspace state",
+  paletteImagesCount: "images",
+  paletteVolumesDesc: "Persistent WSL volumes",
+  paletteNetworksDesc: "WSL bridge & compose networks",
+  paletteRegistryDesc: "Docker Hub, tags, README, login",
+  paletteFooterNavigate: "navigate",
+  paletteFooterRun: "run",
+  paletteFooterPalette: "palette",
+  paletteFooterConsole: "console",
 };
 
 const es: Translations = {
@@ -619,6 +649,21 @@ const es: Translations = {
   filterLogsPlaceholder: "Filtrar logs...",
   hideTime: "Ocultar hora",
   unused: "Sin uso",
+  paletteServices: "servicios",
+  paletteExecShell: "abrir shell interactiva",
+  paletteOpenShellDesc: "Pestaña de PowerShell / wslc CLI",
+  paletteToggleConsoleDesc: "Mostrar u ocultar la consola inferior",
+  paletteStoppedCount: "detenidos",
+  palettePruneDesc: "Contenedores detenidos, imágenes sin uso y volúmenes huérfanos",
+  paletteRefreshDesc: "Recargar el estado del espacio de trabajo",
+  paletteImagesCount: "imágenes",
+  paletteVolumesDesc: "Volúmenes persistentes de WSL",
+  paletteNetworksDesc: "Redes bridge y compose de WSL",
+  paletteRegistryDesc: "Docker Hub, tags, README, inicio de sesión",
+  paletteFooterNavigate: "navegar",
+  paletteFooterRun: "ejecutar",
+  paletteFooterPalette: "paleta",
+  paletteFooterConsole: "consola",
 };
 
 export function getTranslations(lang: string): Translations {

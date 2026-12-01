@@ -103,7 +103,7 @@ export function CommandPaletteModal({
         id: `stack-restart-${st.id}`,
         group: t.paletteComposeStacks,
         label: `${t.restartGroup} · ${st.name}`,
-        subtitle: `${st.totalCount} services`,
+        subtitle: `${st.totalCount} ${t.paletteServices}`,
         icon: <RefreshIcon size={14} />,
         run: () => onRestartStack(st),
       });
@@ -125,7 +125,7 @@ export function CommandPaletteModal({
       list.push({
         id: `c-inspect-${c.id}`,
         group: t.paletteContainers,
-        label: `Inspect ${c.name || c.shortId}`,
+        label: `${t.inspectAction} · ${c.name || c.shortId}`,
         subtitle: `${c.image} · ${c.state}${portsSummary}`,
         icon: <BoxIcon size={14} />,
         run: () => onOpenInspect(c.id),
@@ -143,7 +143,7 @@ export function CommandPaletteModal({
           id: `c-term-${c.id}`,
           group: t.paletteContainers,
           label: `Terminal · ${c.name || c.shortId}`,
-          subtitle: `exec interactive shell · ${c.image}`,
+          subtitle: `${t.paletteExecShell} · ${c.image}`,
           icon: <ConsoleIcon size={14} />,
           run: () => onOpenTerminal(c.id, c.name || c.shortId),
         });
@@ -155,7 +155,7 @@ export function CommandPaletteModal({
         id: "act-shell",
         group: t.paletteQuickActions,
         label: t.openShell,
-        subtitle: "PowerShell / wslc CLI tab",
+        subtitle: t.paletteOpenShellDesc,
         shortcut: "Ctrl+`",
         icon: <ConsoleIcon size={14} />,
         run: onOpenShell,
@@ -164,7 +164,7 @@ export function CommandPaletteModal({
         id: "act-toggle-console",
         group: t.paletteQuickActions,
         label: t.toggleConsole,
-        subtitle: "Show or hide bottom console dock",
+        subtitle: t.paletteToggleConsoleDesc,
         shortcut: "Ctrl+`",
         icon: <ConsoleIcon size={14} />,
         run: onToggleConsole,
@@ -173,7 +173,7 @@ export function CommandPaletteModal({
         id: "act-start-all",
         group: t.paletteQuickActions,
         label: t.startAllContainers,
-        subtitle: `${containers.filter((c) => c.state !== "running").length} stopped`,
+        subtitle: `${containers.filter((c) => c.state !== "running").length} ${t.paletteStoppedCount}`,
         icon: <BoxIcon size={14} />,
         run: onStartAll,
       },
@@ -181,7 +181,7 @@ export function CommandPaletteModal({
         id: "act-stop-all",
         group: t.paletteQuickActions,
         label: t.stopAllContainers,
-        subtitle: `${containers.filter((c) => c.state === "running").length} running`,
+        subtitle: `${containers.filter((c) => c.state === "running").length} ${t.running}`,
         icon: <BoxIcon size={14} />,
         run: onStopAll,
       },
@@ -189,7 +189,7 @@ export function CommandPaletteModal({
         id: "act-prune",
         group: t.paletteQuickActions,
         label: t.pruneUnused,
-        subtitle: "Stopped containers, unused images, orphan volumes",
+        subtitle: t.palettePruneDesc,
         icon: <SparkleIcon size={14} />,
         run: onOpenPrune,
       },
@@ -197,7 +197,7 @@ export function CommandPaletteModal({
         id: "act-refresh",
         group: t.paletteQuickActions,
         label: t.refresh,
-        subtitle: "Reload workspace state",
+        subtitle: t.paletteRefreshDesc,
         icon: <RefreshIcon size={14} />,
         run: onRefresh,
       },
@@ -241,7 +241,7 @@ export function CommandPaletteModal({
         id: "nav-images",
         group: t.paletteNavigation,
         label: t.navImages,
-        subtitle: `${images.length} images`,
+        subtitle: `${images.length} ${t.paletteImagesCount}`,
         icon: <BoxIcon size={14} />,
         run: () => onNavigate("images"),
       },
@@ -249,7 +249,7 @@ export function CommandPaletteModal({
         id: "nav-volumes",
         group: t.paletteNavigation,
         label: t.navVolumes,
-        subtitle: "Persistent WSL volumes",
+        subtitle: t.paletteVolumesDesc,
         icon: <BoxIcon size={14} />,
         run: () => onNavigate("volumes"),
       },
@@ -257,7 +257,7 @@ export function CommandPaletteModal({
         id: "nav-networks",
         group: t.paletteNavigation,
         label: t.navNetworks,
-        subtitle: "WSL bridge & compose networks",
+        subtitle: t.paletteNetworksDesc,
         icon: <GlobeIcon size={14} />,
         run: () => onNavigate("networks"),
       },
@@ -265,7 +265,7 @@ export function CommandPaletteModal({
         id: "nav-registry",
         group: t.paletteNavigation,
         label: t.navRegistry,
-        subtitle: "Docker Hub, tags, README, login",
+        subtitle: t.paletteRegistryDesc,
         icon: <GlobeIcon size={14} />,
         run: () => onNavigate("registry"),
       }
@@ -430,8 +430,9 @@ export function CommandPaletteModal({
 
         <div className="palette-footer">
           <span className="muted">
-            <kbd className="kbd">↑↓</kbd> navigate · <kbd className="kbd">↵</kbd> run ·{" "}
-            <kbd className="kbd">Ctrl+K</kbd> palette · <kbd className="kbd">Ctrl+`</kbd> console
+            <kbd className="kbd">↑↓</kbd> {t.paletteFooterNavigate} · <kbd className="kbd">↵</kbd>{" "}
+            {t.paletteFooterRun} · <kbd className="kbd">Ctrl+K</kbd> {t.paletteFooterPalette} ·{" "}
+            <kbd className="kbd">Ctrl+`</kbd> {t.paletteFooterConsole}
           </span>
         </div>
       </div>
