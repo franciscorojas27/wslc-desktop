@@ -1049,9 +1049,15 @@ select {
 
 .xterm-mount {
   flex: 1;
-  padding: 8px 10px;
+  min-height: 0;
+  padding: 6px 10px 10px;
+  box-sizing: border-box;
   background: var(--console-bg);
   overflow: hidden;
+}
+
+.xterm-mount .xterm {
+  height: 100%;
 }
 
 .log-toolbar {
