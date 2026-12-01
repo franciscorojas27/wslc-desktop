@@ -3,7 +3,7 @@ import { hubApi } from "./api/hub";
 import { CommandPaletteModal } from "./components/CommandPaletteModal";
 import { ConsoleDock } from "./components/ConsoleDock";
 import { ContainersView } from "./components/ContainersView";
-import { CloseIcon, ConsoleIcon, PowerIcon } from "./components/Icons";
+import { CloseIcon, ConsoleIcon, DownloadIcon, PowerIcon, RefreshIcon } from "./components/Icons";
 import { ImagesView } from "./components/ImagesView";
 import { InspectDrawer } from "./components/InspectDrawer";
 import { NetworksView } from "./components/NetworksView";
@@ -24,6 +24,7 @@ export function App() {
   const [pruneBusy, setPruneBusy] = useState(false);
   const [pruneResult, setPruneResult] = useState<PruneSummary | null>(null);
   const [shutdownConfirmOpen, setShutdownConfirmOpen] = useState(false);
+  const [updateModalOpen, setUpdateModalOpen] = useState(false);
   const [systemPrefersDark, setSystemPrefersDark] = useState<boolean>(() =>
     typeof window !== "undefined"
       ? window.matchMedia("(prefers-color-scheme: dark)").matches
@@ -334,11 +335,45 @@ export function App() {
               <kbd className="kbd">Ctrl `</kbd>
             </button>
           </div>
-          <span className="mono muted" style={{ fontSize: "11px" }}>
-            {hub.engineSleeping
-              ? t.engineStopped
-              : `${hub.summary.runningContainers} ${t.running} · ${hub.summary.stacksCount} stacks`}
-          </span>
+          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+            <span className="mono muted" style={{ fontSize: "11px" }}>
+              {hub.engineSleeping
+                ? t.engineStopped
+                : `${hub.summary.runningContainers} ${t.running} · ${hub.summary.stacksCount} stacks`}
+            </span>
+            <button
+              type="button"
+              className={`status-version-btn ${
+                hub.updateStatus.state === "available" ||
+                hub.updateStatus.state === "ready" ||
+                hub.updateStatus.state === "downloading"
+                  ? "has-update"
+                  : ""
+              }`}
+              title={
+                hub.updateStatus.state === "ready"
+                  ? t.updateReady
+                  : hub.updateStatus.state === "available"
+                  ? `${t.updateAvailable}: v${hub.updateStatus.availableVersion}`
+                  : t.checkForUpdates
+              }
+              onClick={() => setUpdateModalOpen(true)}
+            >
+              <span className="mono">v{hub.updateStatus.currentVersion || "1.1.0"}</span>
+              {(hub.updateStatus.state === "available" ||
+                hub.updateStatus.state === "downloading" ||
+                hub.updateStatus.state === "ready") && (
+                <span className="update-bubble">
+                  <span className="update-bubble-dot" />
+                  {hub.updateStatus.state === "ready"
+                    ? t.installAndRestart
+                    : hub.updateStatus.state === "downloading"
+                    ? "..."
+                    : `v${hub.updateStatus.availableVersion}`}
+                </span>
+              )}
+            </button>
+          </div>
         </footer>
       </main>
 
@@ -470,6 +505,103 @@ export function App() {
                 <PowerIcon size={13} />
                 {t.shutdownConfirmBtn}
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {updateModalOpen && (
+        <div className="modal-backdrop" onClick={() => setUpdateModalOpen(false)}>
+          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <DownloadIcon size={15} />
+                <h2 className="modal-title">{t.updateModalTitle}</h2>
+              </div>
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => setUpdateModalOpen(false)}
+              >
+                <CloseIcon />
+              </button>
+            </div>
+            <div className="modal-body" style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                <span className="tag mono">v{hub.updateStatus.currentVersion || "1.1.0"}</span>
+                {hub.updateStatus.availableVersion && (
+                  <>
+                    <span className="muted">→</span>
+                    <span className="tag running mono">v{hub.updateStatus.availableVersion}</span>
+                  </>
+                )}
+              </div>
+
+              <p className="secondary" style={{ margin: 0, lineHeight: 1.5 }}>
+                {hub.updateStatus.state === "checking" && t.checkingUpdates}
+                {hub.updateStatus.state === "up-to-date" && t.updateUpToDate}
+                {hub.updateStatus.state === "idle" && t.updateUpToDate}
+                {hub.updateStatus.state === "available" && t.updateAvailable}
+                {(hub.updateStatus.state === "downloading" ||
+                  hub.updateStatus.state === "verifying" ||
+                  hub.updateStatus.state === "installing") &&
+                  t.updateDownloading}
+                {hub.updateStatus.state === "ready" && t.updateReady}
+                {hub.updateStatus.state === "error" && (hub.updateStatus.error || "Update failed")}
+              </p>
+
+              {hub.updateStatus.releaseNotes && (
+                <div className="update-notes-box">
+                  <div className="muted" style={{ fontSize: "11px", marginBottom: "6px" }}>
+                    {t.releaseNotes}
+                  </div>
+                  <pre className="update-notes-pre">{hub.updateStatus.releaseNotes}</pre>
+                </div>
+              )}
+            </div>
+            <div className="modal-footer">
+              <button
+                type="button"
+                className="btn"
+                onClick={() => setUpdateModalOpen(false)}
+              >
+                {t.cancel}
+              </button>
+
+              {(hub.updateStatus.state === "idle" ||
+                hub.updateStatus.state === "up-to-date" ||
+                hub.updateStatus.state === "error") && (
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => void hub.checkForUpdates()}
+                >
+                  <RefreshIcon size={13} />
+                  {hub.updateStatus.state === "error" ? t.retry : t.checkForUpdates}
+                </button>
+              )}
+
+              {hub.updateStatus.state === "available" && (
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => void hub.downloadUpdate()}
+                >
+                  <DownloadIcon size={13} />
+                  {t.downloadUpdate}
+                </button>
+              )}
+
+              {hub.updateStatus.state === "ready" && (
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => void hub.installUpdateAndRestart()}
+                >
+                  <RefreshIcon size={13} />
+                  {t.installAndRestart}
+                </button>
+              )}
             </div>
           </div>
         </div>

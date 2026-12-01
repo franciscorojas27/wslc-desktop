@@ -27,6 +27,7 @@ type HubService struct {
 	stats           *StatsService
 	prune           *PruneService
 	settings        *SettingsService
+	updater         *UpdaterService
 	wslc            *platform.WSLCClient
 	compose         *platform.ComposeClient
 	host            DesktopHost
@@ -899,4 +900,37 @@ func (h *HubService) Shutdown() {
 	h.terminal.CloseAll()
 	h.stats.Stop()
 	h.images.CancelAllPulls()
+}
+
+
+func (h *HubService) SetUpdaterService(u *UpdaterService) {
+	h.updater = u
+}
+
+func (h *HubService) GetUpdateStatus() domain.UpdateStatus {
+	if h.updater == nil {
+		return domain.UpdateStatus{State: "idle"}
+	}
+	return h.updater.GetStatus()
+}
+
+func (h *HubService) CheckForUpdates() (domain.UpdateStatus, error) {
+	if h.updater == nil {
+		return domain.UpdateStatus{State: "idle"}, nil
+	}
+	return h.updater.Check(h.settings.Get().AutoUpdate)
+}
+
+func (h *HubService) DownloadUpdate() (domain.UpdateStatus, error) {
+	if h.updater == nil {
+		return domain.UpdateStatus{State: "idle"}, nil
+	}
+	return h.updater.DownloadAndInstall()
+}
+
+func (h *HubService) InstallUpdateAndRestart() error {
+	if h.updater == nil {
+		return nil
+	}
+	return h.updater.RestartAndApply()
 }

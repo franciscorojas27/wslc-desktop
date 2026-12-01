@@ -449,3 +449,13 @@ type VolumeFileEntry struct {
 	SizeLabel string `json:"sizeLabel"`
 	ModTime   string `json:"modTime"`
 }
+
+
+type UpdateStatus struct {
+	CurrentVersion   string `json:"currentVersion"`
+	State            string `json:"state"`
+	AvailableVersion string `json:"availableVersion,omitempty"`
+	ReleaseName      string `json:"releaseName,omitempty"`
+	ReleaseNotes     string `json:"releaseNotes,omitempty"`
+	Error            string `json:"error,omitempty"`
+}

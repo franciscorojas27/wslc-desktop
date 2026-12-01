@@ -252,6 +252,22 @@ export function SettingsView({
                 }
               />
             </label>
+
+            <label className="toggle-row">
+              <div className="cell-stack">
+                <span className="item-name">{t.settingsAutoUpdate}</span>
+                <span className="muted" style={{ fontSize: "11.5px" }}>
+                  {t.settingsAutoUpdateDesc}
+                </span>
+              </div>
+              <input
+                type="checkbox"
+                checked={form.autoUpdate}
+                onChange={(e) =>
+                  setForm((prev) => ({ ...prev, autoUpdate: e.target.checked }))
+                }
+              />
+            </label>
           </div>
         </section>
 

@@ -18,6 +18,7 @@ export interface AppSettings {
   consoleFontSize: number;
   closeToTray: boolean;
   startOnLogin: boolean;
+  autoUpdate: boolean;
   wslcPath: string;
   composePath: string;
 }
@@ -474,4 +475,14 @@ export interface VolumeFileEntry {
   sizeBytes: number;
   sizeLabel: string;
   modTime: string;
+}
+
+
+export interface UpdateStatus {
+  currentVersion: string;
+  state: "idle" | "checking" | "up-to-date" | "available" | "downloading" | "verifying" | "installing" | "ready" | "error";
+  availableVersion?: string;
+  releaseName?: string;
+  releaseNotes?: string;
+  error?: string;
 }

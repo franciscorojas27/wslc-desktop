@@ -218,6 +218,19 @@ export interface Translations {
   paletteFooterRun: string;
   paletteFooterPalette: string;
   paletteFooterConsole: string;
+  settingsAutoUpdate: string;
+  settingsAutoUpdateDesc: string;
+  checkForUpdates: string;
+  checkingUpdates: string;
+  updateUpToDate: string;
+  updateAvailable: string;
+  updateDownloading: string;
+  updateReady: string;
+  downloadUpdate: string;
+  installAndRestart: string;
+  updateModalTitle: string;
+  releaseNotes: string;
+  retry: string;
 }
 
 const en: Translations = {
@@ -441,6 +454,19 @@ const en: Translations = {
   paletteFooterRun: "run",
   paletteFooterPalette: "palette",
   paletteFooterConsole: "console",
+  settingsAutoUpdate: "Automatic Updates",
+  settingsAutoUpdateDesc: "Automatically download new releases from GitHub in the background",
+  checkForUpdates: "Check for Updates",
+  checkingUpdates: "Checking for updates...",
+  updateUpToDate: "You are up to date",
+  updateAvailable: "Update available",
+  updateDownloading: "Downloading update...",
+  updateReady: "Update ready to install",
+  downloadUpdate: "Download Update",
+  installAndRestart: "Install & Restart",
+  updateModalTitle: "Software Update",
+  releaseNotes: "Release notes",
+  retry: "Retry",
 };
 
 const es: Translations = {
@@ -664,6 +690,19 @@ const es: Translations = {
   paletteFooterRun: "ejecutar",
   paletteFooterPalette: "paleta",
   paletteFooterConsole: "consola",
+  settingsAutoUpdate: "Actualizaciones Automáticas",
+  settingsAutoUpdateDesc: "Descargar nuevas versiones desde GitHub automáticamente en segundo plano",
+  checkForUpdates: "Buscar actualizaciones",
+  checkingUpdates: "Buscando actualizaciones...",
+  updateUpToDate: "Estás en la última versión",
+  updateAvailable: "Actualización disponible",
+  updateDownloading: "Descargando actualización...",
+  updateReady: "Actualización lista para instalar",
+  downloadUpdate: "Descargar actualización",
+  installAndRestart: "Instalar y reiniciar",
+  updateModalTitle: "Actualización de Software",
+  releaseNotes: "Notas de la versión",
+  retry: "Reintentar",
 };
 
 export function getTranslations(lang: string): Translations {

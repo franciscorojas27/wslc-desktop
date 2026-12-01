@@ -9,6 +9,8 @@ import (
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
+	"github.com/wailsapp/wails/v3/pkg/updater"
+	ghprovider "github.com/wailsapp/wails/v3/pkg/updater/providers/github"
 
 	"wslc-desktop/internal/config"
 	"wslc-desktop/internal/domain"
@@ -22,6 +24,8 @@ var assets embed.FS
 //go:embed build/appicon.png
 var trayBasePNG []byte
 
+var appVersion = "1.1.0"
+
 func init() {
 	application.RegisterEvent[domain.LogLine]("hub:logs:line")
 	application.RegisterEvent[domain.LogClosedEvent]("hub:logs:closed")
@@ -34,6 +38,7 @@ func init() {
 	application.RegisterEvent[config.AppSettings]("hub:settings")
 	application.RegisterEvent[domain.TrayCommandEvent]("hub:tray:command")
 	application.RegisterEvent[domain.EngineStateEvent]("hub:engine:sleeping")
+	application.RegisterEvent[domain.UpdateStatus]("hub:update")
 	application.RegisterEvent[string]("hub:refresh")
 }
 
@@ -179,6 +184,8 @@ func main() {
 		composeClient,
 		bridge,
 	)
+	updaterSvc := services.NewUpdaterService(appVersion, bridge)
+	hubSvc.SetUpdaterService(updaterSvc)
 
 	var quitting atomic.Bool
 	stopMonitor := make(chan struct{})
@@ -270,6 +277,40 @@ func main() {
 	bridge.app = app
 	bridge.window = mainWindow
 	bridge.mu.Unlock()
+
+	if gh, err := ghprovider.New(ghprovider.Config{
+		Repository: "franciscorojas27/wslc-desktop",
+	}); err != nil {
+		log.Printf("updater github provider error: %v", err)
+	} else if err := app.Updater.Init(updater.Config{
+		CurrentVersion: appVersion,
+		Providers:      []updater.Provider{gh},
+	}); err != nil {
+		log.Printf("updater init error: %v", err)
+	} else {
+		updaterSvc.SetUpdater(app.Updater)
+		go func() {
+			timer := time.NewTimer(3 * time.Second)
+			defer timer.Stop()
+			select {
+			case <-stopMonitor:
+				return
+			case <-timer.C:
+				_, _ = updaterSvc.Check(settingsSvc.Get().AutoUpdate)
+			}
+
+			ticker := time.NewTicker(4 * time.Hour)
+			defer ticker.Stop()
+			for {
+				select {
+				case <-stopMonitor:
+					return
+				case <-ticker.C:
+					_, _ = updaterSvc.Check(settingsSvc.Get().AutoUpdate)
+				}
+			}
+		}()
+	}
 
 	triggerTraySync = func() {
 		sleeping := hubSvc.IsEngineSleeping()

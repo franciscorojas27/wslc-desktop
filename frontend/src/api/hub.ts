@@ -26,6 +26,7 @@ import type {
   StackEnvFile,
   SystemSummary,
   TerminalSession,
+  UpdateStatus,
   Volume,
   VolumeFileEntry,
   VolumeInspect,
@@ -158,4 +159,9 @@ export const hubApi = {
 
   openUrl: (url: string) => invoke<void>("OpenURL", url),
   copyText: (text: string) => invoke<boolean>("CopyText", text),
+
+  getUpdateStatus: () => invoke<UpdateStatus>("GetUpdateStatus"),
+  checkForUpdates: () => invoke<UpdateStatus>("CheckForUpdates"),
+  downloadUpdate: () => invoke<UpdateStatus>("DownloadUpdate"),
+  installUpdateAndRestart: () => invoke<void>("InstallUpdateAndRestart"),
 };

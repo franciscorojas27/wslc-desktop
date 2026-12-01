@@ -21,6 +21,7 @@ import type {
   StatsSnapshotEvent,
   SystemSummary,
   TrayCommandEvent,
+  UpdateStatus,
   Volume,
 } from "../types/models";
 
@@ -47,6 +48,7 @@ export function useHub() {
     consoleFontSize: 13,
     closeToTray: true,
     startOnLogin: false,
+    autoUpdate: true,
     wslcPath: "",
     composePath: "",
   });
@@ -85,6 +87,10 @@ export function useHub() {
 
   const [inspectData, setInspectData] = useState<ContainerInspect | null>(null);
   const [inspectLoading, setInspectLoading] = useState(false);
+  const [updateStatus, setUpdateStatus] = useState<UpdateStatus>({
+    currentVersion: "1.1.0",
+    state: "idle",
+  });
 
   const toastTimerRef = useRef<number | null>(null);
 
@@ -613,9 +619,67 @@ export function useHub() {
     }
   }, [refreshAll]);
 
+  useEffect(() => {
+    void hubApi
+      .getUpdateStatus()
+      .then((st) => {
+        if (st && st.currentVersion) {
+          setUpdateStatus(st);
+        }
+      })
+      .catch(() => {});
+
+    const offUpdate = Events.On("hub:update", (ev) => {
+      const st = unwrapEventData<UpdateStatus>(ev);
+      if (st) {
+        setUpdateStatus(st);
+      }
+    });
+    return () => {
+      offUpdate();
+    };
+  }, []);
+
+  const checkForUpdates = useCallback(async () => {
+    try {
+      const st = await hubApi.checkForUpdates();
+      if (st) {
+        setUpdateStatus(st);
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setUpdateStatus((prev) => ({ ...prev, state: "error", error: msg }));
+    }
+  }, []);
+
+  const downloadUpdate = useCallback(async () => {
+    try {
+      const st = await hubApi.downloadUpdate();
+      if (st) {
+        setUpdateStatus(st);
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setUpdateStatus((prev) => ({ ...prev, state: "error", error: msg }));
+    }
+  }, []);
+
+  const installUpdateAndRestart = useCallback(async () => {
+    try {
+      await hubApi.installUpdateAndRestart();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setErrorBanner(msg);
+    }
+  }, []);
+
   return {
     settings,
     updateSettings,
+    updateStatus,
+    checkForUpdates,
+    downloadUpdate,
+    installUpdateAndRestart,
     engineSleeping,
     shutdownEngine,
     wakeEngine,

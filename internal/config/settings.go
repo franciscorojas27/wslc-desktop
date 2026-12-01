@@ -19,6 +19,7 @@ type AppSettings struct {
 	ConsoleFontSize   int    `json:"consoleFontSize"`
 	CloseToTray       bool   `json:"closeToTray"`
 	StartOnLogin      bool   `json:"startOnLogin"`
+	AutoUpdate        bool   `json:"autoUpdate"`
 	WSLCPath          string `json:"wslcPath"`
 	ComposePath       string `json:"composePath"`
 }
@@ -33,6 +34,7 @@ func DefaultSettings() AppSettings {
 		ConsoleFontSize:   13,
 		CloseToTray:       true,
 		StartOnLogin:      false,
+		AutoUpdate:        true,
 		WSLCPath:          "",
 		ComposePath:       "",
 	}
