@@ -68,3 +68,8 @@ export const HubTerminalData = "hub:terminal:data";
  */
 export const HubTrayCommand = "hub:tray:command";
 
+/**
+ * Name of the custom event "hub:update".
+ */
+export const HubUpdate = "hub:update";
+

@@ -12,12 +12,20 @@ import * as config$0 from "../config/models.js";
 // @ts-ignore: Unused imports
 import * as domain$0 from "../domain/models.js";
 
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as $models from "./models.js";
+
 export function BuildImage(req: domain$0.BuildImageRequest): $CancellablePromise<domain$0.LogSession> {
     return $Call.ByID(367564057, req);
 }
 
 export function CheckEnvironment(): $CancellablePromise<domain$0.EnvironmentStatus> {
     return $Call.ByID(1033408069);
+}
+
+export function CheckForUpdates(): $CancellablePromise<domain$0.UpdateStatus> {
+    return $Call.ByID(3434338907);
 }
 
 export function CloseAllTerminals(): $CancellablePromise<void> {
@@ -64,6 +72,10 @@ export function DisconnectNetwork(network: string, container: string): $Cancella
     return $Call.ByID(2501917268, network, container);
 }
 
+export function DownloadUpdate(): $CancellablePromise<domain$0.UpdateStatus> {
+    return $Call.ByID(2171591141);
+}
+
 export function GetDiskUsage(): $CancellablePromise<domain$0.DiskUsageSummary> {
     return $Call.ByID(3326360904);
 }
@@ -84,6 +96,10 @@ export function GetSummary(): $CancellablePromise<domain$0.SystemSummary> {
     return $Call.ByID(1579422496);
 }
 
+export function GetUpdateStatus(): $CancellablePromise<domain$0.UpdateStatus> {
+    return $Call.ByID(1243159243);
+}
+
 export function InspectContainer(id: string): $CancellablePromise<domain$0.ContainerInspect> {
     return $Call.ByID(1851612823, id);
 }
@@ -98,6 +114,10 @@ export function InspectNetwork(name: string): $CancellablePromise<domain$0.Netwo
 
 export function InspectVolume(name: string): $CancellablePromise<domain$0.VolumeInspect> {
     return $Call.ByID(2721461378, name);
+}
+
+export function InstallUpdateAndRestart(): $CancellablePromise<void> {
+    return $Call.ByID(4152694774);
 }
 
 export function IsEngineSleeping(): $CancellablePromise<boolean> {
@@ -290,6 +310,10 @@ export function SearchRegistry(query: string): $CancellablePromise<domain$0.Regi
 
 export function SetEngineStateCallback(fn: any): $CancellablePromise<void> {
     return $Call.ByID(3955182364, fn);
+}
+
+export function SetUpdaterService(u: $models.UpdaterService | null): $CancellablePromise<void> {
+    return $Call.ByID(2560567748, u);
 }
 
 export function Shutdown(): $CancellablePromise<void> {

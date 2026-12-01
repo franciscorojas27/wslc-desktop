@@ -10,6 +10,7 @@ export interface AppSettings {
     "consoleFontSize": number;
     "closeToTray": boolean;
     "startOnLogin": boolean;
+    "autoUpdate": boolean;
     "wslcPath": string;
     "composePath": string;
 }

@@ -88,7 +88,7 @@ export function useHub() {
   const [inspectData, setInspectData] = useState<ContainerInspect | null>(null);
   const [inspectLoading, setInspectLoading] = useState(false);
   const [updateStatus, setUpdateStatus] = useState<UpdateStatus>({
-    currentVersion: "1.1.0",
+    currentVersion: "1.2.0",
     state: "idle",
   });
 

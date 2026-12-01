@@ -24,7 +24,7 @@ var assets embed.FS
 //go:embed build/appicon.png
 var trayBasePNG []byte
 
-var appVersion = "1.1.0"
+var appVersion = "1.2.0"
 
 func init() {
 	application.RegisterEvent[domain.LogLine]("hub:logs:line")
@@ -279,7 +279,8 @@ func main() {
 	bridge.mu.Unlock()
 
 	if gh, err := ghprovider.New(ghprovider.Config{
-		Repository: "franciscorojas27/wslc-desktop",
+		Repository:    "franciscorojas27/wslc-desktop",
+		ChecksumAsset: "checksums.txt",
 	}); err != nil {
 		log.Printf("updater github provider error: %v", err)
 	} else if err := app.Updater.Init(updater.Config{

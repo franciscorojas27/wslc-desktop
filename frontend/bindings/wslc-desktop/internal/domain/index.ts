@@ -46,6 +46,7 @@ export type {
     TerminalSession,
     ToolDiagnostic,
     TrayCommandEvent,
+    UpdateStatus,
     Volume,
     VolumeFileEntry,
     VolumeInspect

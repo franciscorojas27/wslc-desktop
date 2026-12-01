@@ -27,6 +27,7 @@ declare module "@wailsio/runtime" {
             "hub:terminal:closed": domain$0.TerminalClosedEvent;
             "hub:terminal:data": domain$0.TerminalOutputEvent;
             "hub:tray:command": domain$0.TrayCommandEvent;
+            "hub:update": domain$0.UpdateStatus;
         }
     }
 }

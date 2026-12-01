@@ -423,6 +423,15 @@ export interface TrayCommandEvent {
     "projectName": string;
 }
 
+export interface UpdateStatus {
+    "currentVersion": string;
+    "state": string;
+    "availableVersion"?: string;
+    "releaseName"?: string;
+    "releaseNotes"?: string;
+    "error"?: string;
+}
+
 export interface Volume {
     "name": string;
     "driver": string;
