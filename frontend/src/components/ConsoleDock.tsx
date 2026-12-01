@@ -62,15 +62,24 @@ const LIGHT_TERM_THEME = {
   background: "#fafafa",
   foreground: "#09090b",
   cursor: "#09090b",
+  cursorAccent: "#fafafa",
   selectionBackground: "rgba(9, 9, 11, 0.16)",
   black: "#09090b",
   red: "#dc2626",
-  green: "#16a34a",
-  yellow: "#ca8a04",
-  blue: "#2563eb",
-  magenta: "#9333ea",
-  cyan: "#0891b2",
-  white: "#fafafa",
+  green: "#15803d",
+  yellow: "#a16207",
+  blue: "#1d4ed8",
+  magenta: "#7e22ce",
+  cyan: "#0e7490",
+  white: "#3f3f46",
+  brightBlack: "#52525b",
+  brightRed: "#b91c1c",
+  brightGreen: "#166534",
+  brightYellow: "#854d0e",
+  brightBlue: "#1e40af",
+  brightMagenta: "#6b21a8",
+  brightCyan: "#155e75",
+  brightWhite: "#18181b",
 };
 
 interface TerminalPaneProps {
@@ -97,6 +106,7 @@ function TerminalPane({ tab, active, fontSize, theme, onSessionClosed }: Termina
       fontSize,
       fontFamily: '"JetBrains Mono", "Cascadia Code", Consolas, monospace',
       theme: theme === "light" ? LIGHT_TERM_THEME : DARK_TERM_THEME,
+      minimumContrastRatio: theme === "light" ? 4.5 : 1,
     });
     const fitAddon = new FitAddon();
     term.loadAddon(fitAddon);
@@ -177,6 +187,7 @@ function TerminalPane({ tab, active, fontSize, theme, onSessionClosed }: Termina
   useEffect(() => {
     if (termRef.current) {
       termRef.current.options.theme = theme === "light" ? LIGHT_TERM_THEME : DARK_TERM_THEME;
+      termRef.current.options.minimumContrastRatio = theme === "light" ? 4.5 : 1;
     }
   }, [theme]);
 
