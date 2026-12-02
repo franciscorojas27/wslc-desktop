@@ -26,6 +26,8 @@ export interface AppSettings {
   alertCpuPercent: number;
   alertMemPercent: number;
   alertSeconds: number;
+  autoRestartEnabled: boolean;
+  autoRestartMaxAttempts: number;
   wslcPath: string;
   composePath: string;
 }

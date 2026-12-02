@@ -1,7 +1,8 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { hubApi } from "../api/hub";
 import type { Translations } from "../i18n/translations";
-import type { Volume, VolumeFileEntry, VolumeInspect } from "../types/models";
+import type { DiskUsageSummary, Image, Volume, VolumeFileEntry, VolumeInspect } from "../types/models";
+import { formatBytes, parseSize } from "../utils/statsHistory";
 import {
   CloseIcon,
   CopyIcon,
@@ -14,6 +15,7 @@ import {
   PlusIcon,
   RefreshIcon,
   SearchIcon,
+  SparkleIcon,
   TrashIcon,
   UploadIcon,
 } from "./Icons";
@@ -21,8 +23,11 @@ import {
 interface VolumesViewProps {
   t: Translations;
   volumes: Volume[];
+  images: Image[];
+  diskUsage: DiskUsageSummary | null;
   busyKey: string | null;
   onRefresh: () => void;
+  onOpenPrune: () => void;
   onRunAction: (key: string, fn: () => Promise<unknown>, successMsg?: string) => void;
   onCopy: (text: string) => void;
   onError: (msg: string) => void;
@@ -31,8 +36,11 @@ interface VolumesViewProps {
 export function VolumesView({
   t,
   volumes,
+  images,
+  diskUsage,
   busyKey,
   onRefresh,
+  onOpenPrune,
   onRunAction,
   onCopy,
   onError,
@@ -225,6 +233,36 @@ export function VolumesView({
   const pathSegments = currentPath ? currentPath.split("/").filter(Boolean) : [];
   const parentPath = pathSegments.length > 1 ? pathSegments.slice(0, -1).join("/") : "";
 
+  const topImages = useMemo(() => {
+    return images
+      .map((img) => ({
+        name: img.reference || img.shortDigest,
+        bytes: parseSize(img.size),
+        label: img.size || "0 B",
+      }))
+      .filter((x) => x.bytes > 0)
+      .sort((a, b) => b.bytes - a.bytes)
+      .slice(0, 5);
+  }, [images]);
+
+  const topVolumes = useMemo(() => {
+    return volumes
+      .map((v) => ({
+        name: v.name,
+        bytes: parseSize(v.size),
+        label: v.size || "—",
+      }))
+      .sort((a, b) => b.bytes - a.bytes)
+      .slice(0, 5);
+  }, [volumes]);
+
+  const maxImgBytes = topImages[0]?.bytes || 1;
+  const maxVolBytes = topVolumes[0]?.bytes || 1;
+  const diskImagesBytes = diskUsage?.images.sizeBytes || images.reduce((acc, i) => acc + parseSize(i.size), 0);
+  const diskVolumesBytes = diskUsage?.volumes.sizeBytes || volumes.reduce((acc, v) => acc + parseSize(v.size), 0);
+  const diskContainersBytes = diskUsage?.containers.sizeBytes || 0;
+  const diskTotalBytes = diskImagesBytes + diskVolumesBytes + diskContainersBytes;
+
   return (
     <div>
       <div className="view-header">
@@ -246,10 +284,120 @@ export function VolumesView({
             <PlusIcon size={13} />
             {t.createVolume}
           </button>
+          <button type="button" className="btn" onClick={onOpenPrune}>
+            <SparkleIcon size={13} />
+            {t.prune}
+          </button>
           <button type="button" className="btn" onClick={onRefresh}>
             <RefreshIcon size={13} />
             {t.refresh}
           </button>
+        </div>
+      </div>
+
+      <div className="disk-panel">
+        <div className="disk-panel-head">
+          <div>
+            <div className="chart-card-title">{t.diskSpaceTitle}</div>
+            <div className="muted" style={{ fontSize: "11.5px" }}>
+              {t.diskSpaceSubtitle}
+            </div>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+            <span className="mono" style={{ fontSize: "14px", fontWeight: 600 }}>
+              {diskUsage?.totalLabel || formatBytes(diskTotalBytes)}
+            </span>
+            <button type="button" className="btn btn-sm" onClick={onOpenPrune}>
+              <SparkleIcon size={11} />
+              {t.diskCleanBtn}
+            </button>
+          </div>
+        </div>
+
+        <div className="disk-seg-bar">
+          {diskTotalBytes > 0 ? (
+            <>
+              {diskImagesBytes > 0 && (
+                <span
+                  style={{ flexGrow: diskImagesBytes, background: "#3b82f6" }}
+                  title={`${t.navImages}: ${diskUsage?.images.sizeLabel || formatBytes(diskImagesBytes)}`}
+                />
+              )}
+              {diskVolumesBytes > 0 && (
+                <span
+                  style={{ flexGrow: diskVolumesBytes, background: "#22c55e" }}
+                  title={`${t.navVolumes}: ${diskUsage?.volumes.sizeLabel || formatBytes(diskVolumesBytes)}`}
+                />
+              )}
+              {diskContainersBytes > 0 && (
+                <span
+                  style={{ flexGrow: diskContainersBytes, background: "#f59e0b" }}
+                  title={`${t.navContainers}: ${diskUsage?.containers.sizeLabel || formatBytes(diskContainersBytes)}`}
+                />
+              )}
+            </>
+          ) : (
+            <span style={{ flexGrow: 1, background: "var(--border-subtle)" }} />
+          )}
+        </div>
+
+        <div className="disk-legend">
+          <span>
+            <i className="chart-swatch" style={{ background: "#3b82f6" }} />
+            {t.navImages} ({images.length}): <strong className="mono">{diskUsage?.images.sizeLabel || formatBytes(diskImagesBytes)}</strong>
+          </span>
+          <span>
+            <i className="chart-swatch" style={{ background: "#22c55e" }} />
+            {t.navVolumes} ({volumes.length}): <strong className="mono">{diskUsage?.volumes.sizeLabel || formatBytes(diskVolumesBytes)}</strong>
+          </span>
+          <span>
+            <i className="chart-swatch" style={{ background: "#f59e0b" }} />
+            {t.navContainers}: <strong className="mono">{diskUsage?.containers.sizeLabel || formatBytes(diskContainersBytes)}</strong>
+          </span>
+        </div>
+
+        <div className="disk-bars-grid">
+          <div className="disk-bars-col">
+            <div className="disk-bars-title">{t.diskTopImages}</div>
+            {topImages.length === 0 ? (
+              <div className="muted" style={{ fontSize: "11.5px" }}>—</div>
+            ) : (
+              topImages.map((item) => (
+                <div key={item.name} className="disk-bar-row">
+                  <span className="ellipsis mono" title={item.name}>{item.name}</span>
+                  <span className="disk-bar-track">
+                    <span
+                      className="disk-bar-fill"
+                      style={{ width: `${Math.max(4, (item.bytes / maxImgBytes) * 100)}%`, background: "#3b82f6" }}
+                    />
+                  </span>
+                  <span className="mono muted">{item.label}</span>
+                </div>
+              ))
+            )}
+          </div>
+          <div className="disk-bars-col">
+            <div className="disk-bars-title">{t.diskTopVolumes}</div>
+            {topVolumes.length === 0 ? (
+              <div className="muted" style={{ fontSize: "11.5px" }}>—</div>
+            ) : (
+              topVolumes.map((item) => (
+                <div key={item.name} className="disk-bar-row">
+                  <span className="ellipsis mono" title={item.name}>{item.name}</span>
+                  <span className="disk-bar-track">
+                    <span
+                      className="disk-bar-fill"
+                      style={{
+                        width: `${item.bytes > 0 ? Math.max(4, (item.bytes / maxVolBytes) * 100) : 6}%`,
+                        background: "#22c55e",
+                      }}
+                    />
+                  </span>
+                  <span className="mono muted">{item.label}</span>
+                </div>
+              ))
+            )}
+          </div>
         </div>
       </div>
 

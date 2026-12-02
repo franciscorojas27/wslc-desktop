@@ -33,6 +33,27 @@ export interface Translations {
   healthCrashed: string;
   healthPaused: string;
   healthStopped: string;
+  settingsAutoRestartTitle: string;
+  settingsAutoRestartEnabled: string;
+  settingsAutoRestartDesc: string;
+  settingsAutoRestartMax: string;
+  logLevelAll: string;
+  logLevelError: string;
+  logLevelWarn: string;
+  copyLogs: string;
+  copyMetrics: string;
+  copiedShort: string;
+  exportCsv: string;
+  exportJson: string;
+  compareContainers: string;
+  compareTitle: string;
+  compareSubtitle: string;
+  comparePickHint: string;
+  diskSpaceTitle: string;
+  diskSpaceSubtitle: string;
+  diskCleanBtn: string;
+  diskTopImages: string;
+  diskTopVolumes: string;
   dashLive: string;
   dashWaiting: string;
   dashCpuTotal: string;
@@ -330,6 +351,27 @@ const en: Translations = {
   healthCrashed: "Crashed",
   healthPaused: "Paused",
   healthStopped: "stopped",
+  settingsAutoRestartTitle: "Auto-restart on crash",
+  settingsAutoRestartEnabled: "Automatically restart crashed containers",
+  settingsAutoRestartDesc: "Restarts containers that exit with a non-zero code or die.",
+  settingsAutoRestartMax: "Max attempts per crash",
+  logLevelAll: "All",
+  logLevelError: "Error",
+  logLevelWarn: "Warn",
+  copyLogs: "Copy",
+  copyMetrics: "Copy",
+  copiedShort: "Copied",
+  exportCsv: "CSV",
+  exportJson: "JSON",
+  compareContainers: "Compare",
+  compareTitle: "Compare containers",
+  compareSubtitle: "Select 2 or 3 running containers to overlay their metrics",
+  comparePickHint: "Select at least 2 containers above to compare.",
+  diskSpaceTitle: "Disk space breakdown",
+  diskSpaceSubtitle: "Largest images and volumes on disk",
+  diskCleanBtn: "Clean up",
+  diskTopImages: "Largest images",
+  diskTopVolumes: "Largest volumes",
   dashLive: "LIVE",
   dashWaiting: "Collecting samples…",
   dashCpuTotal: "Total CPU",
@@ -630,6 +672,27 @@ const es: Translations = {
   healthCrashed: "Caído",
   healthPaused: "Pausado",
   healthStopped: "detenidos",
+  settingsAutoRestartTitle: "Auto-reinicio ante caídas",
+  settingsAutoRestartEnabled: "Reiniciar automáticamente contenedores caídos",
+  settingsAutoRestartDesc: "Reinicia contenedores que terminen con error (código distinto de 0).",
+  settingsAutoRestartMax: "Máximo de intentos por caída",
+  logLevelAll: "Todos",
+  logLevelError: "Error",
+  logLevelWarn: "Warn",
+  copyLogs: "Copiar",
+  copyMetrics: "Copiar",
+  copiedShort: "Copiado",
+  exportCsv: "CSV",
+  exportJson: "JSON",
+  compareContainers: "Comparar",
+  compareTitle: "Comparar contenedores",
+  compareSubtitle: "Elige 2 o 3 contenedores activos para superponer sus gráficas",
+  comparePickHint: "Selecciona al menos 2 contenedores arriba para comparar.",
+  diskSpaceTitle: "Uso de espacio en disco",
+  diskSpaceSubtitle: "Imágenes y volúmenes que más espacio ocupan",
+  diskCleanBtn: "Limpiar",
+  diskTopImages: "Imágenes más pesadas",
+  diskTopVolumes: "Volúmenes más pesados",
   dashLive: "EN VIVO",
   dashWaiting: "Recolectando muestras…",
   dashCpuTotal: "CPU total",

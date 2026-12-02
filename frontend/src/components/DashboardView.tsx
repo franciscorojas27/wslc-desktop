@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Translations } from "../i18n/translations";
 import type { Container } from "../types/models";
+import { saveOrDownload, totalSamplesToCSV } from "../utils/exportData";
 import {
   findHistory,
   formatBytes,
@@ -21,7 +22,8 @@ import {
 } from "../utils/useDashboard";
 import { LineChart, RangeBar, RingGauge, Sparkline, toSeries } from "./Charts";
 import { ChartCard } from "./ContainerStatsModal";
-import { SearchIcon } from "./Icons";
+import { CompareContainersModal } from "./CompareContainersModal";
+import { DownloadIcon, LayersIcon, SearchIcon } from "./Icons";
 
 type SortKey = "cpu" | "mem" | "net";
 
@@ -69,6 +71,7 @@ export function DashboardView({
   const { favs, toggle } = useFavorites();
   const [sort, setSort] = useState<SortKey>("cpu");
   const [query, setQuery] = useState("");
+  const [compareOpen, setCompareOpen] = useState(false);
 
   const running = containers.filter((c) => c.state === "running");
   const health = computeHealth(containers);
@@ -120,11 +123,51 @@ export function DashboardView({
           <h1 className="view-title dash-title">{t.navDashboard}</h1>
           <p className="view-subtitle">{t.dashSubtitle}</p>
         </div>
-        {engineSleeping && (
-          <button type="button" className="btn btn-primary" onClick={onWakeEngine}>
-            {t.wake}
-          </button>
-        )}
+        <div style={{ display: "flex", gap: "8px", alignItems: "center", flexWrap: "wrap" }}>
+          {running.length >= 2 && (
+            <button type="button" className="btn" onClick={() => setCompareOpen(true)}>
+              <LayersIcon size={13} />
+              {t.compareContainers}
+            </button>
+          )}
+          {running.length > 0 && (
+            <>
+              <button
+                type="button"
+                className="btn"
+                onClick={() =>
+                  void saveOrDownload(
+                    `dashboard-metrics-${range}.csv`,
+                    totalSamplesToCSV(view.total),
+                    "text/csv;charset=utf-8"
+                  )
+                }
+              >
+                <DownloadIcon size={13} />
+                {t.exportCsv}
+              </button>
+              <button
+                type="button"
+                className="btn"
+                onClick={() =>
+                  void saveOrDownload(
+                    `dashboard-metrics-${range}.json`,
+                    JSON.stringify({ range, total: view.total }, null, 2),
+                    "application/json;charset=utf-8"
+                  )
+                }
+              >
+                <DownloadIcon size={13} />
+                {t.exportJson}
+              </button>
+            </>
+          )}
+          {engineSleeping && (
+            <button type="button" className="btn btn-primary" onClick={onWakeEngine}>
+              {t.wake}
+            </button>
+          )}
+        </div>
       </div>
 
       <div className={`health-card ${health.problems.length > 0 ? "has-issues" : "all-good"}`}>
@@ -371,6 +414,16 @@ export function DashboardView({
             </div>
           </div>
         </>
+      )}
+
+      {compareOpen && (
+        <CompareContainersModal
+          t={t}
+          containers={containers}
+          statsHistory={statsHistory}
+          longHistory={longHistory}
+          onClose={() => setCompareOpen(false)}
+        />
       )}
     </div>
   );

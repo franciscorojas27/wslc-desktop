@@ -69,6 +69,8 @@ export function useHub() {
     alertCpuPercent: 85,
     alertMemPercent: 85,
     alertSeconds: 30,
+    autoRestartEnabled: false,
+    autoRestartMaxAttempts: 3,
     wslcPath: "",
     composePath: "",
   });

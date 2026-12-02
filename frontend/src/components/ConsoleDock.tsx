@@ -4,6 +4,7 @@ import { FitAddon } from "@xterm/addon-fit";
 import { Terminal } from "@xterm/xterm";
 import "@xterm/xterm/css/xterm.css";
 import { hubApi } from "../api/hub";
+import { saveOrDownload } from "../utils/exportData";
 import { unwrapEventData } from "../hooks/useHub";
 import type { Translations } from "../i18n/translations";
 import type {
@@ -16,6 +17,7 @@ import {
   ClockIcon,
   CloseIcon,
   ConsoleIcon,
+  CopyIcon,
   DownloadIcon,
   LogLinesIcon,
   MaximizeIcon,
@@ -214,8 +216,39 @@ interface LogsPaneProps {
   onClear: (sessionId: string) => void;
 }
 
+type LogLevel = "all" | "error" | "warn";
+
+const ERROR_RE = /\b(error|err|fatal|panic|exception|fail(?:ed|ure)?|crit(?:ical)?)\b/i;
+const WARN_RE = /\b(warn(?:ing)?|deprecated|alert)\b/i;
+
+function detectLogLevel(line: LogLine): "error" | "warn" | "info" {
+  if (line.stream === "stderr" || ERROR_RE.test(line.text)) return "error";
+  if (WARN_RE.test(line.text)) return "warn";
+  return "info";
+}
+
+function highlightText(text: string, query: string) {
+  const q = query.trim();
+  if (!q) return text;
+  const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const parts = text.split(new RegExp(`(${escaped})`, "gi"));
+  if (parts.length <= 1) return text;
+  const lower = q.toLowerCase();
+  return parts.map((part, i) =>
+    part.toLowerCase() === lower ? (
+      <mark key={i} className="log-mark">
+        {part}
+      </mark>
+    ) : (
+      part
+    )
+  );
+}
+
 function LogsPane({ t, tab, lines, fontSize, onClear }: LogsPaneProps) {
   const [filter, setFilter] = useState("");
+  const [level, setLevel] = useState<LogLevel>("all");
+  const [copied, setCopied] = useState(false);
   const [paused, setPaused] = useState(false);
   const [showTimestamps, setShowTimestamps] = useState(true);
   const [mutedServices, setMutedServices] = useState<Record<string, boolean>>({});
@@ -235,10 +268,24 @@ function LogsPane({ t, tab, lines, fontSize, onClear }: LogsPaneProps) {
     setMutedServices((prev) => ({ ...prev, [svc]: !prev[svc] }));
   };
 
+  const levelCounts = useMemo(() => {
+    let errors = 0;
+    let warns = 0;
+    for (const line of lines) {
+      const lv = detectLogLevel(line);
+      if (lv === "error") errors++;
+      else if (lv === "warn") warns++;
+    }
+    return { errors, warns };
+  }, [lines]);
+
   const visibleLines = useMemo(() => {
     const q = filter.trim().toLowerCase();
     return lines.filter((line) => {
       if (line.serviceName && mutedServices[line.serviceName]) {
+        return false;
+      }
+      if (level !== "all" && detectLogLevel(line) !== level) {
         return false;
       }
       if (!q) {
@@ -249,7 +296,7 @@ function LogsPane({ t, tab, lines, fontSize, onClear }: LogsPaneProps) {
         (line.serviceName || "").toLowerCase().includes(q)
       );
     });
-  }, [lines, filter, mutedServices]);
+  }, [lines, filter, level, mutedServices]);
 
   useEffect(() => {
     if (!paused && bodyRef.current) {
@@ -257,8 +304,8 @@ function LogsPane({ t, tab, lines, fontSize, onClear }: LogsPaneProps) {
     }
   }, [visibleLines, paused]);
 
-  const handleExportLog = async () => {
-    const content = visibleLines
+  const formatVisibleText = () =>
+    visibleLines
       .map((line) => {
         const parts: string[] = [];
         if (showTimestamps && line.timestamp) {
@@ -271,9 +318,33 @@ function LogsPane({ t, tab, lines, fontSize, onClear }: LogsPaneProps) {
         return parts.join(" ");
       })
       .join("\n");
-    const safeName = (tab.containerName || tab.title || "logs").replace(/[^a-zA-Z0-9._-]+/g, "-");
+
+  const safeName = (tab.containerName || tab.title || "logs").replace(/[^a-zA-Z0-9._-]+/g, "-");
+
+  const handleExportLog = async () => {
+    await saveOrDownload(`${safeName}.log`, formatVisibleText(), "text/plain;charset=utf-8");
+  };
+
+  const handleExportJSON = async () => {
+    const payload = visibleLines.map((l) => ({
+      timestamp: l.timestamp,
+      stream: l.stream,
+      level: detectLogLevel(l),
+      service: l.serviceName || undefined,
+      text: l.text,
+    }));
+    await saveOrDownload(
+      `${safeName}.json`,
+      JSON.stringify(payload, null, 2),
+      "application/json;charset=utf-8"
+    );
+  };
+
+  const handleCopyLogs = async () => {
     try {
-      await hubApi.saveLogFile(`${safeName}.log`, content);
+      await hubApi.copyText(formatVisibleText());
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1600);
     } catch {
       return;
     }
@@ -289,6 +360,31 @@ function LogsPane({ t, tab, lines, fontSize, onClear }: LogsPaneProps) {
           <span className="mono muted" style={{ fontSize: "11px" }}>
             {visibleLines.length} lines
           </span>
+          <div className="log-level-seg">
+            <button
+              type="button"
+              className={`log-level-btn ${level === "all" ? "active" : ""}`}
+              onClick={() => setLevel("all")}
+            >
+              {t.logLevelAll}
+            </button>
+            <button
+              type="button"
+              className={`log-level-btn lvl-error ${level === "error" ? "active" : ""}`}
+              onClick={() => setLevel(level === "error" ? "all" : "error")}
+            >
+              {t.logLevelError}
+              {levelCounts.errors > 0 && <span className="log-level-count">{levelCounts.errors}</span>}
+            </button>
+            <button
+              type="button"
+              className={`log-level-btn lvl-warn ${level === "warn" ? "active" : ""}`}
+              onClick={() => setLevel(level === "warn" ? "all" : "warn")}
+            >
+              {t.logLevelWarn}
+              {levelCounts.warns > 0 && <span className="log-level-count">{levelCounts.warns}</span>}
+            </button>
+          </div>
           {tab.isGroup &&
             services.map((svc) => {
               const muted = !!mutedServices[svc];
@@ -306,7 +402,7 @@ function LogsPane({ t, tab, lines, fontSize, onClear }: LogsPaneProps) {
               );
             })}
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
           <input
             className="log-filter"
             placeholder={t.filterLogsPlaceholder}
@@ -321,9 +417,17 @@ function LogsPane({ t, tab, lines, fontSize, onClear }: LogsPaneProps) {
             <ClockIcon size={11} />
             {showTimestamps ? t.hideTime : t.timestamps}
           </button>
+          <button type="button" className="btn btn-sm" onClick={() => void handleCopyLogs()}>
+            <CopyIcon size={11} />
+            {copied ? t.copiedShort : t.copyLogs}
+          </button>
           <button type="button" className="btn btn-sm" onClick={() => void handleExportLog()}>
             <DownloadIcon size={11} />
             {t.exportLog}
+          </button>
+          <button type="button" className="btn btn-sm" onClick={() => void handleExportJSON()}>
+            <DownloadIcon size={11} />
+            JSON
           </button>
           <button type="button" className="btn btn-sm" onClick={() => setPaused((p) => !p)}>
             {paused ? <PlayIcon size={11} /> : <PauseIcon size={11} />}
@@ -340,30 +444,35 @@ function LogsPane({ t, tab, lines, fontSize, onClear }: LogsPaneProps) {
         {visibleLines.length === 0 ? (
           <div className="muted">Waiting for log output...</div>
         ) : (
-          visibleLines.map((line, idx) => (
-            <div
-              key={`${line.timestamp}-${idx}`}
-              className={`log-line ${tab.isGroup ? "group-log-line" : ""}`}
-              style={
-                !showTimestamps
-                  ? { gridTemplateColumns: tab.isGroup ? "92px 1fr" : "1fr" }
-                  : undefined
-              }
-            >
-              {showTimestamps && <span className="log-time">{line.timestamp}</span>}
-              {tab.isGroup && (
-                <span
-                  className="log-service-tag"
-                  style={{ color: serviceColor(line.serviceName || "svc") }}
-                >
-                  [{line.serviceName || "svc"}]
+          visibleLines.map((line, idx) => {
+            const lv = detectLogLevel(line);
+            return (
+              <div
+                key={`${line.timestamp}-${idx}`}
+                className={`log-line ${tab.isGroup ? "group-log-line" : ""} ${
+                  lv === "error" ? "log-line-error" : lv === "warn" ? "log-line-warn" : ""
+                }`}
+                style={
+                  !showTimestamps
+                    ? { gridTemplateColumns: tab.isGroup ? "92px 1fr" : "1fr" }
+                    : undefined
+                }
+              >
+                {showTimestamps && <span className="log-time">{line.timestamp}</span>}
+                {tab.isGroup && (
+                  <span
+                    className="log-service-tag"
+                    style={{ color: serviceColor(line.serviceName || "svc") }}
+                  >
+                    [{line.serviceName || "svc"}]
+                  </span>
+                )}
+                <span className={`log-text ${line.stream === "stderr" ? "stderr" : ""}`}>
+                  {highlightText(line.text, filter)}
                 </span>
-              )}
-              <span className={`log-text ${line.stream === "stderr" ? "stderr" : ""}`}>
-                {line.text}
-              </span>
-            </div>
-          ))
+              </div>
+            );
+          })
         )}
       </div>
     </>

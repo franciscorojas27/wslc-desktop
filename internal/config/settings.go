@@ -23,10 +23,12 @@ type AppSettings struct {
 	BetaChannel       bool   `json:"betaChannel"`
 	StartTab          string `json:"startTab"`
 	AlertsEnabled     bool   `json:"alertsEnabled"`
-	AlertCPUPercent   int    `json:"alertCpuPercent"`
-	AlertMemPercent   int    `json:"alertMemPercent"`
-	AlertSeconds      int    `json:"alertSeconds"`
-	WSLCPath          string `json:"wslcPath"`
+	AlertCPUPercent        int    `json:"alertCpuPercent"`
+	AlertMemPercent        int    `json:"alertMemPercent"`
+	AlertSeconds           int    `json:"alertSeconds"`
+	AutoRestartEnabled     bool   `json:"autoRestartEnabled"`
+	AutoRestartMaxAttempts int    `json:"autoRestartMaxAttempts"`
+	WSLCPath               string `json:"wslcPath"`
 	ComposePath       string `json:"composePath"`
 }
 
@@ -43,10 +45,12 @@ func DefaultSettings() AppSettings {
 		AutoUpdate:        true,
 		StartTab:          "containers",
 		AlertsEnabled:     true,
-		AlertCPUPercent:   85,
-		AlertMemPercent:   85,
-		AlertSeconds:      30,
-		WSLCPath:          "",
+		AlertCPUPercent:        85,
+		AlertMemPercent:        85,
+		AlertSeconds:           30,
+		AutoRestartEnabled:     false,
+		AutoRestartMaxAttempts: 3,
+		WSLCPath:               "",
 		ComposePath:       "",
 	}
 }
@@ -87,6 +91,9 @@ func NormalizeSettings(s AppSettings) AppSettings {
 	}
 	if s.AlertSeconds < 5 || s.AlertSeconds > 600 {
 		s.AlertSeconds = 30
+	}
+	if s.AutoRestartMaxAttempts < 1 || s.AutoRestartMaxAttempts > 20 {
+		s.AutoRestartMaxAttempts = 3
 	}
 	s.WSLCPath = strings.TrimSpace(s.WSLCPath)
 	s.ComposePath = strings.TrimSpace(s.ComposePath)

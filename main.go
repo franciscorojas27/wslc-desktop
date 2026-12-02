@@ -192,7 +192,7 @@ func main() {
 	hubSvc.SetUpdaterService(updaterSvc)
 
 	notifSvc := notifications.New()
-	statsSvc.SetAlertHooks(settingsSvc.Get, func(title, body string) {
+	sendNotif := func(title, body string) {
 		if err := notifSvc.SendNotification(notifications.NotificationOptions{
 			ID:    fmt.Sprintf("alert-%d", time.Now().UnixNano()),
 			Title: title,
@@ -200,7 +200,9 @@ func main() {
 		}); err != nil {
 			log.Printf("alert notification error: %v", err)
 		}
-	})
+	}
+	statsSvc.SetAlertHooks(settingsSvc.Get, sendNotif)
+	autoRestartSvc := services.NewAutoRestartService(settingsSvc.Get, sendNotif)
 
 	var quitting atomic.Bool
 	stopMonitor := make(chan struct{})
@@ -344,6 +346,7 @@ func main() {
 			return
 		}
 		containers, _ := hubSvc.ListContainers()
+		autoRestartSvc.Evaluate(containers, hubSvc.StartContainer)
 		stacks, _ := hubSvc.ListStacks()
 		stats, _ := hubSvc.GetStats()
 		dynTray.Refresh(settingsSvc.Get().Language, false, stacks, containers, stats)

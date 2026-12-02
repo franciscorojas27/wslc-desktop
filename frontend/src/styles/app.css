@@ -2905,3 +2905,200 @@ select {
   font-size: 11px;
   color: var(--text-secondary);
 }
+
+/* ---------- Log search, levels & highlights ---------- */
+.log-level-seg {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--bg-surface);
+  gap: 2px;
+}
+
+.log-level-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.log-level-btn:hover {
+  color: var(--text-primary);
+}
+
+.log-level-btn.active {
+  background: var(--text-primary);
+  color: var(--bg-canvas);
+}
+
+.log-level-btn.lvl-error.active {
+  background: var(--red);
+  color: #fff;
+}
+
+.log-level-btn.lvl-warn.active {
+  background: var(--amber);
+  color: #09090b;
+}
+
+.log-level-count {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  opacity: 0.85;
+}
+
+.log-line-error {
+  background: rgba(239, 68, 68, 0.08);
+}
+
+.log-line-warn {
+  background: rgba(234, 179, 8, 0.08);
+}
+
+.log-mark {
+  background: rgba(234, 179, 8, 0.35);
+  color: var(--text-primary);
+  border-radius: 2px;
+  padding: 0 2px;
+}
+
+/* ---------- Compare containers modal ---------- */
+.compare-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.compare-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.compare-chip:hover {
+  color: var(--text-primary);
+}
+
+.compare-chip.active {
+  color: var(--text-primary);
+  background: var(--bg-surface-hover);
+  font-weight: 600;
+}
+
+/* ---------- Disk space chart in Volumes ---------- */
+.disk-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background: var(--bg-surface);
+}
+
+.disk-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.disk-seg-bar {
+  display: flex;
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--border-subtle);
+  gap: 2px;
+}
+
+.disk-seg-bar span {
+  min-width: 4px;
+  transition: flex-grow 0.4s ease;
+}
+
+.disk-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
+.disk-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.disk-legend strong {
+  color: var(--text-primary);
+}
+
+.disk-bars-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 14px;
+  padding-top: 4px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.disk-bars-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.disk-bars-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.disk-bar-row {
+  display: grid;
+  grid-template-columns: minmax(90px, 1.3fr) minmax(60px, 1fr) 68px;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+}
+
+.disk-bar-row > :last-child {
+  text-align: right;
+}
+
+.disk-bar-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--border-subtle);
+  overflow: hidden;
+}
+
+.disk-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}

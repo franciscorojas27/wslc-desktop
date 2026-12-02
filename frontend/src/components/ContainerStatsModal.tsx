@@ -1,4 +1,7 @@
+import { useState } from "react";
+import { hubApi } from "../api/hub";
 import type { Translations } from "../i18n/translations";
+import { samplesToCSV, saveOrDownload } from "../utils/exportData";
 import {
   formatBytes,
   formatPerc,
@@ -10,7 +13,7 @@ import {
 } from "../utils/statsHistory";
 import { usePausable, useRangeState } from "../utils/useDashboard";
 import { LineChart, RangeBar, RingGauge, toSeries } from "./Charts";
-import { CloseIcon } from "./Icons";
+import { CloseIcon, CopyIcon, DownloadIcon } from "./Icons";
 
 interface ContainerStatsModalProps {
   t: Translations;
@@ -34,11 +37,31 @@ export function ContainerStatsModal({
   onClose,
 }: ContainerStatsModalProps) {
   const { range, setRange, paused, togglePause } = useRangeState("5m");
+  const [copied, setCopied] = useState(false);
   const now = Date.now();
   const view = usePausable({ now, data: pickRange(live, long, range, now) }, paused);
   const history = view.data;
   const from = view.now - RANGE_MS[range];
   const to = view.now;
+  const safeName = (name || shortId || "container").replace(/[^a-zA-Z0-9._-]+/g, "-");
+
+  const exportCSV = () =>
+    void saveOrDownload(`${safeName}-metrics-${range}.csv`, samplesToCSV(history), "text/csv;charset=utf-8");
+  const exportJSON = () =>
+    void saveOrDownload(
+      `${safeName}-metrics-${range}.json`,
+      JSON.stringify({ container: name, id: shortId, range, samples: history }, null, 2),
+      "application/json;charset=utf-8"
+    );
+  const copyJSON = async () => {
+    try {
+      await hubApi.copyText(JSON.stringify({ container: name, id: shortId, range, samples: history }, null, 2));
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1600);
+    } catch {
+      return;
+    }
+  };
 
   const last = live[live.length - 1];
   const cpu = history.map((s) => s.cpu);
@@ -73,15 +96,31 @@ export function ContainerStatsModal({
             <div className="dash-empty">{t.statsNotRunning}</div>
           ) : (
             <>
-              <RangeBar
-                range={range}
-                onRange={setRange}
-                paused={paused}
-                onTogglePause={togglePause}
-                pauseLabel={t.rangePause}
-                resumeLabel={t.rangeResume}
-                pausedLabel={t.rangeFrozen}
-              />
+              <div className="dash-toolbar">
+                <RangeBar
+                  range={range}
+                  onRange={setRange}
+                  paused={paused}
+                  onTogglePause={togglePause}
+                  pauseLabel={t.rangePause}
+                  resumeLabel={t.rangeResume}
+                  pausedLabel={t.rangeFrozen}
+                />
+                <div className="dash-toolbar-right">
+                  <button type="button" className="btn btn-sm" onClick={() => void copyJSON()}>
+                    <CopyIcon size={11} />
+                    {copied ? t.copiedShort : t.copyMetrics}
+                  </button>
+                  <button type="button" className="btn btn-sm" onClick={exportCSV}>
+                    <DownloadIcon size={11} />
+                    {t.exportCsv}
+                  </button>
+                  <button type="button" className="btn btn-sm" onClick={exportJSON}>
+                    <DownloadIcon size={11} />
+                    {t.exportJson}
+                  </button>
+                </div>
+              </div>
               <div className="stats-hero">
                 <RingGauge
                   value={last?.cpu ?? 0}

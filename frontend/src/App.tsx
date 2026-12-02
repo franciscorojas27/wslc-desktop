@@ -285,8 +285,11 @@ export function App() {
             <VolumesView
               t={t}
               volumes={hub.volumes}
+              images={hub.images}
+              diskUsage={hub.diskUsage}
               busyKey={hub.busyKey}
               onRefresh={() => void hub.refreshAll()}
+              onOpenPrune={() => setPruneOpen(true)}
               onRunAction={hub.runAction}
               onCopy={(text) => void hub.copyAddress(text)}
               onError={(msg) => hub.setErrorBanner(msg)}

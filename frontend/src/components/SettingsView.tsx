@@ -367,6 +367,43 @@ export function SettingsView({
         </section>
 
         <section className="settings-section">
+          <h2 className="settings-section-title">{t.settingsAutoRestartTitle}</h2>
+          <div className="settings-toggles">
+            <label className="toggle-row">
+              <div className="cell-stack">
+                <span className="item-name">{t.settingsAutoRestartEnabled}</span>
+                <span className="muted" style={{ fontSize: "11.5px" }}>
+                  {t.settingsAutoRestartDesc}
+                </span>
+              </div>
+              <input
+                type="checkbox"
+                checked={form.autoRestartEnabled}
+                onChange={(e) =>
+                  setForm((prev) => ({ ...prev, autoRestartEnabled: e.target.checked }))
+                }
+              />
+            </label>
+          </div>
+          <div className="settings-grid" style={{ marginTop: "10px", opacity: form.autoRestartEnabled ? 1 : 0.5 }}>
+            <div className="field-group">
+              <label className="field-label">{t.settingsAutoRestartMax}</label>
+              <input
+                className="field-input"
+                type="number"
+                min={1}
+                max={20}
+                disabled={!form.autoRestartEnabled}
+                value={form.autoRestartMaxAttempts}
+                onChange={(e) =>
+                  setForm((prev) => ({ ...prev, autoRestartMaxAttempts: Number(e.target.value) }))
+                }
+              />
+            </div>
+          </div>
+        </section>
+
+        <section className="settings-section">
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px" }}>
             <h2 className="settings-section-title">{t.envDiagTitle}</h2>
             <button type="button" className="btn btn-sm" onClick={onRecheckEnv}>

@@ -51,6 +51,7 @@ type trayStrings struct {
 	cancel              string
 	quit                string
 	tooltipFmt          string
+	tooltipFailedFmt    string
 	tooltipStopped      string
 }
 
@@ -88,7 +89,8 @@ func getTrayStrings(lang string) trayStrings {
 			confirm:             "Confirmar",
 			cancel:              "Cancelar",
 			quit:                "Salir",
-			tooltipFmt:          "WSLC Desktop · %d activos · %s RAM",
+			tooltipFmt:          "WSLC Desktop · %d activos · %.1f%% CPU · %s RAM",
+			tooltipFailedFmt:    "WSLC Desktop · %d fallidos · %d activos · %.1f%% CPU · %s RAM",
 			tooltipStopped:      "WSLC Desktop · Motor apagado",
 		}
 	}
@@ -124,8 +126,9 @@ func getTrayStrings(lang string) trayStrings {
 		confirm:             "Confirm",
 		cancel:              "Cancel",
 		quit:                "Quit",
-		tooltipFmt:          "WSLC Desktop · %d running · %s RAM",
-		tooltipStopped:      "WSLC Desktop · Engine stopped",
+			tooltipFmt:          "WSLC Desktop · %d running · %.1f%% CPU · %s RAM",
+			tooltipFailedFmt:    "WSLC Desktop · %d failed · %d running · %.1f%% CPU · %s RAM",
+			tooltipStopped:      "WSLC Desktop · Engine stopped",
 	}
 }
 
@@ -136,12 +139,13 @@ type dynamicTray struct {
 	hubSvc      *services.HubService
 	showWindow  func()
 	quitApp     func()
-	idleIcon    []byte
-	activeIcon  []byte
-	lastSig     string
-	lastActive  bool
-	hasIconSet  bool
-	lastTooltip string
+	idleIcon      []byte
+	activeIcon    []byte
+	errorIcon     []byte
+	lastSig       string
+	lastIconState string
+	hasIconSet    bool
+	lastTooltip   string
 }
 
 func newDynamicTray(
@@ -152,7 +156,7 @@ func newDynamicTray(
 	showWindow func(),
 	quitApp func(),
 ) *dynamicTray {
-	idle, active := buildTrayIconVariants(basePNG)
+	idle, active, errIcon := buildTrayIconVariants(basePNG)
 	return &dynamicTray{
 		app:        app,
 		tray:       tray,
@@ -161,25 +165,38 @@ func newDynamicTray(
 		quitApp:    quitApp,
 		idleIcon:   idle,
 		activeIcon: active,
+		errorIcon:  errIcon,
 	}
 }
 
 func (d *dynamicTray) Refresh(lang string, sleeping bool, stacks []domain.Stack, containers []domain.Container, stats []domain.ContainerStats) {
 	running := 0
+	failed := 0
 	if !sleeping {
 		for _, c := range containers {
-			if c.State == "running" {
+			st := strings.ToLower(c.State)
+			if st == "running" {
 				running++
+			}
+			if st == "dead" || st == "restarting" || strings.Contains(strings.ToLower(c.Status), "unhealthy") ||
+				(st == "exited" && isNonZeroExitStatus(c.Status)) {
+				failed++
 			}
 		}
 	}
 	totalMemLabel := formatTotalMemoryMB(stats)
+	totalCPU := sumTotalCPUPerc(stats)
 	tr := getTrayStrings(lang)
 
-	tooltip := fmt.Sprintf(tr.tooltipFmt, running, totalMemLabel)
-	hasActive := !sleeping && running > 0
+	tooltip := fmt.Sprintf(tr.tooltipFmt, running, totalCPU, totalMemLabel)
+	iconState := "idle"
 	if sleeping {
 		tooltip = tr.tooltipStopped
+	} else if failed > 0 {
+		iconState = "error"
+		tooltip = fmt.Sprintf(tr.tooltipFailedFmt, failed, running, totalCPU, totalMemLabel)
+	} else if running > 0 {
+		iconState = "active"
 	}
 
 	var sig strings.Builder
@@ -213,13 +230,22 @@ func (d *dynamicTray) Refresh(lang string, sleeping bool, stacks []domain.Stack,
 	d.mu.Lock()
 	defer d.mu.Unlock()
 
-	if !d.hasIconSet || d.lastActive != hasActive {
-		if hasActive && len(d.activeIcon) > 0 {
-			d.tray.SetIcon(d.activeIcon)
-		} else if len(d.idleIcon) > 0 {
-			d.tray.SetIcon(d.idleIcon)
+	if !d.hasIconSet || d.lastIconState != iconState {
+		switch iconState {
+		case "error":
+			if len(d.errorIcon) > 0 {
+				d.tray.SetIcon(d.errorIcon)
+			}
+		case "active":
+			if len(d.activeIcon) > 0 {
+				d.tray.SetIcon(d.activeIcon)
+			}
+		default:
+			if len(d.idleIcon) > 0 {
+				d.tray.SetIcon(d.idleIcon)
+			}
 		}
-		d.lastActive = hasActive
+		d.lastIconState = iconState
 		d.hasIconSet = true
 	}
 
@@ -452,39 +478,71 @@ func (d *dynamicTray) Refresh(lang string, sleeping bool, stacks []domain.Stack,
 	d.tray.SetMenu(menu)
 }
 
-func buildTrayIconVariants(basePNG []byte) ([]byte, []byte) {
+func buildTrayIconVariants(basePNG []byte) ([]byte, []byte, []byte) {
 	decoded, err := png.Decode(bytes.NewReader(basePNG))
 	if err != nil {
-		return basePNG, basePNG
+		return basePNG, basePNG, basePNG
 	}
 
-	bounds := decoded.Bounds()
-	activeImg := image.NewRGBA(image.Rect(0, 0, bounds.Dx(), bounds.Dy()))
-	draw.Draw(activeImg, activeImg.Bounds(), decoded, bounds.Min, draw.Src)
+	makeDot := func(dot color.RGBA) []byte {
+		bounds := decoded.Bounds()
+		img := image.NewRGBA(image.Rect(0, 0, bounds.Dx(), bounds.Dy()))
+		draw.Draw(img, img.Bounds(), decoded, bounds.Min, draw.Src)
 
-	w := float64(bounds.Dx())
-	h := float64(bounds.Dy())
-	cx := w * 0.78
-	cy := h * 0.78
-	outerR := w * 0.20
-	innerR := w * 0.14
+		w := float64(bounds.Dx())
+		h := float64(bounds.Dy())
+		cx := w * 0.78
+		cy := h * 0.78
+		outerR := w * 0.20
+		innerR := w * 0.14
 
-	for y := 0; y < bounds.Dy(); y++ {
-		for x := 0; x < bounds.Dx(); x++ {
-			dist := math.Hypot(float64(x)+0.5-cx, float64(y)+0.5-cy)
-			if dist <= innerR {
-				activeImg.SetRGBA(x, y, color.RGBA{16, 185, 129, 255})
-			} else if dist <= outerR {
-				activeImg.SetRGBA(x, y, color.RGBA{0, 0, 0, 255})
+		for y := 0; y < bounds.Dy(); y++ {
+			for x := 0; x < bounds.Dx(); x++ {
+				dist := math.Hypot(float64(x)+0.5-cx, float64(y)+0.5-cy)
+				if dist <= innerR {
+					img.SetRGBA(x, y, dot)
+				} else if dist <= outerR {
+					img.SetRGBA(x, y, color.RGBA{0, 0, 0, 255})
+				}
 			}
 		}
+
+		var out bytes.Buffer
+		if encErr := png.Encode(&out, img); encErr != nil {
+			return basePNG
+		}
+		return out.Bytes()
 	}
 
-	var out bytes.Buffer
-	if encErr := png.Encode(&out, activeImg); encErr != nil {
-		return basePNG, basePNG
+	active := makeDot(color.RGBA{16, 185, 129, 255})
+	errIcon := makeDot(color.RGBA{239, 68, 68, 255})
+	return basePNG, active, errIcon
+}
+
+func sumTotalCPUPerc(stats []domain.ContainerStats) float64 {
+	var sum float64
+	for _, st := range stats {
+		v, err := strconv.ParseFloat(strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(st.CPUPerc), "%")), 64)
+		if err == nil && v > 0 {
+			sum += v
+		}
 	}
-	return basePNG, out.Bytes()
+	return sum
+}
+
+func isNonZeroExitStatus(status string) bool {
+	lower := strings.ToLower(status)
+	idx := strings.Index(lower, "exited (")
+	if idx < 0 {
+		return false
+	}
+	rest := lower[idx+len("exited ("):]
+	end := strings.IndexByte(rest, ')')
+	if end <= 0 {
+		return false
+	}
+	code := strings.TrimSpace(rest[:end])
+	return code != "" && code != "0"
 }
 
 func formatTotalMemoryMB(stats []domain.ContainerStats) string {
