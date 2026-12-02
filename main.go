@@ -139,6 +139,8 @@ func (b *wailsBridge) CopyText(text string) bool {
 func (b *wailsBridge) UpdateTrayRunningCount(_ int) {}
 
 func main() {
+	sweepUpdateLeftovers()
+
 	paths, err := config.ResolvePaths()
 	if err != nil {
 		log.Fatal(err)
