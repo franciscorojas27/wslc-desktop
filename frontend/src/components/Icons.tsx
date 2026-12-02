@@ -23,6 +23,23 @@ export function BoxIcon({ size = 15 }: IconProps) {
   );
 }
 
+export function ActivityIcon({ size = 15 }: IconProps) {
+  return (
+    <svg {...baseProps(size)}>
+      <path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" />
+    </svg>
+  );
+}
+
+export function ChartIcon({ size = 14 }: IconProps) {
+  return (
+    <svg {...baseProps(size)}>
+      <path d="M3 3v16a2 2 0 0 0 2 2h16" />
+      <path d="m19 9-5 5-4-4-3 3" />
+    </svg>
+  );
+}
+
 export function LayersIcon({ size = 15 }: IconProps) {
   return (
     <svg {...baseProps(size)}>

@@ -4,7 +4,10 @@ import type { Translations } from "../i18n/translations";
 import type { Container, ContainerStats, Image, Network, RunContainerRequest } from "../types/models";
 import { formatContainerStatus } from "../utils/formatStatus";
 import { aggregateGroupMetrics } from "../utils/metrics";
+import { findHistory, type StatsSample } from "../utils/statsHistory";
+import { Sparkline } from "./Charts";
 import {
+  ChartIcon,
   ChevronDownIcon,
   ChevronRightIcon,
   CloneIcon,
@@ -41,6 +44,8 @@ interface ContainersViewProps {
   onOpenGroupLogs: (projectName: string) => void;
   onOpenTerminal: (id: string, name: string) => void;
   onOpenInspect: (id: string) => void;
+  onOpenStats: (id: string) => void;
+  statsHistory: Record<string, StatsSample[]>;
   onCopy: (text: string) => void;
   onOpenUrl: (url: string) => void;
 }
@@ -64,6 +69,8 @@ export function ContainersView({
   onOpenGroupLogs,
   onOpenTerminal,
   onOpenInspect,
+  onOpenStats,
+  statsHistory,
   onCopy,
   onOpenUrl,
 }: ContainersViewProps) {
@@ -228,10 +235,23 @@ export function ContainersView({
               </td>
               <td>
                 {isRunning && stat ? (
-                  <div className="metric-pair">
-                    <span>{stat.cpuPerc}</span>
-                    <span className="muted">{stat.memUsage}</span>
-                  </div>
+                  <button
+                    type="button"
+                    className="metric-cell-btn"
+                    title={t.statsOpen}
+                    onClick={() => onOpenStats(c.id)}
+                  >
+                    <div className="metric-pair">
+                      <span>{stat.cpuPerc}</span>
+                      <span className="muted">{stat.memUsage}</span>
+                    </div>
+                    <Sparkline
+                      values={findHistory(statsHistory, c).map((s) => s.cpu)}
+                      color="#22c55e"
+                      width={56}
+                      height={20}
+                    />
+                  </button>
                 ) : (
                   <span className="muted">—</span>
                 )}
@@ -314,6 +334,14 @@ export function ContainersView({
                       <PlayIcon />
                     </button>
                   )}
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    title={t.statsOpen}
+                    onClick={() => onOpenStats(c.id)}
+                  >
+                    <ChartIcon />
+                  </button>
                   <button
                     type="button"
                     className="icon-btn"

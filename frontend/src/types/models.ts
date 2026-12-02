@@ -1,4 +1,5 @@
 export type NavTab =
+  | "dashboard"
   | "containers"
   | "stacks"
   | "images"

@@ -1,6 +1,40 @@
 export type Language = "en" | "es";
 
 export interface Translations {
+  navDashboard: string;
+  dashSubtitle: string;
+  dashLive: string;
+  dashWaiting: string;
+  dashCpuTotal: string;
+  dashMemTotal: string;
+  dashNetRate: string;
+  dashDiskRate: string;
+  dashPids: string;
+  dashCpuHistory: string;
+  dashMemHistory: string;
+  dashNetHistory: string;
+  dashDiskHistory: string;
+  dashTopConsumers: string;
+  dashMemShare: string;
+  dashNoRunning: string;
+  dashHost: string;
+  statsTitle: string;
+  statsOpen: string;
+  statsCpu: string;
+  statsMemory: string;
+  statsNetwork: string;
+  statsDisk: string;
+  statsProcesses: string;
+  statsRx: string;
+  statsTx: string;
+  statsRead: string;
+  statsWrite: string;
+  statsPeak: string;
+  statsAvg: string;
+  statsLimit: string;
+  statsTotalRx: string;
+  statsTotalTx: string;
+  statsNotRunning: string;
   navContainers: string;
   navStacks: string;
   navImages: string;
@@ -234,6 +268,40 @@ export interface Translations {
 }
 
 const en: Translations = {
+  navDashboard: "Dashboard",
+  dashSubtitle: "Real-time telemetry across every running container",
+  dashLive: "LIVE",
+  dashWaiting: "Collecting samples…",
+  dashCpuTotal: "Total CPU",
+  dashMemTotal: "Total memory",
+  dashNetRate: "Network I/O",
+  dashDiskRate: "Disk I/O",
+  dashPids: "Processes",
+  dashCpuHistory: "CPU by container",
+  dashMemHistory: "Memory by container",
+  dashNetHistory: "Network throughput",
+  dashDiskHistory: "Disk throughput",
+  dashTopConsumers: "Top consumers",
+  dashMemShare: "Memory share",
+  dashNoRunning: "No running containers. Start one to see live metrics.",
+  dashHost: "of host",
+  statsTitle: "Metrics",
+  statsOpen: "Metrics & charts",
+  statsCpu: "CPU",
+  statsMemory: "Memory",
+  statsNetwork: "Network",
+  statsDisk: "Disk I/O",
+  statsProcesses: "Processes",
+  statsRx: "RX",
+  statsTx: "TX",
+  statsRead: "Read",
+  statsWrite: "Write",
+  statsPeak: "Peak",
+  statsAvg: "Avg",
+  statsLimit: "Limit",
+  statsTotalRx: "Total received",
+  statsTotalTx: "Total sent",
+  statsNotRunning: "Container is not running — no live metrics.",
   navContainers: "Containers",
   navStacks: "Stacks",
   navImages: "Images",
@@ -470,6 +538,40 @@ const en: Translations = {
 };
 
 const es: Translations = {
+  navDashboard: "Dashboard",
+  dashSubtitle: "Telemetría en tiempo real de todos los contenedores activos",
+  dashLive: "EN VIVO",
+  dashWaiting: "Recolectando muestras…",
+  dashCpuTotal: "CPU total",
+  dashMemTotal: "Memoria total",
+  dashNetRate: "Red E/S",
+  dashDiskRate: "Disco E/S",
+  dashPids: "Procesos",
+  dashCpuHistory: "CPU por contenedor",
+  dashMemHistory: "Memoria por contenedor",
+  dashNetHistory: "Tráfico de red",
+  dashDiskHistory: "Tráfico de disco",
+  dashTopConsumers: "Mayores consumidores",
+  dashMemShare: "Reparto de memoria",
+  dashNoRunning: "No hay contenedores activos. Inicia uno para ver métricas en vivo.",
+  dashHost: "del host",
+  statsTitle: "Métricas",
+  statsOpen: "Métricas y gráficas",
+  statsCpu: "CPU",
+  statsMemory: "Memoria",
+  statsNetwork: "Red",
+  statsDisk: "Disco E/S",
+  statsProcesses: "Procesos",
+  statsRx: "RX",
+  statsTx: "TX",
+  statsRead: "Lectura",
+  statsWrite: "Escritura",
+  statsPeak: "Pico",
+  statsAvg: "Prom",
+  statsLimit: "Límite",
+  statsTotalRx: "Total recibido",
+  statsTotalTx: "Total enviado",
+  statsNotRunning: "El contenedor no está corriendo — sin métricas en vivo.",
   navContainers: "Contenedores",
   navStacks: "Stacks",
   navImages: "Imágenes",

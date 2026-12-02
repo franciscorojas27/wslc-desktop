@@ -24,6 +24,13 @@ import type {
   UpdateStatus,
   Volume,
 } from "../types/models";
+import {
+  HISTORY_LIMIT,
+  statKey,
+  toSample,
+  type StatsSample,
+  type TotalSample,
+} from "../utils/statsHistory";
 
 const MAX_LOG_LINES = 2500;
 
@@ -67,6 +74,9 @@ export function useHub() {
   });
   const [containers, setContainers] = useState<Container[]>([]);
   const [statsByContainer, setStatsByContainer] = useState<Record<string, ContainerStats>>({});
+  const [statsHistory, setStatsHistory] = useState<Record<string, StatsSample[]>>({});
+  const [totalHistory, setTotalHistory] = useState<TotalSample[]>([]);
+  const historyRef = useRef<Record<string, StatsSample[]>>({});
   const [stacks, setStacks] = useState<Stack[]>([]);
   const [images, setImages] = useState<Image[]>([]);
   const [volumes, setVolumes] = useState<Volume[]>([]);
@@ -400,6 +410,45 @@ export function useHub() {
         }
       }
       setStatsByContainer(next);
+
+      const now = Date.now();
+      const prevHist = historyRef.current;
+      const nextHist: Record<string, StatsSample[]> = {};
+      const total: TotalSample = {
+        t: now,
+        cpu: 0,
+        mem: 0,
+        memLimit: 0,
+        rxRate: 0,
+        txRate: 0,
+        readRate: 0,
+        writeRate: 0,
+        pids: 0,
+        running: snap.items.length,
+      };
+      for (const item of snap.items) {
+        const key = statKey(item);
+        const old = prevHist[key] || [];
+        const sample = toSample(item, now, old[old.length - 1]);
+        const arr = old.length >= HISTORY_LIMIT ? old.slice(1) : old.slice();
+        arr.push(sample);
+        nextHist[key] = arr;
+        total.cpu += sample.cpu;
+        total.mem += sample.mem;
+        total.memLimit = Math.max(total.memLimit, sample.memLimit);
+        total.rxRate += sample.rxRate;
+        total.txRate += sample.txRate;
+        total.readRate += sample.readRate;
+        total.writeRate += sample.writeRate;
+        total.pids += sample.pids;
+      }
+      historyRef.current = nextHist;
+      setStatsHistory(nextHist);
+      setTotalHistory((prev) => {
+        const arr = prev.length >= HISTORY_LIMIT ? prev.slice(1) : prev.slice();
+        arr.push(total);
+        return arr;
+      });
     });
 
     const offRefresh = Events.On("hub:refresh", () => {
@@ -686,6 +735,8 @@ export function useHub() {
     summary,
     containers,
     statsByContainer,
+    statsHistory,
+    totalHistory,
     stacks,
     images,
     volumes,

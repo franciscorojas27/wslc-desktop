@@ -3,6 +3,9 @@ import { hubApi } from "./api/hub";
 import { CommandPaletteModal } from "./components/CommandPaletteModal";
 import { ConsoleDock } from "./components/ConsoleDock";
 import { ContainersView } from "./components/ContainersView";
+import { ContainerStatsModal } from "./components/ContainerStatsModal";
+import { DashboardView } from "./components/DashboardView";
+import { findHistory } from "./utils/statsHistory";
 import { CloseIcon, ConsoleIcon, DownloadIcon, PowerIcon, RefreshIcon } from "./components/Icons";
 import { ImagesView } from "./components/ImagesView";
 import { InspectDrawer } from "./components/InspectDrawer";
@@ -25,6 +28,7 @@ export function App() {
   const [pruneResult, setPruneResult] = useState<PruneSummary | null>(null);
   const [shutdownConfirmOpen, setShutdownConfirmOpen] = useState(false);
   const [updateModalOpen, setUpdateModalOpen] = useState(false);
+  const [statsContainerId, setStatsContainerId] = useState<string | null>(null);
   const [systemPrefersDark, setSystemPrefersDark] = useState<boolean>(() =>
     typeof window !== "undefined"
       ? window.matchMedia("(prefers-color-scheme: dark)").matches
@@ -191,6 +195,18 @@ export function App() {
             </div>
           )}
 
+          {activeTab === "dashboard" && (
+            <DashboardView
+              t={t}
+              containers={hub.containers}
+              statsHistory={hub.statsHistory}
+              totalHistory={hub.totalHistory}
+              engineSleeping={hub.engineSleeping}
+              onWakeEngine={() => void hub.wakeEngine()}
+              onOpenStats={setStatsContainerId}
+            />
+          )}
+
           {activeTab === "containers" && (
             <ContainersView
               t={t}
@@ -209,6 +225,8 @@ export function App() {
               onOpenGroupLogs={(proj) => void hub.openGroupLogs(proj)}
               onOpenTerminal={(id, name) => void hub.openTerminal(id, name)}
               onOpenInspect={(id) => void hub.openInspect(id)}
+              onOpenStats={setStatsContainerId}
+              statsHistory={hub.statsHistory}
               onCopy={(text) => void hub.copyAddress(text)}
               onOpenUrl={(url) => void hub.openPortUrl(url)}
             />
@@ -606,6 +624,23 @@ export function App() {
           </div>
         </div>
       )}
+
+      {statsContainerId &&
+        (() => {
+          const c = hub.containers.find((x) => x.id === statsContainerId);
+          if (!c) return null;
+          return (
+            <ContainerStatsModal
+              t={t}
+              name={c.name || c.shortId}
+              shortId={c.shortId}
+              image={c.image}
+              isRunning={c.state === "running"}
+              history={findHistory(hub.statsHistory, c)}
+              onClose={() => setStatsContainerId(null)}
+            />
+          );
+        })()}
 
       {hub.toast && <div className="toast">{hub.toast}</div>}
     </div>

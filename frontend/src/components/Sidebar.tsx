@@ -1,6 +1,7 @@
 import type { Translations } from "../i18n/translations";
 import type { NavTab, SystemSummary } from "../types/models";
 import {
+  ActivityIcon,
   BoxIcon,
   CloudIcon,
   DatabaseIcon,
@@ -40,6 +41,11 @@ export function Sidebar({
     count?: string;
     highlight?: boolean;
   }[] = [
+    {
+      id: "dashboard",
+      label: t.navDashboard,
+      icon: <ActivityIcon />,
+    },
     {
       id: "containers",
       label: t.navContainers,
