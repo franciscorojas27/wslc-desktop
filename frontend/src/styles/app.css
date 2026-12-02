@@ -2478,3 +2478,66 @@ select {
   font-weight: 600;
   color: var(--text-primary);
 }
+
+/* ---------- Metrics polish ---------- */
+.dash-kpi::after {
+  display: none;
+}
+
+.dash-kpi {
+  background:
+    radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 62%),
+    var(--bg-surface);
+}
+
+.dash-kpi > * {
+  position: relative;
+  z-index: 1;
+}
+
+.dash-kpi-head {
+  color: var(--text-secondary);
+}
+
+.dash-kpi strong,
+.stats-kpi strong,
+.chart-card-value,
+.top-row,
+.top-name,
+.mem-legend-row,
+.ring-center strong {
+  color: var(--text-primary);
+}
+
+.dash-kpi-sub,
+.stats-kpi span,
+.ring-center span {
+  color: var(--text-secondary);
+}
+
+.mem-legend-row .muted,
+.top-val.muted {
+  color: var(--text-secondary);
+}
+
+.chart-wrap svg text.chart-axis {
+  fill: var(--text-secondary);
+  font-size: 10.5px;
+}
+
+.ring-gauge {
+  margin: 8px;
+  box-sizing: content-box;
+}
+
+.ring-gauge svg {
+  overflow: visible;
+}
+
+.ring-center {
+  z-index: 1;
+}
+
+.stats-hero {
+  background: var(--bg-surface);
+}

@@ -50,7 +50,6 @@ export function ContainerStatsModal({
                 {shortId} · {image}
               </div>
             </div>
-            {isRunning && <span className="live-badge">{t.dashLive}</span>}
           </div>
           <button type="button" className="icon-btn" onClick={onClose}>
             <CloseIcon />

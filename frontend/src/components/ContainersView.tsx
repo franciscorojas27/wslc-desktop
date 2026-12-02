@@ -337,14 +337,6 @@ export function ContainersView({
                   <button
                     type="button"
                     className="icon-btn"
-                    title={t.statsOpen}
-                    onClick={() => onOpenStats(c.id)}
-                  >
-                    <ChartIcon />
-                  </button>
-                  <button
-                    type="button"
-                    className="icon-btn"
                     title="Live logs"
                     onClick={() => onOpenLogs(c.id, c.name || c.shortId)}
                   >
@@ -371,7 +363,7 @@ export function ContainersView({
                     onClick={(e) => {
                       const rect = e.currentTarget.getBoundingClientRect();
                       const menuWidth = 176;
-                      const menuHeight = 160;
+                      const menuHeight = 200;
                       const x = Math.max(8, Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 8));
                       const y =
                         rect.bottom + menuHeight > window.innerHeight
@@ -600,6 +592,18 @@ export function ContainersView({
             style={{ left: `${openMenu.x}px`, top: `${openMenu.y}px` }}
             onClick={(e) => e.stopPropagation()}
           >
+            <button
+              type="button"
+              className="row-menu-item"
+              onClick={() => {
+                const c = openMenu.container;
+                setOpenMenu(null);
+                onOpenStats(c.id);
+              }}
+            >
+              <ChartIcon size={13} />
+              <span>{t.statsOpen}</span>
+            </button>
             <button
               type="button"
               className="row-menu-item"

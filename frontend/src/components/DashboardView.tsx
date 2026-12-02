@@ -72,7 +72,6 @@ export function DashboardView({
         <div className="view-title-group">
           <h1 className="view-title dash-title">
             {t.navDashboard}
-            {!engineSleeping && running.length > 0 && <span className="live-badge">{t.dashLive}</span>}
           </h1>
           <p className="view-subtitle">{t.dashSubtitle}</p>
         </div>
