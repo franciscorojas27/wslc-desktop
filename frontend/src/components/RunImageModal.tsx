@@ -2,7 +2,33 @@ import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { hubApi } from "../api/hub";
 import type { Translations } from "../i18n/translations";
 import type { Image, Network, RunContainerRequest } from "../types/models";
-import { ChevronDownIcon, ChevronRightIcon, CloseIcon, PlayIcon } from "./Icons";
+import { ChevronDownIcon, ChevronRightIcon, CloseIcon, PlayIcon, PlusIcon, TrashIcon } from "./Icons";
+
+interface RunTemplate {
+  id: string;
+  label: string;
+  req: RunContainerRequest;
+}
+
+const TEMPLATES_KEY = "wslc.runTemplates.v1";
+
+function loadTemplates(): RunTemplate[] {
+  try {
+    const raw = localStorage.getItem(TEMPLATES_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveTemplates(list: RunTemplate[]) {
+  try {
+    localStorage.setItem(TEMPLATES_KEY, JSON.stringify(list));
+  } catch {
+    /* ignore */
+  }
+}
 
 interface RunImageModalProps {
   t: Translations;
@@ -60,6 +86,9 @@ export function RunImageModal({
   const [cpus, setCpus] = useState(initialRequest?.cpus ?? "");
   const [submitting, setSubmitting] = useState(false);
   const [modalError, setModalError] = useState("");
+  const [templates, setTemplates] = useState<RunTemplate[]>(loadTemplates);
+  const [savingTemplate, setSavingTemplate] = useState(false);
+  const [templateName, setTemplateName] = useState("");
   const advancedRef = useRef<HTMLDivElement | null>(null);
   const bodyRef = useRef<HTMLDivElement | null>(null);
 
@@ -176,6 +205,63 @@ export function RunImageModal({
     setPortsText(next.join("\n"));
   };
 
+  const buildCurrentRequest = (): RunContainerRequest => ({
+    image: image.trim(),
+    name: name.trim(),
+    network,
+    ports: splitLines(portsText),
+    volumes: splitLines(volumesText),
+    env: splitLines(envText),
+    command: command.trim(),
+    restart: autoRemove ? "no" : restart,
+    autoRemove,
+    entrypoint: entrypoint.trim(),
+    workdir: workdir.trim(),
+    labels: splitLines(labelsText),
+    memory: memory.trim(),
+    cpus: cpus.trim(),
+  });
+
+  const applyTemplate = (tpl: RunTemplate) => {
+    const r = tpl.req;
+    if (allowEditImage && r.image) setImage(r.image);
+    setName(r.name || "");
+    setNetwork(r.network || "default");
+    setPortsText((r.ports || []).join("\n"));
+    setVolumesText((r.volumes || []).join("\n"));
+    setEnvText((r.env || []).join("\n"));
+    setCommand(r.command || "");
+    setRestart(r.restart || "no");
+    setAutoRemove(Boolean(r.autoRemove));
+    setEntrypoint(r.entrypoint || "");
+    setWorkdir(r.workdir || "");
+    setLabelsText((r.labels || []).join("\n"));
+    setMemory(r.memory || "");
+    setCpus(r.cpus || "");
+    if (r.entrypoint || r.workdir || (r.labels && r.labels.length > 0) || r.memory || r.cpus) {
+      setAdvancedOpen(true);
+    }
+  };
+
+  const handleSaveTemplate = () => {
+    const label = templateName.trim() || name.trim() || image.trim();
+    if (!label) return;
+    const next: RunTemplate[] = [
+      { id: `${Date.now()}`, label, req: buildCurrentRequest() },
+      ...templates.filter((x) => x.label.toLowerCase() !== label.toLowerCase()),
+    ].slice(0, 20);
+    setTemplates(next);
+    saveTemplates(next);
+    setTemplateName("");
+    setSavingTemplate(false);
+  };
+
+  const handleDeleteTemplate = (id: string) => {
+    const next = templates.filter((x) => x.id !== id);
+    setTemplates(next);
+    saveTemplates(next);
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     const targetImage = image.trim();
@@ -185,22 +271,7 @@ export function RunImageModal({
     setModalError("");
     setSubmitting(true);
     try {
-      await onSubmit({
-        image: targetImage,
-        name: name.trim(),
-        network,
-        ports: splitLines(portsText),
-        volumes: splitLines(volumesText),
-        env: splitLines(envText),
-        command: command.trim(),
-        restart: autoRemove ? "no" : restart,
-        autoRemove,
-        entrypoint: entrypoint.trim(),
-        workdir: workdir.trim(),
-        labels: splitLines(labelsText),
-        memory: memory.trim(),
-        cpus: cpus.trim(),
-      });
+      await onSubmit(buildCurrentRequest());
     } catch (err) {
       setModalError(err instanceof Error ? err.message : String(err));
       if (bodyRef.current) {
@@ -224,6 +295,79 @@ export function RunImageModal({
         </div>
 
         <div ref={bodyRef} className="modal-body">
+          <div className="run-templates-bar">
+            <div className="run-templates-head">
+              <span className="field-label" style={{ margin: 0 }}>{t.templatesTitle}</span>
+              {!savingTemplate ? (
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => {
+                    setTemplateName(name.trim() || image.trim().split(":")[0] || "");
+                    setSavingTemplate(true);
+                  }}
+                >
+                  <PlusIcon size={11} />
+                  {t.templatesSaveBtn}
+                </button>
+              ) : (
+                <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
+                  <input
+                    className="field-input"
+                    style={{ height: "26px", fontSize: "12px", width: "160px" }}
+                    placeholder={t.templatesNamePlaceholder}
+                    value={templateName}
+                    onChange={(e) => setTemplateName(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        handleSaveTemplate();
+                      }
+                    }}
+                  />
+                  <button type="button" className="btn btn-sm btn-primary" onClick={handleSaveTemplate}>
+                    {t.composeSaveOnly}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={() => setSavingTemplate(false)}
+                  >
+                    {t.cancel}
+                  </button>
+                </div>
+              )}
+            </div>
+            {templates.length > 0 ? (
+              <div className="run-templates-list">
+                {templates.map((tpl) => (
+                  <div key={tpl.id} className="template-chip">
+                    <button
+                      type="button"
+                      className="template-chip-apply"
+                      title={tpl.req.image}
+                      onClick={() => applyTemplate(tpl)}
+                    >
+                      {tpl.label}
+                    </button>
+                    <button
+                      type="button"
+                      className="template-chip-del"
+                      title={t.templatesDelete}
+                      onClick={() => handleDeleteTemplate(tpl.id)}
+                    >
+                      <TrashIcon size={10} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="muted" style={{ fontSize: "11px" }}>
+                {t.templatesEmpty}
+              </div>
+            )}
+          </div>
+
           {modalError && (
             <div className="banner error" style={{ marginBottom: 0 }}>
               <span style={{ wordBreak: "break-word" }}>{modalError}</span>

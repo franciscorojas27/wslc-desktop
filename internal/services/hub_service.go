@@ -304,6 +304,16 @@ func (h *HubService) SaveStackEnv(id string, content string, recreate bool) erro
 	return h.stacks.SaveEnvFile(ctx, id, content, recreate)
 }
 
+func (h *HubService) ReadStackCompose(id string) (domain.StackEnvFile, error) {
+	return h.stacks.ReadComposeFile(id)
+}
+
+func (h *HubService) SaveStackCompose(id string, content string, applyUp bool) error {
+	ctx, cancel := h.commandContext(10 * time.Minute)
+	defer cancel()
+	return h.stacks.SaveComposeFile(ctx, id, content, applyUp)
+}
+
 func (h *HubService) StackUp(id string, rebuild bool) error {
 	h.wakeIfSleeping()
 	ctx, cancel := h.commandContext(10 * time.Minute)

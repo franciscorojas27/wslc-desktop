@@ -4,7 +4,9 @@ import type { Translations } from "../i18n/translations";
 import type { ContainerStats, Stack, StackEnvFile } from "../types/models";
 import { formatContainerStatus } from "../utils/formatStatus";
 import { aggregateGroupMetrics } from "../utils/metrics";
+import type { StatsSample } from "../utils/statsHistory";
 import {
+  ChartIcon,
   ChevronDownIcon,
   ChevronRightIcon,
   CodeIcon,
@@ -20,12 +22,16 @@ import {
   StopIcon,
   TrashIcon,
 } from "./Icons";
+import { ComposeEditorModal } from "./ComposeEditorModal";
 import { StackEnvModal } from "./StackEnvModal";
+import { StackStatsModal } from "./StackStatsModal";
 
 interface StacksViewProps {
   t: Translations;
   stacks: Stack[];
   statsByContainer: Record<string, ContainerStats>;
+  statsHistory: Record<string, StatsSample[]>;
+  longHistory: Record<string, StatsSample[]>;
   busyKey: string | null;
   engineSleeping: boolean;
   onWakeEngine: () => void;
@@ -43,6 +49,8 @@ export function StacksView({
   t,
   stacks,
   statsByContainer,
+  statsHistory,
+  longHistory,
   busyKey,
   engineSleeping,
   onWakeEngine,
@@ -59,6 +67,11 @@ export function StacksView({
     stackName: string;
     envFile: StackEnvFile;
   } | null>(null);
+  const [editingCompose, setEditingCompose] = useState<{
+    stackName: string;
+    file: StackEnvFile;
+  } | null>(null);
+  const [statsStack, setStatsStack] = useState<Stack | null>(null);
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [openMenu, setOpenMenu] = useState<{
     stack: Stack;
@@ -74,6 +87,15 @@ export function StacksView({
     try {
       const envFile = await hubApi.readStackEnv(stack.id);
       setEditingEnv({ stackName: stack.name, envFile });
+    } catch (err) {
+      onError(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  const openComposeEditor = async (stack: Stack) => {
+    try {
+      const file = await hubApi.readStackCompose(stack.id);
+      setEditingCompose({ stackName: stack.name, file });
     } catch (err) {
       onError(err instanceof Error ? err.message : String(err));
     }
@@ -199,6 +221,15 @@ export function StacksView({
                   </button>
 
                   <div className="stack-actions">
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      title={t.stackMetricsTitle}
+                      onClick={() => setStatsStack(stack)}
+                    >
+                      <ChartIcon size={12} />
+                      {t.statsTitle}
+                    </button>
                     <button
                       type="button"
                       className="btn btn-sm"
@@ -571,6 +602,18 @@ export function StacksView({
                   onClick={() => {
                     const st = openMenu.stack;
                     setOpenMenu(null);
+                    void openComposeEditor(st);
+                  }}
+                >
+                  <FileTextIcon size={13} />
+                  <span>{t.editCompose}</span>
+                </button>
+                <button
+                  type="button"
+                  className="row-menu-item"
+                  onClick={() => {
+                    const st = openMenu.stack;
+                    setOpenMenu(null);
                     void openEnvEditor(st);
                   }}
                 >
@@ -617,6 +660,36 @@ export function StacksView({
               recreate ? "Saved .env and recreated stack" : "Saved .env file"
             );
           }}
+        />
+      )}
+      {editingCompose && (
+        <ComposeEditorModal
+          t={t}
+          stackName={editingCompose.stackName}
+          file={editingCompose.file}
+          busy={busyKey === `s:${editingCompose.file.stackId}:compose`}
+          onClose={() => setEditingCompose(null)}
+          onSave={(content, applyUp) => {
+            const stackId = editingCompose.file.stackId;
+            onRunAction(
+              `s:${stackId}:compose`,
+              async () => {
+                await hubApi.saveStackCompose(stackId, content, applyUp);
+                setEditingCompose(null);
+              },
+              applyUp ? "Saved compose file and ran Up" : "Saved compose file"
+            );
+          }}
+        />
+      )}
+
+      {statsStack && (
+        <StackStatsModal
+          t={t}
+          stack={statsStack}
+          statsHistory={statsHistory}
+          longHistory={longHistory}
+          onClose={() => setStatsStack(null)}
         />
       )}
     </div>

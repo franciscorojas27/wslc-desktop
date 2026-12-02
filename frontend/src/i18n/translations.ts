@@ -54,6 +54,20 @@ export interface Translations {
   diskCleanBtn: string;
   diskTopImages: string;
   diskTopVolumes: string;
+  stackMetricsTitle: string;
+  stackByService: string;
+  editCompose: string;
+  composeEditorTitle: string;
+  composeTabEdit: string;
+  composeTabDiff: string;
+  composeNoChanges: string;
+  composeSaveOnly: string;
+  composeSaveAndUp: string;
+  templatesTitle: string;
+  templatesSaveBtn: string;
+  templatesNamePlaceholder: string;
+  templatesEmpty: string;
+  templatesDelete: string;
   dashLive: string;
   dashWaiting: string;
   dashCpuTotal: string;
@@ -372,6 +386,20 @@ const en: Translations = {
   diskCleanBtn: "Clean up",
   diskTopImages: "Largest images",
   diskTopVolumes: "Largest volumes",
+  stackMetricsTitle: "Stack metrics",
+  stackByService: "by service",
+  editCompose: "Edit docker-compose.yml",
+  composeEditorTitle: "Compose editor",
+  composeTabEdit: "Editor",
+  composeTabDiff: "Visual diff",
+  composeNoChanges: "No changes yet. Edit the compose file to preview the diff.",
+  composeSaveOnly: "Save",
+  composeSaveAndUp: "Save & Up",
+  templatesTitle: "Templates",
+  templatesSaveBtn: "Save as template",
+  templatesNamePlaceholder: "Template name…",
+  templatesEmpty: "Save your current configuration to reuse it later in 1 click.",
+  templatesDelete: "Delete template",
   dashLive: "LIVE",
   dashWaiting: "Collecting samples…",
   dashCpuTotal: "Total CPU",
@@ -693,6 +721,20 @@ const es: Translations = {
   diskCleanBtn: "Limpiar",
   diskTopImages: "Imágenes más pesadas",
   diskTopVolumes: "Volúmenes más pesados",
+  stackMetricsTitle: "Métricas del stack",
+  stackByService: "por servicio",
+  editCompose: "Editar docker-compose.yml",
+  composeEditorTitle: "Editor de Compose",
+  composeTabEdit: "Editor",
+  composeTabDiff: "Diff visual",
+  composeNoChanges: "Sin cambios todavía. Edita el archivo compose para ver el diff.",
+  composeSaveOnly: "Guardar",
+  composeSaveAndUp: "Guardar y Up",
+  templatesTitle: "Plantillas",
+  templatesSaveBtn: "Guardar plantilla",
+  templatesNamePlaceholder: "Nombre de la plantilla…",
+  templatesEmpty: "Guarda tu configuración actual para reutilizarla en 1 clic.",
+  templatesDelete: "Eliminar plantilla",
   dashLive: "EN VIVO",
   dashWaiting: "Recolectando muestras…",
   dashCpuTotal: "CPU total",

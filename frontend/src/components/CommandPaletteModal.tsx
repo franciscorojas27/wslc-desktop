@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import type { Translations } from "../i18n/translations";
 import type { Container, Image, NavTab, Stack } from "../types/models";
 import {
+  ActivityIcon,
   BoxIcon,
+  ChartIcon,
   ConsoleIcon,
   GlobeIcon,
   LayersIcon,
@@ -48,6 +50,7 @@ interface CommandPaletteModalProps {
   onStartContainer: (id: string, name: string) => void;
   onOpenTerminal: (id: string, name: string) => void;
   onOpenInspect: (id: string) => void;
+  onOpenStats: (id: string) => void;
   onClose: () => void;
 }
 
@@ -74,6 +77,7 @@ export function CommandPaletteModal({
   onStartContainer,
   onOpenTerminal,
   onOpenInspect,
+  onOpenStats,
   onClose,
 }: CommandPaletteModalProps) {
   const [query, setQuery] = useState("");
@@ -122,6 +126,14 @@ export function CommandPaletteModal({
           run: () => onStartContainer(c.id, c.name || c.shortId),
         });
       }
+      list.push({
+        id: `c-stats-${c.id}`,
+        group: t.paletteContainers,
+        label: `${t.statsTitle} · ${c.name || c.shortId}`,
+        subtitle: `${t.statsOpen} · ${c.image}`,
+        icon: <ChartIcon size={14} />,
+        run: () => onOpenStats(c.id),
+      });
       list.push({
         id: `c-inspect-${c.id}`,
         group: t.paletteContainers,
@@ -222,6 +234,15 @@ export function CommandPaletteModal({
 
     list.push(
       {
+        id: "nav-dashboard",
+        group: t.paletteNavigation,
+        label: t.navDashboard,
+        subtitle: t.dashSubtitle,
+        shortcut: "Alt+1",
+        icon: <ActivityIcon size={14} />,
+        run: () => onNavigate("dashboard"),
+      },
+      {
         id: "nav-containers",
         group: t.paletteNavigation,
         label: t.navContainers,
@@ -314,6 +335,7 @@ export function CommandPaletteModal({
     onStartContainer,
     onOpenTerminal,
     onOpenInspect,
+    onOpenStats,
   ]);
 
   const filtered = useMemo(() => {

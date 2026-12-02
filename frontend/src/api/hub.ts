@@ -69,6 +69,9 @@ export const hubApi = {
   readStackEnv: (id: string) => invoke<StackEnvFile>("ReadStackEnv", id),
   saveStackEnv: (id: string, content: string, recreate: boolean) =>
     invoke<void>("SaveStackEnv", id, content, recreate),
+  readStackCompose: (id: string) => invoke<StackEnvFile>("ReadStackCompose", id),
+  saveStackCompose: (id: string, content: string, applyUp: boolean) =>
+    invoke<void>("SaveStackCompose", id, content, applyUp),
   stackUp: (id: string, rebuild: boolean) => invoke<void>("StackUp", id, rebuild),
   stackDown: (id: string) => invoke<void>("StackDown", id),
   stackRestart: (id: string) => invoke<void>("StackRestart", id),

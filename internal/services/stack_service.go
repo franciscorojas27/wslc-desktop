@@ -111,6 +111,49 @@ func (s *StackService) SaveEnvFile(ctx context.Context, id string, content strin
 	return nil
 }
 
+func (s *StackService) ReadComposeFile(id string) (domain.StackEnvFile, error) {
+	rec, err := s.store.Get(strings.TrimSpace(id))
+	if err != nil {
+		return domain.StackEnvFile{}, err
+	}
+	composePath := strings.TrimSpace(rec.ComposeFile)
+	if composePath == "" {
+		composePath = filepath.Join(rec.Directory, "docker-compose.yml")
+	} else if !filepath.IsAbs(composePath) {
+		composePath = filepath.Join(rec.Directory, composePath)
+	}
+	raw, err := os.ReadFile(composePath)
+	if err != nil {
+		return domain.StackEnvFile{}, err
+	}
+	return domain.StackEnvFile{
+		StackID: rec.ID,
+		Path:    composePath,
+		Content: string(raw),
+		Exists:  true,
+	}, nil
+}
+
+func (s *StackService) SaveComposeFile(ctx context.Context, id string, content string, applyUp bool) error {
+	rec, err := s.store.Get(strings.TrimSpace(id))
+	if err != nil {
+		return err
+	}
+	composePath := strings.TrimSpace(rec.ComposeFile)
+	if composePath == "" {
+		composePath = filepath.Join(rec.Directory, "docker-compose.yml")
+	} else if !filepath.IsAbs(composePath) {
+		composePath = filepath.Join(rec.Directory, composePath)
+	}
+	if err := os.WriteFile(composePath, []byte(content), 0o644); err != nil {
+		return err
+	}
+	if applyUp {
+		return s.Up(ctx, rec.ID, false)
+	}
+	return nil
+}
+
 func (s *StackService) List(ctx context.Context) ([]domain.Stack, error) {
 	records, err := s.store.List()
 	if err != nil {

@@ -80,13 +80,37 @@ export function App() {
         hub.toggleConsole();
         return;
       }
-      if (e.key === "Escape" && hub.inspectData) {
-        hub.closeInspect();
+      if (e.altKey && !e.ctrlKey && !e.metaKey) {
+        const navMap: Record<string, NavTab> = {
+          "1": "dashboard",
+          "2": "containers",
+          "3": "stacks",
+          "4": "images",
+          "5": "volumes",
+          "6": "networks",
+          "7": "registry",
+          ",": "settings",
+        };
+        const target = navMap[e.key];
+        if (target) {
+          e.preventDefault();
+          setActiveTab(target);
+          return;
+        }
+      }
+      if (e.key === "Escape") {
+        if (statsContainerId) {
+          setStatsContainerId(null);
+          return;
+        }
+        if (hub.inspectData) {
+          hub.closeInspect();
+        }
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [hub]);
+  }, [hub, statsContainerId]);
 
   const handleConfirmPrune = async (includeVolumes: boolean) => {
     setPruneBusy(true);
@@ -249,6 +273,8 @@ export function App() {
               t={t}
               stacks={hub.stacks}
               statsByContainer={hub.statsByContainer}
+              statsHistory={hub.statsHistory}
+              longHistory={hub.longHistory}
               busyKey={hub.busyKey}
               engineSleeping={hub.engineSleeping}
               onWakeEngine={() => void hub.wakeEngine()}
@@ -492,6 +518,7 @@ export function App() {
           }
           onOpenTerminal={(id, name) => void hub.openTerminal(id, name)}
           onOpenInspect={(id) => void hub.openInspect(id)}
+          onOpenStats={(id) => setStatsContainerId(id)}
           onClose={() => setPaletteOpen(false)}
         />
       )}
