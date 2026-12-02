@@ -63,6 +63,10 @@ export interface Translations {
   composeNoChanges: string;
   composeSaveOnly: string;
   composeSaveAndUp: string;
+  composeFormat: string;
+  composeErrors: string;
+  composeWarnings: string;
+  composeFixErrorsHint: string;
   templatesTitle: string;
   templatesSaveBtn: string;
   templatesNamePlaceholder: string;
@@ -395,6 +399,10 @@ const en: Translations = {
   composeNoChanges: "No changes yet. Edit the compose file to preview the diff.",
   composeSaveOnly: "Save",
   composeSaveAndUp: "Save & Up",
+  composeFormat: "Format",
+  composeErrors: "errors",
+  composeWarnings: "warnings",
+  composeFixErrorsHint: "Fix YAML errors before running Up",
   templatesTitle: "Templates",
   templatesSaveBtn: "Save as template",
   templatesNamePlaceholder: "Template name…",
@@ -730,6 +738,10 @@ const es: Translations = {
   composeNoChanges: "Sin cambios todavía. Edita el archivo compose para ver el diff.",
   composeSaveOnly: "Guardar",
   composeSaveAndUp: "Guardar y Up",
+  composeFormat: "Formatear",
+  composeErrors: "errores",
+  composeWarnings: "avisos",
+  composeFixErrorsHint: "Corrige los errores de YAML antes de ejecutar Up",
   templatesTitle: "Plantillas",
   templatesSaveBtn: "Guardar plantilla",
   templatesNamePlaceholder: "Nombre de la plantilla…",
