@@ -164,7 +164,7 @@ export function InspectDrawer({
           ) : (
             <>
           <div className="inspect-section">
-            <span className="inspect-section-title">Overview</span>
+            <span className="inspect-section-title">{t.overviewTitle}</span>
             <div className="kv-grid">
               <span className="kv-key">Container ID</span>
               <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
@@ -178,7 +178,7 @@ export function InspectDrawer({
                   <CopyIcon size={11} />
                 </button>
               </div>
-              <span className="kv-key">State</span>
+              <span className="kv-key">{t.stateLabel}</span>
               <span className="kv-val">
                 <span className={`tag ${detail.running ? "running" : ""}`}>
                   {detail.state} {detail.running ? "" : `(exit ${detail.exitCode})`}
@@ -186,15 +186,15 @@ export function InspectDrawer({
               </span>
               <span className="kv-key">Internal IP</span>
               <span className="kv-val mono">{detail.ipAddress || "—"}</span>
-              <span className="kv-key">Working Dir</span>
+              <span className="kv-key">{t.workingDirLabel}</span>
               <span className="kv-val mono">{detail.workingDir || "/"}</span>
-              <span className="kv-key">Entrypoint</span>
+              <span className="kv-key">{t.entrypointLabel}</span>
               <span className="kv-val mono">
                 {detail.entrypoint && detail.entrypoint.length > 0
                   ? detail.entrypoint.join(" ")
                   : "—"}
               </span>
-              <span className="kv-key">Command</span>
+              <span className="kv-key">{t.commandLabel}</span>
               <span className="kv-val mono">
                 {detail.command && detail.command.length > 0 ? detail.command.join(" ") : "—"}
               </span>
@@ -203,17 +203,17 @@ export function InspectDrawer({
 
           {stats && detail.running && (
             <div className="inspect-section">
-              <span className="inspect-section-title">Live Resources</span>
+              <span className="inspect-section-title">{t.liveResourcesTitle}</span>
               <div className="kv-grid">
                 <span className="kv-key">CPU</span>
                 <span className="kv-val mono">{stats.cpuPerc}</span>
-                <span className="kv-key">Memory</span>
+                <span className="kv-key">{t.statsMemory}</span>
                 <span className="kv-val mono">
                   {stats.memUsage} ({stats.memPerc})
                 </span>
-                <span className="kv-key">Net I/O</span>
+                <span className="kv-key">{t.netIOLabel}</span>
                 <span className="kv-val mono">{stats.netIO}</span>
-                <span className="kv-key">Block I/O</span>
+                <span className="kv-key">{t.blockIOLabel}</span>
                 <span className="kv-val mono">{stats.blockIO}</span>
                 <span className="kv-key">PIDs</span>
                 <span className="kv-val mono">{stats.pids}</span>
@@ -222,7 +222,7 @@ export function InspectDrawer({
           )}
 
           <div className="inspect-section">
-            <span className="inspect-section-title">Ports</span>
+            <span className="inspect-section-title">{t.portsTitle}</span>
             {detail.ports && detail.ports.length > 0 ? (
               <div className="ports-list">
                 {detail.ports.map((p) => (
@@ -248,12 +248,12 @@ export function InspectDrawer({
                 ))}
               </div>
             ) : (
-              <span className="muted">No published ports</span>
+              <span className="muted">{t.noPublishedPorts}</span>
             )}
           </div>
 
           <div className="inspect-section">
-            <span className="inspect-section-title">Mounts</span>
+            <span className="inspect-section-title">{t.mountsTitle}</span>
             {detail.mounts && detail.mounts.length > 0 ? (
               <div className="env-list">
                 {detail.mounts.map((m, i) => (
@@ -268,7 +268,7 @@ export function InspectDrawer({
                 ))}
               </div>
             ) : (
-              <span className="muted">No mounts</span>
+              <span className="muted">{t.noMounts}</span>
             )}
           </div>
 
@@ -318,7 +318,7 @@ export function InspectDrawer({
                 })}
               </div>
             ) : (
-              <span className="muted">No environment variables</span>
+              <span className="muted">{t.noEnvVars}</span>
             )}
           </div>
             </>

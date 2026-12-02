@@ -223,7 +223,7 @@ export function NetworksView({
                         >
                           {net.name}
                         </button>
-                        {net.builtIn && <span className="tag">System</span>}
+                        {net.builtIn && <span className="tag">{t.systemTag}</span>}
                       </div>
                     </td>
                     <td>
@@ -283,14 +283,14 @@ export function NetworksView({
             onSubmit={handleCreate}
           >
             <div className="modal-header">
-              <h2 className="modal-title">Create Network</h2>
+              <h2 className="modal-title">{t.createNetworkTitle}</h2>
               <button type="button" className="icon-btn" onClick={() => setCreateOpen(false)}>
                 <CloseIcon />
               </button>
             </div>
             <div className="modal-body">
               <div className="field-group">
-                <label className="field-label">Network Name</label>
+                <label className="field-label">{t.networkNameLabel}</label>
                 <input
                   className="field-input mono"
                   placeholder="e.g. app_internal"
@@ -301,7 +301,7 @@ export function NetworksView({
               </div>
               <div className="settings-grid">
                 <div className="field-group">
-                  <label className="field-label">Driver</label>
+                  <label className="field-label">{t.driverLabel}</label>
                   <select
                     className="field-input"
                     value={driver}
@@ -322,7 +322,7 @@ export function NetworksView({
                 </div>
               </div>
               <div className="field-group">
-                <label className="field-label">Gateway (optional)</label>
+                <label className="field-label">{t.gatewayOptionalLabel}</label>
                 <input
                   className="field-input mono"
                   placeholder="172.28.0.1"
@@ -332,7 +332,7 @@ export function NetworksView({
               </div>
               <div className="settings-toggles">
                 <label className="toggle-row">
-                  <span className="secondary">Internal network (restrict external access)</span>
+                  <span className="secondary">{t.internalNetworkLabel}</span>
                   <input
                     type="checkbox"
                     checked={internal}
@@ -395,11 +395,11 @@ export function NetworksView({
                       <CopyIcon size={11} />
                     </button>
                   </div>
-                  <span className="kv-key">Subnet</span>
+                  <span className="kv-key">{t.subnetLabel}</span>
                   <span className="kv-val mono">{inspectDetail.subnet || "—"}</span>
-                  <span className="kv-key">Gateway</span>
+                  <span className="kv-key">{t.gatewayLabel}</span>
                   <span className="kv-val mono">{inspectDetail.gateway || "—"}</span>
-                  <span className="kv-key">Internal</span>
+                  <span className="kv-key">{t.internalLabel}</span>
                   <span className="kv-val">{inspectDetail.internal ? "Yes" : "No"}</span>
                 </div>
               </div>
@@ -415,7 +415,7 @@ export function NetworksView({
                     value={connectContainerId}
                     onChange={(e) => setConnectContainerId(e.target.value)}
                   >
-                    <option value="">Select container to connect...</option>
+                    <option value="">{t.selectContainerConnect}</option>
                     {containers.map((c) => (
                       <option key={c.id} value={c.name || c.id}>
                         {c.name || c.shortId} ({c.state})
@@ -433,7 +433,7 @@ export function NetworksView({
                 </div>
 
                 {inspectDetail.containers.length === 0 ? (
-                  <span className="muted">No containers attached to this network.</span>
+                  <span className="muted">{t.noContainersAttached}</span>
                 ) : (
                   <div className="env-list">
                     {inspectDetail.containers.map((c) => (

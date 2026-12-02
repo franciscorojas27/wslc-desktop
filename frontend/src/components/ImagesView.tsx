@@ -227,7 +227,7 @@ export function ImagesView({
       {filtered.length === 0 ? (
         <div className="empty-state">
           <p className="empty-title">{t.noImagesFound}</p>
-          <p className="empty-desc">Pull images from the Registry tab or run a stack.</p>
+          <p className="empty-desc">{t.imagesEmptyDesc}</p>
         </div>
       ) : (
         <div className="table-card">
@@ -302,7 +302,7 @@ export function ImagesView({
                         <button
                           type="button"
                           className="icon-btn"
-                          title="Run container from image"
+                          title={t.runFromImageTitle}
                           onClick={() => setRunTarget(img.reference)}
                         >
                           <PlayIcon />
@@ -310,7 +310,7 @@ export function ImagesView({
                         <button
                           type="button"
                           className="icon-btn"
-                          title="Inspect image & layers"
+                          title={t.inspectImageTitle}
                           onClick={() => void handleInspect(img.reference || img.id)}
                         >
                           <InspectIcon />
@@ -318,7 +318,7 @@ export function ImagesView({
                         <button
                           type="button"
                           className="icon-btn"
-                          title="More actions"
+                          title={t.moreActions}
                           disabled={rowBusy}
                           onClick={(e) => {
                             const rect = e.currentTarget.getBoundingClientRect();
@@ -416,6 +416,7 @@ export function ImagesView({
 
       {inspectDetail && (
         <ImageInspectDrawer
+          t={t}
           detail={inspectDetail}
           onCopy={onCopy}
           onClose={() => setInspectDetail(null)}
@@ -454,18 +455,18 @@ export function ImagesView({
             onSubmit={handleTagSubmit}
           >
             <div className="modal-header">
-              <h2 className="modal-title">Tag Image</h2>
+              <h2 className="modal-title">{t.tagImageTitle}</h2>
               <button type="button" className="icon-btn" onClick={() => setTagSource(null)}>
                 <CloseIcon />
               </button>
             </div>
             <div className="modal-body">
               <div className="field-group">
-                <label className="field-label">Source image</label>
+                <label className="field-label">{t.sourceImageLabel}</label>
                 <input className="field-input mono" value={tagSource} disabled />
               </div>
               <div className="field-group">
-                <label className="field-label">Target reference (registry/repo:tag)</label>
+                <label className="field-label">{t.targetRefLabel}</label>
                 <input
                   className="field-input mono"
                   placeholder="username/my-app:v1.0"

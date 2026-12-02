@@ -1,9 +1,11 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { hubApi } from "../api/hub";
+import type { Translations } from "../i18n/translations";
 import type { RegistryRepoDetail, RegistryTag } from "../types/models";
 import { CloseIcon, CopyIcon, DownloadIcon, SearchIcon } from "./Icons";
 
 interface RepositoryDetailDrawerProps {
+  t: Translations;
   repoName: string;
   onPull: (imageRef: string) => void;
   onCopy: (text: string) => void;
@@ -110,6 +112,7 @@ function renderReadmeBlocks(markdown: string) {
 }
 
 export function RepositoryDetailDrawer({
+  t,
   repoName,
   onPull,
   onCopy,
@@ -195,8 +198,8 @@ export function RepositoryDetailDrawer({
           <div className="cell-stack">
             <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
               <span className="modal-title mono">{detail?.fullName || repoName}</span>
-              {detail?.isOfficial && <span className="tag">Official</span>}
-              {detail?.isPrivate && <span className="tag">Private</span>}
+              {detail?.isOfficial && <span className="tag">{t.officialTag}</span>}
+              {detail?.isPrivate && <span className="tag">{t.privateTag}</span>}
             </div>
             <span className="muted" style={{ fontSize: "12px" }}>
               {detail
@@ -228,7 +231,7 @@ export function RepositoryDetailDrawer({
 
         <div className="inspect-body">
           {loading ? (
-            <div className="muted">Loading repository details...</div>
+            <div className="muted">{t.loadingRepoDetails}</div>
           ) : tab === "tags" ? (
             <>
               <form className="toolbar" style={{ marginBottom: "6px" }} onSubmit={handleFilterSubmit}>
@@ -238,7 +241,7 @@ export function RepositoryDetailDrawer({
                   </span>
                   <input
                     className="search-input"
-                    placeholder="Filter tags (e.g. alpine, 16, latest)..."
+                    placeholder={t.filterTagsPh}
                     value={tagFilter}
                     onChange={(e) => setTagFilter(e.target.value)}
                   />
@@ -249,7 +252,7 @@ export function RepositoryDetailDrawer({
               </form>
 
               {tags.length === 0 ? (
-                <div className="muted">No tags found for this filter.</div>
+                <div className="muted">{t.noTagsFound}</div>
               ) : (
                 <div className="env-list">
                   {tags.map((t) => (

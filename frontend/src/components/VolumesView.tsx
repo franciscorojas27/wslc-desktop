@@ -758,7 +758,7 @@ export function VolumesView({
 
                   {filesLoading ? (
                     <div className="empty-state" style={{ padding: "28px 16px" }}>
-                      <span className="muted">Loading files...</span>
+                      <span className="muted">{t.loadingFiles}</span>
                     </div>
                   ) : files.length === 0 ? (
                     <div className="empty-state" style={{ padding: "28px 16px" }}>
@@ -855,7 +855,7 @@ export function VolumesView({
                 <>
                   <div className="inspect-section">
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                      <span className="inspect-section-title">Overview</span>
+                      <span className="inspect-section-title">{t.overviewTitle}</span>
                       {inspectDetail.mountpoint && (
                         <button
                           type="button"
@@ -868,15 +868,15 @@ export function VolumesView({
                       )}
                     </div>
                     <div className="kv-grid">
-                      <span className="kv-key">Name</span>
+                      <span className="kv-key">{t.nameLabel}</span>
                       <span className="kv-val mono">{inspectDetail.name}</span>
-                      <span className="kv-key">Driver</span>
+                      <span className="kv-key">{t.driverLabel}</span>
                       <span className="kv-val mono">{inspectDetail.driver || "local"}</span>
-                      <span className="kv-key">Size</span>
+                      <span className="kv-key">{t.sizeLabel}</span>
                       <span className="kv-val mono">{inspectDetail.size || "—"}</span>
-                      <span className="kv-key">Created</span>
+                      <span className="kv-key">{t.createdLabel}</span>
                       <span className="kv-val mono">{inspectDetail.createdAt || "—"}</span>
-                      <span className="kv-key">Mountpoint</span>
+                      <span className="kv-key">{t.mountpointLabel}</span>
                       <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
                         <span className="kv-val mono">{inspectDetail.mountpoint || "—"}</span>
                         {inspectDetail.mountpoint && (
@@ -905,7 +905,7 @@ export function VolumesView({
                         ))}
                       </div>
                     ) : (
-                      <span className="muted">Not mounted by any container</span>
+                      <span className="muted">{t.notMountedByAny}</span>
                     )}
                   </div>
 
@@ -925,7 +925,7 @@ export function VolumesView({
                         ))}
                       </div>
                     ) : (
-                      <span className="muted">No labels</span>
+                      <span className="muted">{t.noLabels}</span>
                     )}
                   </div>
                 </>

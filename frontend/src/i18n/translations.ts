@@ -67,6 +67,75 @@ export interface Translations {
   composeErrors: string;
   composeWarnings: string;
   composeFixErrorsHint: string;
+  waitingLogs: string;
+  linesUnit: string;
+  closeTab: string;
+  newShellTab: string;
+  stopAction: string;
+  startAction: string;
+  liveLogsTitle: string;
+  moreActions: string;
+  loadingContainers: string;
+  imagesEmptyDesc: string;
+  runFromImageTitle: string;
+  inspectImageTitle: string;
+  tagImageTitle: string;
+  sourceImageLabel: string;
+  targetRefLabel: string;
+  metadataTitle: string;
+  platformLabel: string;
+  sizeLabel: string;
+  workingDirLabel: string;
+  exposedPortsLabel: string;
+  entrypointLabel: string;
+  commandLabel: string;
+  digestsTitle: string;
+  noLayerInfo: string;
+  overviewTitle: string;
+  stateLabel: string;
+  liveResourcesTitle: string;
+  netIOLabel: string;
+  blockIOLabel: string;
+  portsTitle: string;
+  noPublishedPorts: string;
+  mountsTitle: string;
+  noMounts: string;
+  noEnvVars: string;
+  systemTag: string;
+  createNetworkTitle: string;
+  networkNameLabel: string;
+  driverLabel: string;
+  gatewayOptionalLabel: string;
+  internalNetworkLabel: string;
+  subnetLabel: string;
+  gatewayLabel: string;
+  internalLabel: string;
+  selectContainerConnect: string;
+  noContainersAttached: string;
+  loadingFiles: string;
+  nameLabel: string;
+  createdLabel: string;
+  mountpointLabel: string;
+  notMountedByAny: string;
+  noLabels: string;
+  warningsLabel: string;
+  registryLoginTitle: string;
+  registryServerPh: string;
+  registryUserPh: string;
+  registryPassPh: string;
+  registryPullDirectPh: string;
+  registrySearchPh: string;
+  registrySearchTitle: string;
+  colStars: string;
+  colPulls: string;
+  colAction: string;
+  viewTagsReadme: string;
+  officialTag: string;
+  privateTag: string;
+  loadingRepoDetails: string;
+  filterTagsPh: string;
+  noTagsFound: string;
+  secondsUnit: string;
   templatesTitle: string;
   templatesSaveBtn: string;
   templatesNamePlaceholder: string;
@@ -403,6 +472,75 @@ const en: Translations = {
   composeErrors: "errors",
   composeWarnings: "warnings",
   composeFixErrorsHint: "Fix YAML errors before running Up",
+  waitingLogs: "Waiting for log output...",
+  linesUnit: "lines",
+  closeTab: "Close tab",
+  newShellTab: "New Shell tab",
+  stopAction: "Stop",
+  startAction: "Start",
+  liveLogsTitle: "Live logs",
+  moreActions: "More actions",
+  loadingContainers: "Loading containers...",
+  imagesEmptyDesc: "Pull images from the Registry tab or run a stack.",
+  runFromImageTitle: "Run container from image",
+  inspectImageTitle: "Inspect image & layers",
+  tagImageTitle: "Tag Image",
+  sourceImageLabel: "Source image",
+  targetRefLabel: "Target reference (registry/repo:tag)",
+  metadataTitle: "Metadata",
+  platformLabel: "Platform",
+  sizeLabel: "Size",
+  workingDirLabel: "Working Dir",
+  exposedPortsLabel: "Exposed Ports",
+  entrypointLabel: "Entrypoint",
+  commandLabel: "Command",
+  digestsTitle: "Digests",
+  noLayerInfo: "No layer information",
+  overviewTitle: "Overview",
+  stateLabel: "State",
+  liveResourcesTitle: "Live Resources",
+  netIOLabel: "Net I/O",
+  blockIOLabel: "Block I/O",
+  portsTitle: "Ports",
+  noPublishedPorts: "No published ports",
+  mountsTitle: "Mounts",
+  noMounts: "No mounts",
+  noEnvVars: "No environment variables",
+  systemTag: "System",
+  createNetworkTitle: "Create Network",
+  networkNameLabel: "Network Name",
+  driverLabel: "Driver",
+  gatewayOptionalLabel: "Gateway (optional)",
+  internalNetworkLabel: "Internal network (restrict external access)",
+  subnetLabel: "Subnet",
+  gatewayLabel: "Gateway",
+  internalLabel: "Internal",
+  selectContainerConnect: "Select container to connect...",
+  noContainersAttached: "No containers attached to this network.",
+  loadingFiles: "Loading files...",
+  nameLabel: "Name",
+  createdLabel: "Created",
+  mountpointLabel: "Mountpoint",
+  notMountedByAny: "Not mounted by any container",
+  noLabels: "No labels",
+  warningsLabel: "Warnings",
+  registryLoginTitle: "Registry Login",
+  registryServerPh: "Server (optional, e.g. ghcr.io)",
+  registryUserPh: "Username",
+  registryPassPh: "Password or Personal Access Token",
+  registryPullDirectPh: "Pull directly (e.g. nginx:alpine, postgres:16-alpine)",
+  registrySearchPh: "Search Docker Hub repositories...",
+  registrySearchTitle: "Search Docker Hub",
+  colStars: "Stars",
+  colPulls: "Pulls",
+  colAction: "Action",
+  viewTagsReadme: "View tags and README",
+  officialTag: "Official",
+  privateTag: "Private",
+  loadingRepoDetails: "Loading repository details...",
+  filterTagsPh: "Filter tags (e.g. alpine, 16, latest)...",
+  noTagsFound: "No tags found for this filter.",
+  secondsUnit: "seconds",
   templatesTitle: "Templates",
   templatesSaveBtn: "Save as template",
   templatesNamePlaceholder: "Template name…",
@@ -742,6 +880,75 @@ const es: Translations = {
   composeErrors: "errores",
   composeWarnings: "avisos",
   composeFixErrorsHint: "Corrige los errores de YAML antes de ejecutar Up",
+  waitingLogs: "Esperando salida de logs...",
+  linesUnit: "líneas",
+  closeTab: "Cerrar pestaña",
+  newShellTab: "Nueva pestaña Shell",
+  stopAction: "Detener",
+  startAction: "Iniciar",
+  liveLogsTitle: "Logs en vivo",
+  moreActions: "Más acciones",
+  loadingContainers: "Cargando contenedores...",
+  imagesEmptyDesc: "Descarga imágenes desde la pestaña Registry o ejecuta un stack.",
+  runFromImageTitle: "Ejecutar contenedor desde imagen",
+  inspectImageTitle: "Inspeccionar imagen y capas",
+  tagImageTitle: "Etiquetar imagen",
+  sourceImageLabel: "Imagen origen",
+  targetRefLabel: "Referencia destino (registry/repo:tag)",
+  metadataTitle: "Metadatos",
+  platformLabel: "Plataforma",
+  sizeLabel: "Tamaño",
+  workingDirLabel: "Directorio de trabajo",
+  exposedPortsLabel: "Puertos expuestos",
+  entrypointLabel: "Entrypoint",
+  commandLabel: "Comando",
+  digestsTitle: "Digests",
+  noLayerInfo: "Sin información de capas",
+  overviewTitle: "Resumen",
+  stateLabel: "Estado",
+  liveResourcesTitle: "Recursos en vivo",
+  netIOLabel: "Red E/S",
+  blockIOLabel: "Disco E/S",
+  portsTitle: "Puertos",
+  noPublishedPorts: "Sin puertos publicados",
+  mountsTitle: "Montajes",
+  noMounts: "Sin montajes",
+  noEnvVars: "Sin variables de entorno",
+  systemTag: "Sistema",
+  createNetworkTitle: "Crear red",
+  networkNameLabel: "Nombre de la red",
+  driverLabel: "Driver",
+  gatewayOptionalLabel: "Gateway (opcional)",
+  internalNetworkLabel: "Red interna (restringir acceso externo)",
+  subnetLabel: "Subred",
+  gatewayLabel: "Gateway",
+  internalLabel: "Interna",
+  selectContainerConnect: "Selecciona un contenedor para conectar...",
+  noContainersAttached: "No hay contenedores conectados a esta red.",
+  loadingFiles: "Cargando archivos...",
+  nameLabel: "Nombre",
+  createdLabel: "Creado",
+  mountpointLabel: "Punto de montaje",
+  notMountedByAny: "No montado por ningún contenedor",
+  noLabels: "Sin etiquetas",
+  warningsLabel: "Avisos",
+  registryLoginTitle: "Iniciar sesión en Registry",
+  registryServerPh: "Servidor (opcional, ej. ghcr.io)",
+  registryUserPh: "Usuario",
+  registryPassPh: "Contraseña o Personal Access Token",
+  registryPullDirectPh: "Descargar directo (ej. nginx:alpine, postgres:16-alpine)",
+  registrySearchPh: "Buscar repositorios en Docker Hub...",
+  registrySearchTitle: "Buscar en Docker Hub",
+  colStars: "Estrellas",
+  colPulls: "Descargas",
+  colAction: "Acción",
+  viewTagsReadme: "Ver tags y README",
+  officialTag: "Oficial",
+  privateTag: "Privado",
+  loadingRepoDetails: "Cargando detalles del repositorio...",
+  filterTagsPh: "Filtrar tags (ej. alpine, 16, latest)...",
+  noTagsFound: "No se encontraron tags para este filtro.",
+  secondsUnit: "segundos",
   templatesTitle: "Plantillas",
   templatesSaveBtn: "Guardar plantilla",
   templatesNamePlaceholder: "Nombre de la plantilla…",

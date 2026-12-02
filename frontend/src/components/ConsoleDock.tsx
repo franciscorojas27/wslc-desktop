@@ -46,18 +46,26 @@ function serviceColor(name: string): string {
 }
 
 const DARK_TERM_THEME = {
-  background: "#000000",
-  foreground: "#fafafa",
-  cursor: "#fafafa",
-  selectionBackground: "rgba(255, 255, 255, 0.2)",
-  black: "#09090b",
-  red: "#ef4444",
-  green: "#22c55e",
-  yellow: "#eab308",
+  background: "#14171e",
+  foreground: "#f4f6fa",
+  cursor: "#f4f6fa",
+  selectionBackground: "rgba(148, 163, 184, 0.28)",
+  black: "#1b1f28",
+  red: "#f87171",
+  green: "#4ade80",
+  yellow: "#facc15",
   blue: "#60a5fa",
   magenta: "#c084fc",
   cyan: "#22d3ee",
-  white: "#fafafa",
+  white: "#f4f6fa",
+  brightBlack: "#8e96a6",
+  brightRed: "#fca5a5",
+  brightGreen: "#86efac",
+  brightYellow: "#fde047",
+  brightBlue: "#93c5fd",
+  brightMagenta: "#d8b4fe",
+  brightCyan: "#67e8f9",
+  brightWhite: "#ffffff",
 };
 
 const LIGHT_TERM_THEME = {
@@ -358,7 +366,7 @@ function LogsPane({ t, tab, lines, fontSize, onClear }: LogsPaneProps) {
             {tab.closedReason ? tab.closedReason : "live"}
           </span>
           <span className="mono muted" style={{ fontSize: "11px" }}>
-            {visibleLines.length} lines
+            {visibleLines.length} {t.linesUnit}
           </span>
           <div className="log-level-seg">
             <button
@@ -442,7 +450,7 @@ function LogsPane({ t, tab, lines, fontSize, onClear }: LogsPaneProps) {
 
       <div ref={bodyRef} className="log-body" style={{ fontSize: `${fontSize}px` }}>
         {visibleLines.length === 0 ? (
-          <div className="muted">Waiting for log output...</div>
+          <div className="muted">{t.waitingLogs}</div>
         ) : (
           visibleLines.map((line, idx) => {
             const lv = detectLogLevel(line);
@@ -552,7 +560,7 @@ export function ConsoleDock({
               <button
                 type="button"
                 className="console-tab-close"
-                title="Close tab"
+                title={t.closeTab}
                 onClick={(e) => {
                   e.stopPropagation();
                   onCloseTab(tab);
@@ -565,7 +573,7 @@ export function ConsoleDock({
           <button
             type="button"
             className="icon-btn"
-            title="New Shell tab"
+            title={t.newShellTab}
             onClick={onNewShell}
           >
             <PlusIcon size={13} />

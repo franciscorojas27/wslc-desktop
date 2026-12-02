@@ -243,7 +243,7 @@ export function RegistryView({
         <form className="login-card" onSubmit={handleLogin}>
           <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
             <KeyIcon size={14} />
-            <span style={{ fontWeight: 500 }}>Registry Login</span>
+            <span style={{ fontWeight: 500 }}>{t.registryLoginTitle}</span>
             <span className="muted" style={{ fontSize: "11.5px" }}>
               Leave server blank for Docker Hub or specify ghcr.io / private registry
             </span>
@@ -251,20 +251,20 @@ export function RegistryView({
           <div className="login-grid">
             <input
               className="field-input mono"
-              placeholder="Server (optional, e.g. ghcr.io)"
+              placeholder={t.registryServerPh}
               value={server}
               onChange={(e) => setServer(e.target.value)}
             />
             <input
               className="field-input"
-              placeholder="Username"
+              placeholder={t.registryUserPh}
               value={username}
               onChange={(e) => setUsername(e.target.value)}
             />
             <input
               className="field-input"
               type="password"
-              placeholder="Password or Personal Access Token"
+              placeholder={t.registryPassPh}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
@@ -283,7 +283,7 @@ export function RegistryView({
         <input
           className="search-input"
           style={{ paddingLeft: "12px", maxWidth: "380px" }}
-          placeholder="Pull directly (e.g. nginx:alpine, postgres:16-alpine)"
+          placeholder={t.registryPullDirectPh}
           value={directRef}
           onChange={(e) => setDirectRef(e.target.value)}
         />
@@ -354,7 +354,7 @@ export function RegistryView({
               </span>
               <input
                 className="search-input"
-                placeholder="Search Docker Hub repositories..."
+                placeholder={t.registrySearchPh}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
@@ -379,7 +379,7 @@ export function RegistryView({
       {mode === "explore" ? (
         results.length === 0 ? (
           <div className="empty-state">
-            <p className="empty-title">Search Docker Hub</p>
+            <p className="empty-title">{t.registrySearchTitle}</p>
             <p className="empty-desc">
               Enter a keyword like nginx, postgres, redis, or golang. Click any repository to browse its tags, architectures, and README.
             </p>
@@ -396,11 +396,11 @@ export function RegistryView({
               </colgroup>
               <thead>
                 <tr>
-                  <th>Repository</th>
+                  <th>{t.colRepository}</th>
                   <th>Description</th>
-                  <th>Stars</th>
-                  <th>Pulls</th>
-                  <th style={{ textAlign: "right" }}>Action</th>
+                  <th>{t.colStars}</th>
+                  <th>{t.colPulls}</th>
+                  <th style={{ textAlign: "right" }}>{t.colAction}</th>
                 </tr>
               </thead>
               <tbody>
@@ -411,7 +411,7 @@ export function RegistryView({
                         <button
                           type="button"
                           className="item-name-btn mono"
-                          title="View tags and README"
+                          title={t.viewTagsReadme}
                           onClick={() => setSelectedRepo(item.name)}
                         >
                           {item.name}
@@ -484,11 +484,11 @@ export function RegistryView({
             </colgroup>
             <thead>
               <tr>
-                <th>Repository</th>
+                <th>{t.colRepository}</th>
                 <th>Description</th>
                 <th>Visibility</th>
-                <th>Pulls</th>
-                <th style={{ textAlign: "right" }}>Action</th>
+                <th>{t.colPulls}</th>
+                <th style={{ textAlign: "right" }}>{t.colAction}</th>
               </tr>
             </thead>
             <tbody>
@@ -532,6 +532,7 @@ export function RegistryView({
 
       {selectedRepo && (
         <RepositoryDetailDrawer
+          t={t}
           repoName={selectedRepo}
           onPull={(ref) => {
             void triggerPull(ref);

@@ -201,7 +201,7 @@ export function App() {
                 className="btn btn-sm"
                 onClick={() => hub.setErrorBanner("")}
               >
-                Dismiss
+                {t.dismiss}
               </button>
             </div>
           )}
@@ -222,7 +222,7 @@ export function App() {
                   className="btn btn-sm"
                   onClick={() => hub.setOperationBanner(null)}
                 >
-                  Dismiss
+                  {t.dismiss}
                 </button>
               )}
             </div>

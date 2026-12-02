@@ -35,7 +35,7 @@ export function PruneModal({ t, busy, result, onConfirm, onClose }: PruneModalPr
               <span className="kv-val mono">{result.removedVolumes} removed</span>
               {result.errors && result.errors.length > 0 && (
                 <>
-                  <span className="kv-key">Warnings</span>
+                  <span className="kv-key">{t.warningsLabel}</span>
                   <span className="kv-val mono" style={{ color: "var(--red)" }}>
                     {result.errors.join("; ")}
                   </span>

@@ -167,10 +167,10 @@ export function SettingsView({
                   }))
                 }
               >
-                <option value={2000}>2 seconds</option>
-                <option value={3000}>3 seconds</option>
-                <option value={5000}>5 seconds</option>
-                <option value={10000}>10 seconds</option>
+                <option value={2000}>2 {t.secondsUnit}</option>
+                <option value={3000}>3 {t.secondsUnit}</option>
+                <option value={5000}>5 {t.secondsUnit}</option>
+                <option value={10000}>10 {t.secondsUnit}</option>
               </select>
             </div>
 

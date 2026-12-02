@@ -305,7 +305,7 @@ export function ContainersView({
                     <button
                       type="button"
                       className="icon-btn"
-                      title="Stop"
+                      title={t.stopAction}
                       disabled={rowBusy}
                       onClick={() =>
                         onRunAction(
@@ -321,7 +321,7 @@ export function ContainersView({
                     <button
                       type="button"
                       className="icon-btn"
-                      title="Start"
+                      title={t.startAction}
                       disabled={rowBusy}
                       onClick={() =>
                         onRunAction(
@@ -337,7 +337,7 @@ export function ContainersView({
                   <button
                     type="button"
                     className="icon-btn"
-                    title="Live logs"
+                    title={t.liveLogsTitle}
                     onClick={() => onOpenLogs(c.id, c.name || c.shortId)}
                   >
                     <LogLinesIcon />
@@ -358,7 +358,7 @@ export function ContainersView({
                   <button
                     type="button"
                     className="icon-btn"
-                    title="More actions"
+                    title={t.moreActions}
                     disabled={rowBusy}
                     onClick={(e) => {
                       const rect = e.currentTarget.getBoundingClientRect();
@@ -464,7 +464,7 @@ export function ContainersView({
         </div>
       ) : loading && containers.length === 0 ? (
         <div className="empty-state">
-          <p className="empty-title">Loading containers...</p>
+          <p className="empty-title">{t.loadingContainers}</p>
         </div>
       ) : filtered.length === 0 ? (
         <div className="empty-state">
