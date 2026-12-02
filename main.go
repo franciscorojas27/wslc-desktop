@@ -2,6 +2,7 @@ package main
 
 import (
 	"embed"
+	"fmt"
 	"log"
 	"sync"
 	"sync/atomic"
@@ -9,6 +10,7 @@ import (
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
+	"github.com/wailsapp/wails/v3/pkg/services/notifications"
 	"github.com/wailsapp/wails/v3/pkg/updater"
 	ghprovider "github.com/wailsapp/wails/v3/pkg/updater/providers/github"
 
@@ -189,6 +191,17 @@ func main() {
 	updaterSvc := services.NewUpdaterService(appVersion, bridge)
 	hubSvc.SetUpdaterService(updaterSvc)
 
+	notifSvc := notifications.New()
+	statsSvc.SetAlertHooks(settingsSvc.Get, func(title, body string) {
+		if err := notifSvc.SendNotification(notifications.NotificationOptions{
+			ID:    fmt.Sprintf("alert-%d", time.Now().UnixNano()),
+			Title: title,
+			Body:  body,
+		}); err != nil {
+			log.Printf("alert notification error: %v", err)
+		}
+	})
+
 	var quitting atomic.Bool
 	stopMonitor := make(chan struct{})
 	var showWindow func()
@@ -198,6 +211,7 @@ func main() {
 		Description: "Native Windows desktop control center for wslc and wslc-compose",
 		Services: []application.Service{
 			application.NewService(hubSvc),
+			application.NewService(notifSvc),
 		},
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),
@@ -280,14 +294,22 @@ func main() {
 	bridge.window = mainWindow
 	bridge.mu.Unlock()
 
-	if gh, err := ghprovider.New(ghprovider.Config{
+	stableGH, errStable := ghprovider.New(ghprovider.Config{
 		Repository:    "franciscorojas27/wslc-desktop",
 		ChecksumAsset: "checksums.txt",
-	}); err != nil {
-		log.Printf("updater github provider error: %v", err)
+	})
+	betaGH, errBeta := ghprovider.New(ghprovider.Config{
+		Repository:    "franciscorojas27/wslc-desktop",
+		ChecksumAsset: "checksums.txt",
+		Prerelease:    true,
+	})
+	channel := services.NewChannelProvider(stableGH, betaGH, func() bool { return settingsSvc.Get().BetaChannel })
+	channel.SetProgressHandler(updaterSvc.ReportProgress)
+	if errStable != nil || errBeta != nil {
+		log.Printf("updater github provider error: %v %v", errStable, errBeta)
 	} else if err := app.Updater.Init(updater.Config{
 		CurrentVersion: appVersion,
-		Providers:      []updater.Provider{gh},
+		Providers:      []updater.Provider{channel},
 	}); err != nil {
 		log.Printf("updater init error: %v", err)
 	} else {

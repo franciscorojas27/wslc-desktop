@@ -1,11 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { hubApi } from "./api/hub";
 import { CommandPaletteModal } from "./components/CommandPaletteModal";
 import { ConsoleDock } from "./components/ConsoleDock";
 import { ContainersView } from "./components/ContainersView";
 import { ContainerStatsModal } from "./components/ContainerStatsModal";
 import { DashboardView } from "./components/DashboardView";
-import { findHistory } from "./utils/statsHistory";
+import { Markdown } from "./components/Markdown";
+import { findHistory, formatBytes } from "./utils/statsHistory";
 import { CloseIcon, ConsoleIcon, DownloadIcon, PowerIcon, RefreshIcon } from "./components/Icons";
 import { ImagesView } from "./components/ImagesView";
 import { InspectDrawer } from "./components/InspectDrawer";
@@ -35,7 +36,15 @@ export function App() {
       : true
   );
   const hub = useHub();
+  const startTabApplied = useRef(false);
   const t = getTranslations(hub.settings.language);
+
+  useEffect(() => {
+    if (!startTabApplied.current && hub.settings.id) {
+      startTabApplied.current = true;
+      setActiveTab(hub.settings.startTab || "containers");
+    }
+  }, [hub.settings.id, hub.settings.startTab]);
 
   useEffect(() => {
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
@@ -201,6 +210,9 @@ export function App() {
               containers={hub.containers}
               statsHistory={hub.statsHistory}
               totalHistory={hub.totalHistory}
+              longHistory={hub.longHistory}
+              totalLong={hub.totalLong}
+              onOpenLogs={(id, name) => void hub.openLogs(id, name)}
               engineSleeping={hub.engineSleeping}
               onWakeEngine={() => void hub.wakeEngine()}
               onOpenStats={setStatsContainerId}
@@ -313,7 +325,12 @@ export function App() {
               resolvedTheme={resolvedTheme}
               systemPrefersDark={systemPrefersDark}
               t={t}
-              onSave={(next, msg) => void hub.updateSettings(next, msg)}
+              onSave={(next, msg) => {
+                const betaChanged = next.betaChannel !== hub.settings.betaChannel;
+                void hub.updateSettings(next, msg).then(() => {
+                  if (betaChanged) void hub.checkForUpdates();
+                });
+              }}
               onRecheckEnv={() => void hub.recheckEnvironment()}
               onOpenPrune={() => setPruneOpen(true)}
             />
@@ -551,6 +568,9 @@ export function App() {
                   <>
                     <span className="muted">→</span>
                     <span className="tag running mono">v{hub.updateStatus.availableVersion}</span>
+                    {hub.updateStatus.prerelease && (
+                      <span className="tag partial">{t.updatePrerelease}</span>
+                    )}
                   </>
                 )}
               </div>
@@ -568,12 +588,44 @@ export function App() {
                 {hub.updateStatus.state === "error" && (hub.updateStatus.error || "Update failed")}
               </p>
 
+              {(hub.updateStatus.state === "downloading" ||
+                hub.updateStatus.state === "verifying" ||
+                hub.updateStatus.state === "installing") && (
+                <div className="update-progress">
+                  <div className="update-progress-track">
+                    <div
+                      className={`update-progress-fill ${
+                        hub.updateStatus.state !== "downloading" || !hub.updateStatus.total ? "indeterminate" : ""
+                      }`}
+                      style={{
+                        width: `${
+                          hub.updateStatus.state === "downloading" && hub.updateStatus.total
+                            ? hub.updateStatus.progress ?? 0
+                            : 100
+                        }%`,
+                      }}
+                    />
+                  </div>
+                  <div className="update-progress-meta mono">
+                    <span>{t.updateProgressLabel}</span>
+                    <span>
+                      {hub.updateStatus.total
+                        ? `${hub.updateStatus.progress ?? 0}% · ${formatBytes(hub.updateStatus.downloaded ?? 0)} / ${formatBytes(hub.updateStatus.total)}`
+                        : "…"}
+                    </span>
+                  </div>
+                </div>
+              )}
+
               {hub.updateStatus.releaseNotes && (
                 <div className="update-notes-box">
                   <div className="muted" style={{ fontSize: "11px", marginBottom: "6px" }}>
                     {t.releaseNotes}
                   </div>
-                  <pre className="update-notes-pre">{hub.updateStatus.releaseNotes}</pre>
+                  <Markdown
+                    source={hub.updateStatus.releaseNotes}
+                    onOpenUrl={(url) => void hub.openPortUrl(url)}
+                  />
                 </div>
               )}
             </div>
@@ -636,7 +688,8 @@ export function App() {
               shortId={c.shortId}
               image={c.image}
               isRunning={c.state === "running"}
-              history={findHistory(hub.statsHistory, c)}
+              live={findHistory(hub.statsHistory, c)}
+              long={findHistory(hub.longHistory, c)}
               onClose={() => setStatsContainerId(null)}
             />
           );

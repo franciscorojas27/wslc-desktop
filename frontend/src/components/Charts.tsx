@@ -1,18 +1,31 @@
 import { useEffect, useId, useRef, useState } from "react";
+import type { RangeKey } from "../utils/statsHistory";
+import { RANGES } from "../utils/statsHistory";
 
 export interface ChartSeries {
   label: string;
   color: string;
-  values: number[];
+  t: number[];
+  v: number[];
 }
 
 interface LineChartProps {
   series: ChartSeries[];
-  times: number[];
+  from: number;
+  to: number;
   height?: number;
   format: (v: number) => string;
   yMax?: number;
   emptyLabel?: string;
+}
+
+export function toSeries<T extends { t: number }>(
+  label: string,
+  color: string,
+  samples: T[],
+  pick: (s: T) => number
+): ChartSeries {
+  return { label, color, t: samples.map((s) => s.t), v: samples.map(pick) };
 }
 
 function useWidth<T extends HTMLElement>() {
@@ -38,56 +51,88 @@ function niceMax(v: number): number {
   return nf * exp;
 }
 
-function buildPath(values: number[], n: number, w: number, h: number, max: number): string {
-  if (values.length === 0) return "";
-  const offset = n - values.length;
-  const step = n > 1 ? w / (n - 1) : w;
-  let d = "";
-  values.forEach((v, i) => {
-    const x = (i + offset) * step;
-    const y = h - (Math.min(v, max) / max) * h;
-    d += `${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`;
-  });
-  return d;
+function nearestIndex(ts: number[], target: number): number {
+  let lo = 0;
+  let hi = ts.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (ts[mid] < target) lo = mid + 1;
+    else hi = mid;
+  }
+  if (lo > 0 && Math.abs(ts[lo - 1] - target) <= Math.abs(ts[lo] - target)) return lo - 1;
+  return lo;
 }
 
 export function LineChart({
   series,
-  times,
+  from,
+  to,
   height = 180,
   format,
   yMax,
   emptyLabel = "—",
 }: LineChartProps) {
   const [ref, width] = useWidth<HTMLDivElement>();
-  const [hover, setHover] = useState<number | null>(null);
+  const [hoverT, setHoverT] = useState<number | null>(null);
   const uid = useId().replace(/:/g, "");
-  const padL = 56;
-  const padR = 10;
+  const padL = 58;
+  const padR = 12;
   const padT = 10;
-  const padB = 20;
+  const padB = 22;
   const w = Math.max(0, width - padL - padR);
   const h = height - padT - padB;
-  const n = times.length;
-  const dataMax = Math.max(0, ...series.flatMap((s) => s.values));
+  const span = Math.max(1, to - from);
+  const gapMs = Math.max(span / 40, 15_000);
+  const hasData = series.some((s) => s.t.length >= 2);
+  const dataMax = Math.max(0, ...series.flatMap((s) => s.v));
   const max = yMax ?? niceMax(dataMax * 1.15);
-  const step = n > 1 ? w / (n - 1) : w;
   const ticks = [0, 0.25, 0.5, 0.75, 1];
-
-  const onMove = (e: React.MouseEvent<SVGSVGElement>) => {
-    if (n === 0) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = e.clientX - rect.left - padL;
-    const idx = Math.round(x / (step || 1));
-    setHover(Math.max(0, Math.min(n - 1, idx)));
-  };
+  const xOf = (t: number) => ((t - from) / span) * w;
+  const yOf = (v: number) => h - (Math.min(Math.max(v, 0), max) / max) * h;
 
   const fmtTime = (t: number) =>
-    new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    new Date(t).toLocaleTimeString(
+      [],
+      span > 3_600_000
+        ? { hour: "2-digit", minute: "2-digit" }
+        : { hour: "2-digit", minute: "2-digit", second: "2-digit" }
+    );
+
+  const onMove = (e: React.MouseEvent<SVGSVGElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = Math.max(0, Math.min(w, e.clientX - rect.left - padL));
+    setHoverT(from + (x / (w || 1)) * span);
+  };
+
+  const buildPath = (s: ChartSeries) => {
+    let d = "";
+    let prev = -Infinity;
+    for (let i = 0; i < s.t.length; i++) {
+      const t = s.t[i];
+      if (t < from || t > to) continue;
+      d += `${t - prev > gapMs ? "M" : "L"}${xOf(t).toFixed(1)},${yOf(s.v[i]).toFixed(1)}`;
+      prev = t;
+    }
+    return d;
+  };
+
+  const tolerance = Math.max(span * 0.05, 6_000);
+  const hoverRows =
+    hoverT === null
+      ? []
+      : series
+          .map((s) => {
+            if (s.t.length === 0) return null;
+            const idx = nearestIndex(s.t, hoverT);
+            if (Math.abs(s.t[idx] - hoverT) > tolerance) return null;
+            return { s, t: s.t[idx], v: s.v[idx] };
+          })
+          .filter((r): r is { s: ChartSeries; t: number; v: number } => r !== null);
+  const snapT = hoverRows.length > 0 ? hoverRows[0].t : null;
 
   return (
     <div className="chart-wrap" ref={ref} style={{ height }}>
-      {n < 2 ? (
+      {!hasData ? (
         <div className="chart-empty">
           <span className="live-dot" />
           {emptyLabel}
@@ -98,121 +143,155 @@ export function LineChart({
             width={width}
             height={height}
             onMouseMove={onMove}
-            onMouseLeave={() => setHover(null)}
+            onMouseLeave={() => setHoverT(null)}
           >
             <defs>
               {series.map((s, i) => (
                 <linearGradient key={i} id={`g-${uid}-${i}`} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor={s.color} stopOpacity={0.35} />
+                  <stop offset="0%" stopColor={s.color} stopOpacity={0.3} />
                   <stop offset="100%" stopColor={s.color} stopOpacity={0} />
                 </linearGradient>
               ))}
-              <filter id={`glow-${uid}`} x="-20%" y="-20%" width="140%" height="140%">
-                <feGaussianBlur stdDeviation="2.5" result="b" />
-                <feMerge>
-                  <feMergeNode in="b" />
-                  <feMergeNode in="SourceGraphic" />
-                </feMerge>
-              </filter>
+              <clipPath id={`clip-${uid}`}>
+                <rect x={-2} y={-4} width={w + 4} height={h + 8} />
+              </clipPath>
             </defs>
             <g transform={`translate(${padL},${padT})`}>
               {ticks.map((tk) => (
                 <g key={tk}>
-                  <line
-                    x1={0}
-                    x2={w}
-                    y1={h - tk * h}
-                    y2={h - tk * h}
-                    className="chart-grid"
-                  />
+                  <line x1={0} x2={w} y1={h - tk * h} y2={h - tk * h} className="chart-grid" />
                   <text x={-8} y={h - tk * h + 3} className="chart-axis" textAnchor="end">
                     {format(max * tk)}
                   </text>
                 </g>
               ))}
-              <text x={0} y={h + 15} className="chart-axis">
-                {fmtTime(times[0])}
+              <text x={0} y={h + 16} className="chart-axis">
+                {fmtTime(from)}
               </text>
-              <text x={w} y={h + 15} className="chart-axis" textAnchor="end">
-                {fmtTime(times[n - 1])}
+              <text x={w / 2} y={h + 16} className="chart-axis" textAnchor="middle">
+                {fmtTime(from + span / 2)}
               </text>
-              {series.map((s, i) => {
-                const line = buildPath(s.values, n, w, h, max);
-                if (!line) return null;
-                const startX = (n - s.values.length) * step;
-                const area = `${line}L${w},${h}L${startX},${h}Z`;
-                return (
-                  <g key={i}>
-                    <path d={area} fill={`url(#g-${uid}-${i})`} />
-                    <path
-                      d={line}
-                      fill="none"
-                      stroke={s.color}
-                      strokeWidth={1.8}
-                      strokeLinejoin="round"
-                      filter={`url(#glow-${uid})`}
-                    />
-                    {s.values.length > 0 && (
-                      <circle
-                        cx={w}
-                        cy={h - (Math.min(s.values[s.values.length - 1], max) / max) * h}
-                        r={3}
-                        fill={s.color}
-                        className="chart-head"
-                      />
-                    )}
-                  </g>
-                );
-              })}
-              {hover !== null && (
-                <g>
-                  <line x1={hover * step} x2={hover * step} y1={0} y2={h} className="chart-cursor" />
-                  {series.map((s, i) => {
-                    const vi = hover - (n - s.values.length);
-                    if (vi < 0) return null;
-                    const v = s.values[vi];
-                    return (
-                      <circle
-                        key={i}
-                        cx={hover * step}
-                        cy={h - (Math.min(v, max) / max) * h}
-                        r={3.5}
-                        fill="var(--bg-canvas)"
+              <text x={w} y={h + 16} className="chart-axis" textAnchor="end">
+                {fmtTime(to)}
+              </text>
+              <g clipPath={`url(#clip-${uid})`}>
+                {series.map((s, i) => {
+                  const line = buildPath(s);
+                  if (!line) return null;
+                  return (
+                    <g key={i}>
+                      {series.length <= 2 && (
+                        <path
+                          d={`${line}L${xOf(Math.min(to, s.t[s.t.length - 1])).toFixed(1)},${h}L${xOf(Math.max(from, s.t[0])).toFixed(1)},${h}Z`}
+                          fill={`url(#g-${uid}-${i})`}
+                          stroke="none"
+                        />
+                      )}
+                      <path
+                        d={line}
+                        fill="none"
                         stroke={s.color}
-                        strokeWidth={2}
+                        strokeWidth={1.8}
+                        strokeLinejoin="round"
+                        strokeLinecap="round"
                       />
-                    );
-                  })}
+                    </g>
+                  );
+                })}
+              </g>
+              {snapT !== null && (
+                <g>
+                  <line x1={xOf(snapT)} x2={xOf(snapT)} y1={0} y2={h} className="chart-cursor" />
+                  {hoverRows.map((r, i) => (
+                    <circle
+                      key={i}
+                      cx={xOf(r.t)}
+                      cy={yOf(r.v)}
+                      r={3.5}
+                      fill="var(--bg-canvas)"
+                      stroke={r.s.color}
+                      strokeWidth={2}
+                    />
+                  ))}
                 </g>
               )}
             </g>
           </svg>
         )
       )}
-      {hover !== null && n >= 2 && (
+      {snapT !== null && hoverRows.length > 0 && (
         <div
           className="chart-tooltip"
           style={{
-            left: Math.min(padL + hover * step + 12, Math.max(0, width - 170)),
+            left: Math.min(padL + xOf(snapT) + 12, Math.max(0, width - 170)),
             top: 8,
           }}
         >
-          <div className="chart-tooltip-time">{fmtTime(times[hover])}</div>
-          {series.map((s, i) => {
-            const vi = hover - (n - s.values.length);
-            if (vi < 0) return null;
-            return (
-              <div key={i} className="chart-tooltip-row">
-                <span className="chart-swatch" style={{ background: s.color }} />
-                <span className="chart-tooltip-label">{s.label}</span>
-                <strong>{format(s.values[vi])}</strong>
-              </div>
-            );
-          })}
+          <div className="chart-tooltip-time">{fmtTime(snapT)}</div>
+          {hoverRows.map((r, i) => (
+            <div key={i} className="chart-tooltip-row">
+              <span className="chart-swatch" style={{ background: r.s.color }} />
+              <span className="chart-tooltip-label">{r.s.label}</span>
+              <strong>{format(r.v)}</strong>
+            </div>
+          ))}
         </div>
       )}
     </div>
   );
+}
+
+export function RangeBar({
+  range,
+  onRange,
+  paused,
+  onTogglePause,
+  pauseLabel,
+  resumeLabel,
+  pausedLabel,
+}: {
+  range: RangeKey;
+  onRange: (r: RangeKey) => void;
+  paused: boolean;
+  onTogglePause: () => void;
+  pauseLabel: string;
+  resumeLabel: string;
+  pausedLabel: string;
+}) {
+  return (
+    <div className="range-bar">
+      <div className="range-seg">
+        {RANGES.map((r) => (
+          <button
+            key={r}
+            type="button"
+            className={`range-seg-btn ${range === r ? "active" : ""}`}
+            onClick={() => onRange(r)}
+          >
+            {r}
+          </button>
+        ))}
+      </div>
+      <button
+        type="button"
+        className={`btn btn-sm range-pause ${paused ? "is-paused" : ""}`}
+        onClick={onTogglePause}
+      >
+        {paused ? "▶" : "❚❚"} {paused ? resumeLabel : pauseLabel}
+      </button>
+      {paused && <span className="range-paused-tag">{pausedLabel}</span>}
+    </div>
+  );
+}
+
+function sparkPath(values: number[], w: number, h: number, max: number): string {
+  const step = values.length > 1 ? w / (values.length - 1) : w;
+  return values
+    .map(
+      (v, i) =>
+        `${i === 0 ? "M" : "L"}${(i * step).toFixed(1)},${(h - (Math.min(v, max) / max) * h).toFixed(1)}`
+    )
+    .join("");
 }
 
 export function Sparkline({
@@ -233,7 +312,7 @@ export function Sparkline({
     return <svg width={width} height={height} />;
   }
   const m = max ?? Math.max(...values, 0.0001) * 1.1;
-  const line = buildPath(values, values.length, width, height - 2, m);
+  const line = sparkPath(values, width, height - 2, m);
   return (
     <svg width={width} height={height} className="sparkline">
       <defs>

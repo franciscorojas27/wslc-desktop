@@ -20,6 +20,12 @@ export interface AppSettings {
   closeToTray: boolean;
   startOnLogin: boolean;
   autoUpdate: boolean;
+  betaChannel: boolean;
+  startTab: NavTab;
+  alertsEnabled: boolean;
+  alertCpuPercent: number;
+  alertMemPercent: number;
+  alertSeconds: number;
   wslcPath: string;
   composePath: string;
 }
@@ -486,4 +492,8 @@ export interface UpdateStatus {
   releaseName?: string;
   releaseNotes?: string;
   error?: string;
+  progress?: number;
+  downloaded?: number;
+  total?: number;
+  prerelease?: boolean;
 }

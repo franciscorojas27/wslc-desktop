@@ -149,3 +149,24 @@ export const SERIES_COLORS = [
   "#ec4899",
   "#84cc16",
 ];
+
+export type RangeKey = "1m" | "5m" | "1h" | "24h";
+export const RANGES: RangeKey[] = ["1m", "5m", "1h", "24h"];
+export const RANGE_MS: Record<RangeKey, number> = {
+  "1m": 60_000,
+  "5m": 300_000,
+  "1h": 3_600_000,
+  "24h": 86_400_000,
+};
+
+/** Short ranges read the live (3s) buffer, long ranges read the per-minute history. */
+export function pickRange<T extends { t: number }>(
+  live: T[],
+  long: T[],
+  range: RangeKey,
+  now: number
+): T[] {
+  const src = range === "1m" || range === "5m" ? live : long;
+  const from = now - RANGE_MS[range];
+  return src.filter((s) => s.t >= from);
+}

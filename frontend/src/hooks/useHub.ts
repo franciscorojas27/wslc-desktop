@@ -25,6 +25,13 @@ import type {
   Volume,
 } from "../types/models";
 import {
+  foldInto,
+  loadLongStore,
+  saveLongStore,
+  S_FIELDS,
+  T_FIELDS,
+} from "../utils/historyStore";
+import {
   HISTORY_LIMIT,
   statKey,
   toSample,
@@ -56,6 +63,12 @@ export function useHub() {
     closeToTray: true,
     startOnLogin: false,
     autoUpdate: true,
+    betaChannel: false,
+    startTab: "containers",
+    alertsEnabled: true,
+    alertCpuPercent: 85,
+    alertMemPercent: 85,
+    alertSeconds: 30,
     wslcPath: "",
     composePath: "",
   });
@@ -77,6 +90,9 @@ export function useHub() {
   const [statsHistory, setStatsHistory] = useState<Record<string, StatsSample[]>>({});
   const [totalHistory, setTotalHistory] = useState<TotalSample[]>([]);
   const historyRef = useRef<Record<string, StatsSample[]>>({});
+  const longRef = useRef(loadLongStore());
+  const countsRef = useRef(new Map<string, number>());
+  const [historyTick, setHistoryTick] = useState(0);
   const [stacks, setStacks] = useState<Stack[]>([]);
   const [images, setImages] = useState<Image[]>([]);
   const [volumes, setVolumes] = useState<Volume[]>([]);
@@ -103,6 +119,22 @@ export function useHub() {
   });
 
   const toastTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const save = () => saveLongStore(longRef.current);
+    const onHide = () => {
+      if (document.visibilityState === "hidden") save();
+    };
+    const timer = window.setInterval(save, 30_000);
+    window.addEventListener("beforeunload", save);
+    document.addEventListener("visibilitychange", onHide);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("beforeunload", save);
+      document.removeEventListener("visibilitychange", onHide);
+      save();
+    };
+  }, []);
 
   const showToast = useCallback((message: string) => {
     setToast(message);
@@ -433,6 +465,7 @@ export function useHub() {
         const arr = old.length >= HISTORY_LIMIT ? old.slice(1) : old.slice();
         arr.push(sample);
         nextHist[key] = arr;
+        foldInto(longRef.current.containers[key] ?? (longRef.current.containers[key] = []), sample, countsRef.current, key, S_FIELDS);
         total.cpu += sample.cpu;
         total.mem += sample.mem;
         total.memLimit = Math.max(total.memLimit, sample.memLimit);
@@ -442,6 +475,8 @@ export function useHub() {
         total.writeRate += sample.writeRate;
         total.pids += sample.pids;
       }
+      foldInto(longRef.current.total, total, countsRef.current, "__total__", T_FIELDS);
+      setHistoryTick((n) => n + 1);
       historyRef.current = nextHist;
       setStatsHistory(nextHist);
       setTotalHistory((prev) => {
@@ -737,6 +772,9 @@ export function useHub() {
     statsByContainer,
     statsHistory,
     totalHistory,
+    longHistory: longRef.current.containers,
+    totalLong: longRef.current.total,
+    historyTick,
     stacks,
     images,
     volumes,

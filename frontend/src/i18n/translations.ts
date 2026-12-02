@@ -3,6 +3,36 @@ export type Language = "en" | "es";
 export interface Translations {
   navDashboard: string;
   dashSubtitle: string;
+  settingsBetaChannel: string;
+  settingsBetaChannelDesc: string;
+  updatePrerelease: string;
+  updateProgressLabel: string;
+  settingsStartTab: string;
+  settingsStartTabDesc: string;
+  settingsAlertsTitle: string;
+  settingsAlertsEnabled: string;
+  settingsAlertsEnabledDesc: string;
+  settingsAlertCpu: string;
+  settingsAlertMem: string;
+  settingsAlertSeconds: string;
+  rangePause: string;
+  rangeResume: string;
+  rangeFrozen: string;
+  rangeNoData: string;
+  dashSortBy: string;
+  dashSortCpu: string;
+  dashSortMem: string;
+  dashSortNet: string;
+  dashFilter: string;
+  dashPin: string;
+  dashUnpin: string;
+  healthTitle: string;
+  healthAllGood: string;
+  healthRestarting: string;
+  healthUnhealthy: string;
+  healthCrashed: string;
+  healthPaused: string;
+  healthStopped: string;
   dashLive: string;
   dashWaiting: string;
   dashCpuTotal: string;
@@ -270,6 +300,36 @@ export interface Translations {
 const en: Translations = {
   navDashboard: "Dashboard",
   dashSubtitle: "Real-time telemetry across every running container",
+  settingsBetaChannel: "Beta channel",
+  settingsBetaChannelDesc: "Receive pre-releases before they are published as stable.",
+  updatePrerelease: "Pre-release",
+  updateProgressLabel: "Downloading update",
+  settingsStartTab: "Start page",
+  settingsStartTabDesc: "Tab shown when the app opens.",
+  settingsAlertsTitle: "Resource alerts",
+  settingsAlertsEnabled: "Enable alerts",
+  settingsAlertsEnabledDesc: "Windows notification when a container stays above the limits.",
+  settingsAlertCpu: "CPU limit (%)",
+  settingsAlertMem: "Memory limit (%)",
+  settingsAlertSeconds: "Sustained for (seconds)",
+  rangePause: "Pause",
+  rangeResume: "Resume",
+  rangeFrozen: "Paused",
+  rangeNoData: "No data in this range yet",
+  dashSortBy: "Sort by",
+  dashSortCpu: "CPU",
+  dashSortMem: "Memory",
+  dashSortNet: "Network",
+  dashFilter: "Filter containers…",
+  dashPin: "Pin to top",
+  dashUnpin: "Unpin",
+  healthTitle: "Health",
+  healthAllGood: "All containers healthy",
+  healthRestarting: "Restarting",
+  healthUnhealthy: "Unhealthy",
+  healthCrashed: "Crashed",
+  healthPaused: "Paused",
+  healthStopped: "stopped",
   dashLive: "LIVE",
   dashWaiting: "Collecting samples…",
   dashCpuTotal: "Total CPU",
@@ -540,6 +600,36 @@ const en: Translations = {
 const es: Translations = {
   navDashboard: "Dashboard",
   dashSubtitle: "Telemetría en tiempo real de todos los contenedores activos",
+  settingsBetaChannel: "Canal beta",
+  settingsBetaChannelDesc: "Recibe pre-releases antes de que se publiquen como estables.",
+  updatePrerelease: "Pre-release",
+  updateProgressLabel: "Descargando actualización",
+  settingsStartTab: "Pantalla de inicio",
+  settingsStartTabDesc: "Pestaña que se muestra al abrir la app.",
+  settingsAlertsTitle: "Alertas de recursos",
+  settingsAlertsEnabled: "Activar alertas",
+  settingsAlertsEnabledDesc: "Notificación de Windows cuando un contenedor supera los límites.",
+  settingsAlertCpu: "Límite de CPU (%)",
+  settingsAlertMem: "Límite de memoria (%)",
+  settingsAlertSeconds: "Sostenido durante (segundos)",
+  rangePause: "Pausar",
+  rangeResume: "Reanudar",
+  rangeFrozen: "En pausa",
+  rangeNoData: "Aún no hay datos en este rango",
+  dashSortBy: "Ordenar por",
+  dashSortCpu: "CPU",
+  dashSortMem: "Memoria",
+  dashSortNet: "Red",
+  dashFilter: "Filtrar contenedores…",
+  dashPin: "Fijar arriba",
+  dashUnpin: "Quitar fijado",
+  healthTitle: "Salud",
+  healthAllGood: "Todos los contenedores sanos",
+  healthRestarting: "Reiniciándose",
+  healthUnhealthy: "No saludable",
+  healthCrashed: "Caído",
+  healthPaused: "Pausado",
+  healthStopped: "detenidos",
   dashLive: "EN VIVO",
   dashWaiting: "Recolectando muestras…",
   dashCpuTotal: "CPU total",

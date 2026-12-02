@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useState } from "react";
 import type { Translations } from "../i18n/translations";
 import type { Container } from "../types/models";
 import {
@@ -6,21 +6,36 @@ import {
   formatBytes,
   formatPerc,
   formatRate,
+  pickRange,
+  RANGE_MS,
   SERIES_COLORS,
   type StatsSample,
   type TotalSample,
 } from "../utils/statsHistory";
-import { LineChart, RingGauge, Sparkline } from "./Charts";
+import {
+  computeHealth,
+  usePausable,
+  useFavorites,
+  useRangeState,
+  type HealthKind,
+} from "../utils/useDashboard";
+import { LineChart, RangeBar, RingGauge, Sparkline, toSeries } from "./Charts";
 import { ChartCard } from "./ContainerStatsModal";
+import { SearchIcon } from "./Icons";
+
+type SortKey = "cpu" | "mem" | "net";
 
 interface DashboardViewProps {
   t: Translations;
   containers: Container[];
   statsHistory: Record<string, StatsSample[]>;
   totalHistory: TotalSample[];
+  longHistory: Record<string, StatsSample[]>;
+  totalLong: TotalSample[];
   engineSleeping: boolean;
   onWakeEngine: () => void;
   onOpenStats: (id: string) => void;
+  onOpenLogs: (id: string, name: string) => void;
 }
 
 interface Row {
@@ -28,57 +43,122 @@ interface Row {
   hist: StatsSample[];
   last?: StatsSample;
   color: string;
+  fav: boolean;
 }
+
+const sortValue = (r: Row, key: SortKey) =>
+  key === "cpu"
+    ? r.last?.cpu ?? 0
+    : key === "mem"
+    ? r.last?.mem ?? 0
+    : (r.last?.rxRate ?? 0) + (r.last?.txRate ?? 0);
 
 export function DashboardView({
   t,
   containers,
   statsHistory,
   totalHistory,
+  longHistory,
+  totalLong,
   engineSleeping,
   onWakeEngine,
   onOpenStats,
+  onOpenLogs,
 }: DashboardViewProps) {
+  const { range, setRange, paused, togglePause } = useRangeState("5m");
+  const { favs, toggle } = useFavorites();
+  const [sort, setSort] = useState<SortKey>("cpu");
+  const [query, setQuery] = useState("");
+
   const running = containers.filter((c) => c.state === "running");
+  const health = computeHealth(containers);
 
-  const rows: Row[] = useMemo(() => {
-    const list = running
-      .map((c) => {
-        const hist = findHistory(statsHistory, c);
-        return { c, hist, last: hist[hist.length - 1], color: "" };
-      })
-      .sort((a, b) => (b.last?.cpu ?? 0) - (a.last?.cpu ?? 0) || (b.last?.mem ?? 0) - (a.last?.mem ?? 0));
-    list.forEach((r, i) => (r.color = SERIES_COLORS[i % SERIES_COLORS.length]));
-    return list;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [containers, statsHistory]);
+  const q = query.trim().toLowerCase();
+  const rows: Row[] = running
+    .filter((c) => !q || `${c.name} ${c.image} ${c.shortId}`.toLowerCase().includes(q))
+    .map((c) => {
+      const hist = findHistory(statsHistory, c);
+      return { c, hist, last: hist[hist.length - 1], color: "", fav: favs.includes(c.name) };
+    })
+    .sort((a, b) => Number(b.fav) - Number(a.fav) || sortValue(b, sort) - sortValue(a, sort));
+  rows.forEach((r, i) => (r.color = SERIES_COLORS[i % SERIES_COLORS.length]));
 
-  const times = totalHistory.map((s) => s.t);
+  const now = Date.now();
+  const top = rows.slice(0, 6);
+  const view = usePausable(
+    {
+      now,
+      total: pickRange(totalHistory, totalLong, range, now),
+      per: Object.fromEntries(
+        top.map((r) => [
+          r.c.id,
+          pickRange(r.hist, findHistory(longHistory, r.c), range, now),
+        ])
+      ) as Record<string, StatsSample[]>,
+    },
+    paused
+  );
+  const from = view.now - RANGE_MS[range];
+  const to = view.now;
+
   const last = totalHistory[totalHistory.length - 1];
   const memHostPerc = last && last.memLimit > 0 ? (last.mem / last.memLimit) * 100 : 0;
-  const top = rows.slice(0, 6);
   const memTotal = rows.reduce((acc, r) => acc + (r.last?.mem ?? 0), 0);
+  const empty = t.rangeNoData;
 
-  const alignSeries = (hist: StatsSample[], pick: (s: StatsSample) => number) => {
-    const byT = new Map(hist.map((s) => [s.t, pick(s)]));
-    const firstIdx = times.findIndex((tm) => byT.has(tm));
-    if (firstIdx < 0) return [];
-    return times.slice(firstIdx).map((tm) => byT.get(tm) ?? 0);
+  const kindLabel: Record<HealthKind, string> = {
+    restarting: t.healthRestarting,
+    unhealthy: t.healthUnhealthy,
+    crashed: t.healthCrashed,
+    paused: t.healthPaused,
   };
 
   return (
     <div className="dashboard">
       <div className="view-header">
         <div className="view-title-group">
-          <h1 className="view-title dash-title">
-            {t.navDashboard}
-          </h1>
+          <h1 className="view-title dash-title">{t.navDashboard}</h1>
           <p className="view-subtitle">{t.dashSubtitle}</p>
         </div>
         {engineSleeping && (
           <button type="button" className="btn btn-primary" onClick={onWakeEngine}>
             {t.wake}
           </button>
+        )}
+      </div>
+
+      <div className={`health-card ${health.problems.length > 0 ? "has-issues" : "all-good"}`}>
+        <div className="health-summary">
+          <span className="health-icon">{health.problems.length > 0 ? "!" : "✓"}</span>
+          <div className="health-text">
+            <strong>{t.healthTitle}</strong>
+            <span>
+              {health.problems.length === 0
+                ? t.healthAllGood
+                : `${health.problems.length} ${t.healthTitle.toLowerCase()} ⚠`}
+              {" · "}
+              {health.running} {t.running} · {health.stopped} {t.healthStopped}
+            </span>
+          </div>
+        </div>
+        {health.problems.length > 0 && (
+          <div className="health-chips">
+            {health.problems.map((p) => (
+              <button
+                key={p.container.id}
+                type="button"
+                className={`health-chip kind-${p.kind}`}
+                title={t.statsOpen}
+                onClick={() =>
+                  onOpenLogs(p.container.id, p.container.name || p.container.shortId)
+                }
+              >
+                <span className="health-chip-dot" />
+                <span className="ellipsis">{p.container.name || p.container.shortId}</span>
+                <em>{kindLabel[p.kind]}</em>
+              </button>
+            ))}
+          </div>
         )}
       </div>
 
@@ -133,51 +213,81 @@ export function DashboardView({
         <div className="dash-empty">{t.dashNoRunning}</div>
       ) : (
         <>
+          <div className="dash-toolbar">
+            <RangeBar
+              range={range}
+              onRange={setRange}
+              paused={paused}
+              onTogglePause={togglePause}
+              pauseLabel={t.rangePause}
+              resumeLabel={t.rangeResume}
+              pausedLabel={t.rangeFrozen}
+            />
+            <div className="dash-toolbar-right">
+              <div className="dash-search">
+                <SearchIcon size={12} />
+                <input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder={t.dashFilter}
+                />
+              </div>
+              <label className="dash-sort">
+                <span>{t.dashSortBy}</span>
+                <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
+                  <option value="cpu">{t.dashSortCpu}</option>
+                  <option value="mem">{t.dashSortMem}</option>
+                  <option value="net">{t.dashSortNet}</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
           <div className="dash-grid-2">
             <ChartCard title={t.dashCpuHistory} value={formatPerc(last?.cpu ?? 0)}>
               <LineChart
-                times={times}
-                series={top.map((r) => ({
-                  label: r.c.name || r.c.shortId,
-                  color: r.color,
-                  values: alignSeries(r.hist, (s) => s.cpu),
-                }))}
+                from={from}
+                to={to}
+                series={top.map((r) =>
+                  toSeries(r.c.name || r.c.shortId, r.color, view.per[r.c.id] ?? [], (s) => s.cpu)
+                )}
                 format={formatPerc}
-                emptyLabel={t.dashWaiting}
+                emptyLabel={empty}
               />
             </ChartCard>
             <ChartCard title={t.dashMemHistory} value={formatBytes(last?.mem ?? 0)}>
               <LineChart
-                times={times}
-                series={top.map((r) => ({
-                  label: r.c.name || r.c.shortId,
-                  color: r.color,
-                  values: alignSeries(r.hist, (s) => s.mem),
-                }))}
+                from={from}
+                to={to}
+                series={top.map((r) =>
+                  toSeries(r.c.name || r.c.shortId, r.color, view.per[r.c.id] ?? [], (s) => s.mem)
+                )}
                 format={(v) => formatBytes(v, 0)}
-                emptyLabel={t.dashWaiting}
+                emptyLabel={empty}
               />
             </ChartCard>
             <ChartCard title={t.dashNetHistory}>
               <LineChart
-                times={times}
+                from={from}
+                to={to}
                 series={[
-                  { label: t.statsRx, color: "#06b6d4", values: totalHistory.map((s) => s.rxRate) },
-                  { label: t.statsTx, color: "#a855f7", values: totalHistory.map((s) => s.txRate) },
+                  toSeries(t.statsRx, "#06b6d4", view.total, (s) => s.rxRate),
+                  toSeries(t.statsTx, "#a855f7", view.total, (s) => s.txRate),
                 ]}
                 format={formatRate}
-                emptyLabel={t.dashWaiting}
+                emptyLabel={empty}
               />
             </ChartCard>
             <ChartCard title={t.dashDiskHistory}>
               <LineChart
-                times={times}
+                from={from}
+                to={to}
                 series={[
-                  { label: t.statsRead, color: "#f59e0b", values: totalHistory.map((s) => s.readRate) },
-                  { label: t.statsWrite, color: "#ef4444", values: totalHistory.map((s) => s.writeRate) },
+                  toSeries(t.statsRead, "#f59e0b", view.total, (s) => s.readRate),
+                  toSeries(t.statsWrite, "#ef4444", view.total, (s) => s.writeRate),
                 ]}
                 format={formatRate}
-                emptyLabel={t.dashWaiting}
+                emptyLabel={empty}
               />
             </ChartCard>
           </div>
@@ -189,29 +299,37 @@ export function DashboardView({
               </div>
               <div className="top-list">
                 {rows.map((r) => (
-                  <button
-                    key={r.c.id}
-                    type="button"
-                    className="top-row"
-                    title={t.statsOpen}
-                    onClick={() => onOpenStats(r.c.id)}
-                  >
-                    <span className="chart-swatch" style={{ background: r.color }} />
-                    <span className="top-name ellipsis">{r.c.name || r.c.shortId}</span>
-                    <span className="top-bar">
-                      <span
-                        className="top-bar-fill"
-                        style={{
-                          width: `${Math.min(100, r.last?.cpu ?? 0)}%`,
-                          background: r.color,
-                          boxShadow: `0 0 8px ${r.color}`,
-                        }}
-                      />
-                    </span>
-                    <span className="mono top-val">{formatPerc(r.last?.cpu ?? 0)}</span>
-                    <span className="mono top-val muted">{formatBytes(r.last?.mem ?? 0)}</span>
-                    <Sparkline values={r.hist.map((s) => s.cpu)} color={r.color} width={80} height={22} />
-                  </button>
+                  <div key={r.c.id} className="top-row-wrap">
+                    <button
+                      type="button"
+                      className={`pin-btn ${r.fav ? "on" : ""}`}
+                      title={r.fav ? t.dashUnpin : t.dashPin}
+                      onClick={() => toggle(r.c.name)}
+                    >
+                      {r.fav ? "★" : "☆"}
+                    </button>
+                    <button
+                      type="button"
+                      className="top-row"
+                      title={t.statsOpen}
+                      onClick={() => onOpenStats(r.c.id)}
+                    >
+                      <span className="chart-swatch" style={{ background: r.color }} />
+                      <span className="top-name ellipsis">{r.c.name || r.c.shortId}</span>
+                      <span className="top-bar">
+                        <span
+                          className="top-bar-fill"
+                          style={{
+                            width: `${Math.min(100, r.last?.cpu ?? 0)}%`,
+                            background: r.color,
+                          }}
+                        />
+                      </span>
+                      <span className="mono top-val">{formatPerc(r.last?.cpu ?? 0)}</span>
+                      <span className="mono top-val muted">{formatBytes(r.last?.mem ?? 0)}</span>
+                      <Sparkline values={r.hist.map((s) => s.cpu)} color={r.color} width={80} height={22} />
+                    </button>
+                  </div>
                 ))}
               </div>
             </div>
@@ -233,10 +351,7 @@ export function DashboardView({
                   {rows.map((r) => (
                     <span
                       key={r.c.id}
-                      style={{
-                        flexGrow: r.last?.mem ?? 0,
-                        background: r.color,
-                      }}
+                      style={{ flexGrow: r.last?.mem ?? 0, background: r.color }}
                       title={`${r.c.name}: ${formatBytes(r.last?.mem ?? 0)}`}
                     />
                   ))}

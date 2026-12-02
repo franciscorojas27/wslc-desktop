@@ -3,10 +3,13 @@ import {
   formatBytes,
   formatPerc,
   formatRate,
+  pickRange,
+  RANGE_MS,
   seriesStats,
   type StatsSample,
 } from "../utils/statsHistory";
-import { LineChart, RingGauge } from "./Charts";
+import { usePausable, useRangeState } from "../utils/useDashboard";
+import { LineChart, RangeBar, RingGauge, toSeries } from "./Charts";
 import { CloseIcon } from "./Icons";
 
 interface ContainerStatsModalProps {
@@ -15,7 +18,8 @@ interface ContainerStatsModalProps {
   shortId: string;
   image: string;
   isRunning: boolean;
-  history: StatsSample[];
+  live: StatsSample[];
+  long: StatsSample[];
   onClose: () => void;
 }
 
@@ -25,16 +29,24 @@ export function ContainerStatsModal({
   shortId,
   image,
   isRunning,
-  history,
+  live,
+  long,
   onClose,
 }: ContainerStatsModalProps) {
-  const last = history[history.length - 1];
-  const times = history.map((s) => s.t);
+  const { range, setRange, paused, togglePause } = useRangeState("5m");
+  const now = Date.now();
+  const view = usePausable({ now, data: pickRange(live, long, range, now) }, paused);
+  const history = view.data;
+  const from = view.now - RANGE_MS[range];
+  const to = view.now;
+
+  const last = live[live.length - 1];
   const cpu = history.map((s) => s.cpu);
   const mem = history.map((s) => s.mem);
   const cpuStats = seriesStats(cpu);
   const memStats = seriesStats(mem);
   const pidsMax = Math.max(4, ...history.map((s) => s.pids));
+  const empty = t.rangeNoData;
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
@@ -57,10 +69,19 @@ export function ContainerStatsModal({
         </div>
 
         <div className="modal-body stats-modal-body">
-          {!isRunning && history.length === 0 ? (
+          {!isRunning && live.length === 0 && long.length === 0 ? (
             <div className="dash-empty">{t.statsNotRunning}</div>
           ) : (
             <>
+              <RangeBar
+                range={range}
+                onRange={setRange}
+                paused={paused}
+                onTogglePause={togglePause}
+                pauseLabel={t.rangePause}
+                resumeLabel={t.rangeResume}
+                pausedLabel={t.rangeFrozen}
+              />
               <div className="stats-hero">
                 <RingGauge
                   value={last?.cpu ?? 0}
@@ -89,18 +110,20 @@ export function ContainerStatsModal({
               <div className="dash-grid-2">
                 <ChartCard title={t.statsCpu} value={formatPerc(last?.cpu ?? 0)}>
                   <LineChart
-                    times={times}
-                    series={[{ label: t.statsCpu, color: "#22c55e", values: cpu }]}
+                    from={from}
+                    to={to}
+                    series={[toSeries(t.statsCpu, "#22c55e", history, (s) => s.cpu)]}
                     format={formatPerc}
-                    emptyLabel={t.dashWaiting}
+                    emptyLabel={empty}
                   />
                 </ChartCard>
                 <ChartCard title={t.statsMemory} value={formatBytes(last?.mem ?? 0)}>
                   <LineChart
-                    times={times}
-                    series={[{ label: t.statsMemory, color: "#3b82f6", values: mem }]}
+                    from={from}
+                    to={to}
+                    series={[toSeries(t.statsMemory, "#3b82f6", history, (s) => s.mem)]}
                     format={(v) => formatBytes(v, 0)}
-                    emptyLabel={t.dashWaiting}
+                    emptyLabel={empty}
                   />
                 </ChartCard>
                 <ChartCard
@@ -108,13 +131,14 @@ export function ContainerStatsModal({
                   value={`↓ ${formatRate(last?.rxRate ?? 0)}  ↑ ${formatRate(last?.txRate ?? 0)}`}
                 >
                   <LineChart
-                    times={times}
+                    from={from}
+                    to={to}
                     series={[
-                      { label: t.statsRx, color: "#06b6d4", values: history.map((s) => s.rxRate) },
-                      { label: t.statsTx, color: "#a855f7", values: history.map((s) => s.txRate) },
+                      toSeries(t.statsRx, "#06b6d4", history, (s) => s.rxRate),
+                      toSeries(t.statsTx, "#a855f7", history, (s) => s.txRate),
                     ]}
-                    format={(v) => formatRate(v)}
-                    emptyLabel={t.dashWaiting}
+                    format={formatRate}
+                    emptyLabel={empty}
                   />
                 </ChartCard>
                 <ChartCard
@@ -122,24 +146,26 @@ export function ContainerStatsModal({
                   value={`R ${formatRate(last?.readRate ?? 0)}  W ${formatRate(last?.writeRate ?? 0)}`}
                 >
                   <LineChart
-                    times={times}
+                    from={from}
+                    to={to}
                     series={[
-                      { label: t.statsRead, color: "#f59e0b", values: history.map((s) => s.readRate) },
-                      { label: t.statsWrite, color: "#ef4444", values: history.map((s) => s.writeRate) },
+                      toSeries(t.statsRead, "#f59e0b", history, (s) => s.readRate),
+                      toSeries(t.statsWrite, "#ef4444", history, (s) => s.writeRate),
                     ]}
-                    format={(v) => formatRate(v)}
-                    emptyLabel={t.dashWaiting}
+                    format={formatRate}
+                    emptyLabel={empty}
                   />
                 </ChartCard>
               </div>
               <ChartCard title={t.statsProcesses} value={String(last?.pids ?? 0)}>
                 <LineChart
                   height={120}
-                  times={times}
-                  series={[{ label: "PIDs", color: "#ec4899", values: history.map((s) => s.pids) }]}
+                  from={from}
+                  to={to}
+                  series={[toSeries("PIDs", "#ec4899", history, (s) => s.pids)]}
                   format={(v) => String(Math.round(v))}
                   yMax={Math.ceil(pidsMax * 1.25)}
-                  emptyLabel={t.dashWaiting}
+                  emptyLabel={empty}
                 />
               </ChartCard>
             </>

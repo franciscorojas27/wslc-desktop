@@ -20,6 +20,12 @@ type AppSettings struct {
 	CloseToTray       bool   `json:"closeToTray"`
 	StartOnLogin      bool   `json:"startOnLogin"`
 	AutoUpdate        bool   `json:"autoUpdate"`
+	BetaChannel       bool   `json:"betaChannel"`
+	StartTab          string `json:"startTab"`
+	AlertsEnabled     bool   `json:"alertsEnabled"`
+	AlertCPUPercent   int    `json:"alertCpuPercent"`
+	AlertMemPercent   int    `json:"alertMemPercent"`
+	AlertSeconds      int    `json:"alertSeconds"`
 	WSLCPath          string `json:"wslcPath"`
 	ComposePath       string `json:"composePath"`
 }
@@ -35,6 +41,11 @@ func DefaultSettings() AppSettings {
 		CloseToTray:       true,
 		StartOnLogin:      false,
 		AutoUpdate:        true,
+		StartTab:          "containers",
+		AlertsEnabled:     true,
+		AlertCPUPercent:   85,
+		AlertMemPercent:   85,
+		AlertSeconds:      30,
 		WSLCPath:          "",
 		ComposePath:       "",
 	}
@@ -62,6 +73,20 @@ func NormalizeSettings(s AppSettings) AppSettings {
 	}
 	if s.ConsoleFontSize < 12 || s.ConsoleFontSize > 16 {
 		s.ConsoleFontSize = 13
+	}
+	switch s.StartTab {
+	case "dashboard", "containers", "stacks", "images", "volumes", "networks", "registry":
+	default:
+		s.StartTab = "containers"
+	}
+	if s.AlertCPUPercent < 10 || s.AlertCPUPercent > 100 {
+		s.AlertCPUPercent = 85
+	}
+	if s.AlertMemPercent < 10 || s.AlertMemPercent > 100 {
+		s.AlertMemPercent = 85
+	}
+	if s.AlertSeconds < 5 || s.AlertSeconds > 600 {
+		s.AlertSeconds = 30
 	}
 	s.WSLCPath = strings.TrimSpace(s.WSLCPath)
 	s.ComposePath = strings.TrimSpace(s.ComposePath)

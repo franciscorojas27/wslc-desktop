@@ -3,6 +3,7 @@ package services
 import (
 	"context"
 	"fmt"
+	"strings"
 	"sync"
 	"time"
 
@@ -16,6 +17,32 @@ type UpdaterService struct {
 	updater *updater.Updater
 	emitter EventEmitter
 	status  domain.UpdateStatus
+
+	lastEmit time.Time
+}
+
+// ReportProgress is called by the download stream; it throttles UI events.
+func (s *UpdaterService) ReportProgress(written, total int64) {
+	pct := 0
+	if total > 0 {
+		pct = int(written * 100 / total)
+	}
+	s.mu.Lock()
+	changed := pct != s.status.Progress
+	done := total > 0 && written >= total
+	if !done && (!changed || time.Since(s.lastEmit) < 120*time.Millisecond) {
+		s.status.Downloaded = written
+		s.status.Total = total
+		s.mu.Unlock()
+		return
+	}
+	s.lastEmit = time.Now()
+	s.mu.Unlock()
+	s.setStatus(func(st *domain.UpdateStatus) {
+		st.Progress = pct
+		st.Downloaded = written
+		st.Total = total
+	})
 }
 
 func NewUpdaterService(currentVersion string, emitter EventEmitter) *UpdaterService {
@@ -98,6 +125,7 @@ func (s *UpdaterService) Check(autoDownload bool) (domain.UpdateStatus, error) {
 		st.AvailableVersion = rel.Version
 		st.ReleaseName = rel.Name
 		st.ReleaseNotes = rel.Notes
+		st.Prerelease = strings.Contains(rel.Version, "-")
 		st.Error = ""
 	})
 
@@ -121,6 +149,9 @@ func (s *UpdaterService) DownloadAndInstall() (domain.UpdateStatus, error) {
 
 	s.setStatus(func(st *domain.UpdateStatus) {
 		st.State = "downloading"
+		st.Progress = 0
+		st.Downloaded = 0
+		st.Total = 0
 		st.Error = ""
 	})
 
@@ -137,6 +168,7 @@ func (s *UpdaterService) DownloadAndInstall() (domain.UpdateStatus, error) {
 
 	snap := s.setStatus(func(st *domain.UpdateStatus) {
 		st.State = "ready"
+		st.Progress = 100
 		st.Error = ""
 	})
 	return snap, nil

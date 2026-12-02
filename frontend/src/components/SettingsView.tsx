@@ -173,6 +173,26 @@ export function SettingsView({
                 <option value={10000}>10 seconds</option>
               </select>
             </div>
+
+            <div className="field-group">
+              <label className="field-label">{t.settingsStartTab}</label>
+              <select
+                className="field-input"
+                value={form.startTab}
+                onChange={(e) =>
+                  setForm((prev) => ({ ...prev, startTab: e.target.value as AppSettings["startTab"] }))
+                }
+              >
+                <option value="dashboard">{t.navDashboard}</option>
+                <option value="containers">{t.navContainers}</option>
+                <option value="stacks">{t.navStacks}</option>
+                <option value="images">{t.navImages}</option>
+                <option value="volumes">{t.navVolumes}</option>
+                <option value="networks">{t.navNetworks}</option>
+                <option value="registry">{t.navRegistry}</option>
+              </select>
+              <span className="muted" style={{ fontSize: "11.5px" }}>{t.settingsStartTabDesc}</span>
+            </div>
           </div>
         </section>
 
@@ -268,6 +288,81 @@ export function SettingsView({
                 }
               />
             </label>
+
+            <label className="toggle-row">
+              <div className="cell-stack">
+                <span className="item-name">{t.settingsBetaChannel}</span>
+                <span className="muted" style={{ fontSize: "11.5px" }}>
+                  {t.settingsBetaChannelDesc}
+                </span>
+              </div>
+              <input
+                type="checkbox"
+                checked={form.betaChannel}
+                onChange={(e) =>
+                  setForm((prev) => ({ ...prev, betaChannel: e.target.checked }))
+                }
+              />
+            </label>
+          </div>
+        </section>
+
+        <section className="settings-section">
+          <h2 className="settings-section-title">{t.settingsAlertsTitle}</h2>
+          <div className="settings-toggles">
+            <label className="toggle-row">
+              <div className="cell-stack">
+                <span className="item-name">{t.settingsAlertsEnabled}</span>
+                <span className="muted" style={{ fontSize: "11.5px" }}>
+                  {t.settingsAlertsEnabledDesc}
+                </span>
+              </div>
+              <input
+                type="checkbox"
+                checked={form.alertsEnabled}
+                onChange={(e) =>
+                  setForm((prev) => ({ ...prev, alertsEnabled: e.target.checked }))
+                }
+              />
+            </label>
+          </div>
+          <div className="settings-grid" style={{ marginTop: "10px", opacity: form.alertsEnabled ? 1 : 0.5 }}>
+            <div className="field-group">
+              <label className="field-label">{t.settingsAlertCpu}</label>
+              <input
+                className="field-input"
+                type="number"
+                min={10}
+                max={100}
+                disabled={!form.alertsEnabled}
+                value={form.alertCpuPercent}
+                onChange={(e) => setForm((prev) => ({ ...prev, alertCpuPercent: Number(e.target.value) }))}
+              />
+            </div>
+            <div className="field-group">
+              <label className="field-label">{t.settingsAlertMem}</label>
+              <input
+                className="field-input"
+                type="number"
+                min={10}
+                max={100}
+                disabled={!form.alertsEnabled}
+                value={form.alertMemPercent}
+                onChange={(e) => setForm((prev) => ({ ...prev, alertMemPercent: Number(e.target.value) }))}
+              />
+            </div>
+            <div className="field-group">
+              <label className="field-label">{t.settingsAlertSeconds}</label>
+              <input
+                className="field-input"
+                type="number"
+                min={5}
+                max={600}
+                disabled={!form.alertsEnabled}
+                value={form.alertSeconds}
+                onChange={(e) => setForm((prev) => ({ ...prev, alertSeconds: Number(e.target.value) }))}
+              />
+            </div>
           </div>
         </section>
 

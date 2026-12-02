@@ -458,4 +458,8 @@ type UpdateStatus struct {
 	ReleaseName      string `json:"releaseName,omitempty"`
 	ReleaseNotes     string `json:"releaseNotes,omitempty"`
 	Error            string `json:"error,omitempty"`
+	Progress         int    `json:"progress"`
+	Downloaded       int64  `json:"downloaded"`
+	Total            int64  `json:"total"`
+	Prerelease       bool   `json:"prerelease"`
 }
