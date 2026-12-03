@@ -7,6 +7,7 @@ Unicode true
 !define INFO_COPYRIGHT      "Copyright (c) 2026 FR"
 !define PRODUCT_EXECUTABLE  "wslc-desktop.exe"
 !define UNINST_KEY_NAME     "WSLC Desktop"
+!define WAILS_INSTALL_SCOPE "user"
 
 !include "wails_tools.nsh"
 
