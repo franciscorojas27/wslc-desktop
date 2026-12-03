@@ -423,7 +423,7 @@ export function App() {
               }
               onClick={() => setUpdateModalOpen(true)}
             >
-              <span className="mono">v{hub.updateStatus.currentVersion || "1.3.0"}</span>
+              <span className="mono">v{hub.updateStatus.currentVersion || "1.3.1"}</span>
               {(hub.updateStatus.state === "available" ||
                 hub.updateStatus.state === "downloading" ||
                 hub.updateStatus.state === "ready") && (
@@ -593,7 +593,7 @@ export function App() {
             </div>
             <div className="modal-body" style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
               <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-                <span className="tag mono">v{hub.updateStatus.currentVersion || "1.3.0"}</span>
+                <span className="tag mono">v{hub.updateStatus.currentVersion || "1.3.1"}</span>
                 {hub.updateStatus.availableVersion && (
                   <>
                     <span className="muted">→</span>
