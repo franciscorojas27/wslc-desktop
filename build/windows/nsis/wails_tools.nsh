@@ -12,7 +12,7 @@
     !define INFO_PRODUCTNAME "WSLC Desktop"
 !endif
 !ifndef INFO_PRODUCTVERSION
-    !define INFO_PRODUCTVERSION "1.2.0"
+    !define INFO_PRODUCTVERSION "1.3.0"
 !endif
 !ifndef INFO_COPYRIGHT
     !define INFO_COPYRIGHT "Copyright (c) 2026 FR"

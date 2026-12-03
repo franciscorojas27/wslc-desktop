@@ -430,6 +430,10 @@ export interface UpdateStatus {
     "releaseName"?: string;
     "releaseNotes"?: string;
     "error"?: string;
+    "progress": number;
+    "downloaded": number;
+    "total": number;
+    "prerelease": boolean;
 }
 
 export interface Volume {

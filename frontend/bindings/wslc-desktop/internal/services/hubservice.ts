@@ -240,6 +240,10 @@ export function PushImage(image: string): $CancellablePromise<string> {
     return $Call.ByID(2033467637, image);
 }
 
+export function ReadStackCompose(id: string): $CancellablePromise<domain$0.StackEnvFile> {
+    return $Call.ByID(3290367252, id);
+}
+
 export function ReadStackEnv(id: string): $CancellablePromise<domain$0.StackEnvFile> {
     return $Call.ByID(3870607255, id);
 }
@@ -298,6 +302,10 @@ export function SaveLogFile(defaultName: string, content: string): $CancellableP
 
 export function SaveSettings(next: config$0.AppSettings): $CancellablePromise<config$0.AppSettings> {
     return $Call.ByID(200549188, next);
+}
+
+export function SaveStackCompose(id: string, content: string, applyUp: boolean): $CancellablePromise<void> {
+    return $Call.ByID(732728365, id, content, applyUp);
 }
 
 export function SaveStackEnv(id: string, content: string, recreate: boolean): $CancellablePromise<void> {

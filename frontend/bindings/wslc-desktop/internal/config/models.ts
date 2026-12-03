@@ -11,6 +11,14 @@ export interface AppSettings {
     "closeToTray": boolean;
     "startOnLogin": boolean;
     "autoUpdate": boolean;
+    "betaChannel": boolean;
+    "startTab": string;
+    "alertsEnabled": boolean;
+    "alertCpuPercent": number;
+    "alertMemPercent": number;
+    "alertSeconds": number;
+    "autoRestartEnabled": boolean;
+    "autoRestartMaxAttempts": number;
     "wslcPath": string;
     "composePath": string;
 }
