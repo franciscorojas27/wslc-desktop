@@ -172,13 +172,13 @@ export function DashboardView({
 
       <div className={`health-card ${health.problems.length > 0 ? "has-issues" : "all-good"}`}>
         <div className="health-summary">
-          <span className="health-icon">{health.problems.length > 0 ? "!" : "✓"}</span>
+          <span className="health-icon" aria-hidden="true" />
           <div className="health-text">
             <strong>{t.healthTitle}</strong>
             <span>
               {health.problems.length === 0
                 ? t.healthAllGood
-                : `${health.problems.length} ${t.healthTitle.toLowerCase()} ⚠`}
+                : `${health.problems.length} ${t.healthTitle.toLowerCase()}`}
               {" · "}
               {health.running} {t.running} · {health.stopped} {t.healthStopped}
             </span>
@@ -208,8 +208,11 @@ export function DashboardView({
       <div className="dash-kpis">
         <div className="dash-kpi accent-green">
           <div className="dash-kpi-head">
-            <span>{t.dashCpuTotal}</span>
-            <Sparkline values={totalHistory.map((s) => s.cpu)} color="#22c55e" />
+            <span className="dash-kpi-label">
+              <span className="dash-kpi-dot" />
+              {t.dashCpuTotal}
+            </span>
+            <Sparkline values={totalHistory.map((s) => s.cpu)} color="#3ecf8e" width={72} height={22} />
           </div>
           <strong className="mono">{formatPerc(last?.cpu ?? 0)}</strong>
           <span className="dash-kpi-sub">
@@ -218,8 +221,11 @@ export function DashboardView({
         </div>
         <div className="dash-kpi accent-blue">
           <div className="dash-kpi-head">
-            <span>{t.dashMemTotal}</span>
-            <Sparkline values={totalHistory.map((s) => s.mem)} color="#3b82f6" />
+            <span className="dash-kpi-label">
+              <span className="dash-kpi-dot" />
+              {t.dashMemTotal}
+            </span>
+            <Sparkline values={totalHistory.map((s) => s.mem)} color="#3291ff" width={72} height={22} />
           </div>
           <strong className="mono">{formatBytes(last?.mem ?? 0)}</strong>
           <span className="dash-kpi-sub">
@@ -228,24 +234,33 @@ export function DashboardView({
         </div>
         <div className="dash-kpi accent-cyan">
           <div className="dash-kpi-head">
-            <span>{t.dashNetRate}</span>
-            <Sparkline values={totalHistory.map((s) => s.rxRate + s.txRate)} color="#06b6d4" />
+            <span className="dash-kpi-label">
+              <span className="dash-kpi-dot" />
+              {t.dashNetRate}
+            </span>
+            <Sparkline values={totalHistory.map((s) => s.rxRate + s.txRate)} color="#50e3c2" width={72} height={22} />
           </div>
           <strong className="mono">↓ {formatRate(last?.rxRate ?? 0)}</strong>
           <span className="dash-kpi-sub mono">↑ {formatRate(last?.txRate ?? 0)}</span>
         </div>
         <div className="dash-kpi accent-amber">
           <div className="dash-kpi-head">
-            <span>{t.dashDiskRate}</span>
-            <Sparkline values={totalHistory.map((s) => s.readRate + s.writeRate)} color="#f59e0b" />
+            <span className="dash-kpi-label">
+              <span className="dash-kpi-dot" />
+              {t.dashDiskRate}
+            </span>
+            <Sparkline values={totalHistory.map((s) => s.readRate + s.writeRate)} color="#f5a623" width={72} height={22} />
           </div>
           <strong className="mono">R {formatRate(last?.readRate ?? 0)}</strong>
           <span className="dash-kpi-sub mono">W {formatRate(last?.writeRate ?? 0)}</span>
         </div>
         <div className="dash-kpi accent-pink">
           <div className="dash-kpi-head">
-            <span>{t.dashPids}</span>
-            <Sparkline values={totalHistory.map((s) => s.pids)} color="#ec4899" />
+            <span className="dash-kpi-label">
+              <span className="dash-kpi-dot" />
+              {t.dashPids}
+            </span>
+            <Sparkline values={totalHistory.map((s) => s.pids)} color="#a78bfa" width={72} height={22} />
           </div>
           <strong className="mono">{last?.pids ?? 0}</strong>
           <span className="dash-kpi-sub">PIDs</span>
@@ -314,8 +329,8 @@ export function DashboardView({
                 from={from}
                 to={to}
                 series={[
-                  toSeries(t.statsRx, "#06b6d4", view.total, (s) => s.rxRate),
-                  toSeries(t.statsTx, "#a855f7", view.total, (s) => s.txRate),
+                  toSeries(t.statsRx, "#50e3c2", view.total, (s) => s.rxRate),
+                  toSeries(t.statsTx, "#a78bfa", view.total, (s) => s.txRate),
                 ]}
                 format={formatRate}
                 emptyLabel={empty}
@@ -326,8 +341,8 @@ export function DashboardView({
                 from={from}
                 to={to}
                 series={[
-                  toSeries(t.statsRead, "#f59e0b", view.total, (s) => s.readRate),
-                  toSeries(t.statsWrite, "#ef4444", view.total, (s) => s.writeRate),
+                  toSeries(t.statsRead, "#f5a623", view.total, (s) => s.readRate),
+                  toSeries(t.statsWrite, "#ff4d8d", view.total, (s) => s.writeRate),
                 ]}
                 format={formatRate}
                 emptyLabel={empty}
@@ -387,8 +402,8 @@ export function DashboardView({
                   value={memHostPerc}
                   label={formatPerc(memHostPerc)}
                   sub={t.dashHost}
-                  color="#3b82f6"
-                  size={120}
+                  color="#3291ff"
+                  size={116}
                 />
                 <div className="mem-share-bar">
                   {rows.map((r) => (

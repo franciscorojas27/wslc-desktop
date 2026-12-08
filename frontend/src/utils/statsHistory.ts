@@ -140,14 +140,14 @@ export function seriesStats(values: number[]): { peak: number; avg: number } {
 }
 
 export const SERIES_COLORS = [
-  "#22c55e",
-  "#3b82f6",
-  "#a855f7",
-  "#f59e0b",
-  "#ef4444",
-  "#06b6d4",
-  "#ec4899",
-  "#84cc16",
+  "#3291ff",
+  "#50e3c2",
+  "#a78bfa",
+  "#f5a623",
+  "#ff4d8d",
+  "#3ecf8e",
+  "#38bdf8",
+  "#fb7185",
 ];
 
 export type RangeKey = "1m" | "5m" | "1h" | "24h";

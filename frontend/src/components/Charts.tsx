@@ -75,10 +75,10 @@ export function LineChart({
   const [ref, width] = useWidth<HTMLDivElement>();
   const [hoverT, setHoverT] = useState<number | null>(null);
   const uid = useId().replace(/:/g, "");
-  const padL = 58;
+  const padL = 54;
   const padR = 12;
-  const padT = 10;
-  const padB = 22;
+  const padT = 12;
+  const padB = 24;
   const w = Math.max(0, width - padL - padR);
   const h = height - padT - padB;
   const span = Math.max(1, to - from);
@@ -148,7 +148,7 @@ export function LineChart({
             <defs>
               {series.map((s, i) => (
                 <linearGradient key={i} id={`g-${uid}-${i}`} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor={s.color} stopOpacity={0.3} />
+                  <stop offset="0%" stopColor={s.color} stopOpacity={0.14} />
                   <stop offset="100%" stopColor={s.color} stopOpacity={0} />
                 </linearGradient>
               ))}
@@ -191,7 +191,7 @@ export function LineChart({
                         d={line}
                         fill="none"
                         stroke={s.color}
-                        strokeWidth={1.8}
+                        strokeWidth={1.5}
                         strokeLinejoin="round"
                         strokeLinecap="round"
                       />
@@ -208,8 +208,8 @@ export function LineChart({
                       cx={xOf(r.t)}
                       cy={yOf(r.v)}
                       r={3.5}
-                      fill="var(--bg-canvas)"
-                      stroke={r.s.color}
+                      fill={r.s.color}
+                      stroke="var(--v-surface, var(--bg-canvas))"
                       strokeWidth={2}
                     />
                   ))}
@@ -223,18 +223,23 @@ export function LineChart({
         <div
           className="chart-tooltip"
           style={{
-            left: Math.min(padL + xOf(snapT) + 12, Math.max(0, width - 170)),
+            left:
+              padL + xOf(snapT) + 180 > width
+                ? Math.max(8, padL + xOf(snapT) - 178)
+                : padL + xOf(snapT) + 12,
             top: 8,
           }}
         >
           <div className="chart-tooltip-time">{fmtTime(snapT)}</div>
-          {hoverRows.map((r, i) => (
-            <div key={i} className="chart-tooltip-row">
-              <span className="chart-swatch" style={{ background: r.s.color }} />
-              <span className="chart-tooltip-label">{r.s.label}</span>
-              <strong>{format(r.v)}</strong>
-            </div>
-          ))}
+          <div className="chart-tooltip-list">
+            {hoverRows.map((r, i) => (
+              <div key={i} className="chart-tooltip-row">
+                <span className="chart-swatch" style={{ background: r.s.color }} />
+                <span className="chart-tooltip-label">{r.s.label}</span>
+                <strong>{format(r.v)}</strong>
+              </div>
+            ))}
+          </div>
         </div>
       )}
     </div>
@@ -274,10 +279,20 @@ export function RangeBar({
       </div>
       <button
         type="button"
-        className={`btn btn-sm range-pause ${paused ? "is-paused" : ""}`}
+        className={`btn btn-sm range-pause ${paused ? "is-paused" : "is-live"}`}
         onClick={onTogglePause}
       >
-        {paused ? "▶" : "❚❚"} {paused ? resumeLabel : pauseLabel}
+        {paused ? (
+          <svg width="10" height="10" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
+            <path d="M3 2.2v7.6L10 6 3 2.2z" />
+          </svg>
+        ) : (
+          <svg width="10" height="10" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
+            <rect x="2.5" y="2" width="2.5" height="8" rx="0.6" />
+            <rect x="7" y="2" width="2.5" height="8" rx="0.6" />
+          </svg>
+        )}
+        <span>{paused ? resumeLabel : pauseLabel}</span>
       </button>
       {paused && <span className="range-paused-tag">{pausedLabel}</span>}
     </div>
@@ -317,12 +332,12 @@ export function Sparkline({
     <svg width={width} height={height} className="sparkline">
       <defs>
         <linearGradient id={`sp-${uid}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={color} stopOpacity={0.4} />
+          <stop offset="0%" stopColor={color} stopOpacity={0.18} />
           <stop offset="100%" stopColor={color} stopOpacity={0} />
         </linearGradient>
       </defs>
       <path d={`${line}L${width},${height}L0,${height}Z`} fill={`url(#sp-${uid})`} />
-      <path d={line} fill="none" stroke={color} strokeWidth={1.5} />
+      <path d={line} fill="none" stroke={color} strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -340,7 +355,7 @@ export function RingGauge({
   color: string;
   size?: number;
 }) {
-  const stroke = 9;
+  const stroke = 5;
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const pct = Math.max(0, Math.min(100, value));
@@ -361,7 +376,6 @@ export function RingGauge({
           strokeDashoffset={c * (1 - pct / 100)}
           transform={`rotate(-90 ${size / 2} ${size / 2})`}
           className="ring-value"
-          style={{ filter: `drop-shadow(0 0 6px ${tone})` }}
         />
       </svg>
       <div className="ring-center">

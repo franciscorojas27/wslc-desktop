@@ -126,13 +126,13 @@ export function ContainerStatsModal({
                   value={last?.cpu ?? 0}
                   label={formatPerc(last?.cpu ?? 0)}
                   sub={t.statsCpu}
-                  color="#22c55e"
+                  color="#3ecf8e"
                 />
                 <RingGauge
                   value={last?.memPerc ?? 0}
                   label={formatPerc(last?.memPerc ?? 0)}
                   sub={t.statsMemory}
-                  color="#3b82f6"
+                  color="#3291ff"
                 />
                 <div className="stats-kpis">
                   <Kpi label={`${t.statsCpu} ${t.statsPeak}`} value={formatPerc(cpuStats.peak)} />
@@ -151,7 +151,7 @@ export function ContainerStatsModal({
                   <LineChart
                     from={from}
                     to={to}
-                    series={[toSeries(t.statsCpu, "#22c55e", history, (s) => s.cpu)]}
+                    series={[toSeries(t.statsCpu, "#3ecf8e", history, (s) => s.cpu)]}
                     format={formatPerc}
                     emptyLabel={empty}
                   />
@@ -160,7 +160,7 @@ export function ContainerStatsModal({
                   <LineChart
                     from={from}
                     to={to}
-                    series={[toSeries(t.statsMemory, "#3b82f6", history, (s) => s.mem)]}
+                    series={[toSeries(t.statsMemory, "#3291ff", history, (s) => s.mem)]}
                     format={(v) => formatBytes(v, 0)}
                     emptyLabel={empty}
                   />
@@ -173,8 +173,8 @@ export function ContainerStatsModal({
                     from={from}
                     to={to}
                     series={[
-                      toSeries(t.statsRx, "#06b6d4", history, (s) => s.rxRate),
-                      toSeries(t.statsTx, "#a855f7", history, (s) => s.txRate),
+                      toSeries(t.statsRx, "#50e3c2", history, (s) => s.rxRate),
+                      toSeries(t.statsTx, "#a78bfa", history, (s) => s.txRate),
                     ]}
                     format={formatRate}
                     emptyLabel={empty}
@@ -188,8 +188,8 @@ export function ContainerStatsModal({
                     from={from}
                     to={to}
                     series={[
-                      toSeries(t.statsRead, "#f59e0b", history, (s) => s.readRate),
-                      toSeries(t.statsWrite, "#ef4444", history, (s) => s.writeRate),
+                      toSeries(t.statsRead, "#f5a623", history, (s) => s.readRate),
+                      toSeries(t.statsWrite, "#ff4d8d", history, (s) => s.writeRate),
                     ]}
                     format={formatRate}
                     emptyLabel={empty}
@@ -201,7 +201,7 @@ export function ContainerStatsModal({
                   height={120}
                   from={from}
                   to={to}
-                  series={[toSeries("PIDs", "#ec4899", history, (s) => s.pids)]}
+                  series={[toSeries("PIDs", "#a78bfa", history, (s) => s.pids)]}
                   format={(v) => String(Math.round(v))}
                   yMax={Math.ceil(pidsMax * 1.25)}
                   emptyLabel={empty}

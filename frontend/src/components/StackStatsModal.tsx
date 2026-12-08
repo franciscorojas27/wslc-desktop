@@ -202,8 +202,8 @@ export function StackStatsModal({
                 from={from}
                 to={to}
                 series={[
-                  toSeries(t.statsRx, "#06b6d4", aggregated, (s) => s.rxRate),
-                  toSeries(t.statsTx, "#a855f7", aggregated, (s) => s.txRate),
+                  toSeries(t.statsRx, "#50e3c2", aggregated, (s) => s.rxRate),
+                  toSeries(t.statsTx, "#a78bfa", aggregated, (s) => s.txRate),
                 ]}
                 format={formatRate}
                 emptyLabel={empty}
@@ -214,8 +214,8 @@ export function StackStatsModal({
                 from={from}
                 to={to}
                 series={[
-                  toSeries(t.statsRead, "#f59e0b", aggregated, (s) => s.readRate),
-                  toSeries(t.statsWrite, "#ef4444", aggregated, (s) => s.writeRate),
+                  toSeries(t.statsRead, "#f5a623", aggregated, (s) => s.readRate),
+                  toSeries(t.statsWrite, "#ff4d8d", aggregated, (s) => s.writeRate),
                 ]}
                 format={formatRate}
                 emptyLabel={empty}
