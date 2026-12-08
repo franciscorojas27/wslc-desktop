@@ -26,7 +26,7 @@ var assets embed.FS
 //go:embed build/appicon.png
 var trayBasePNG []byte
 
-var appVersion = "1.3.1"
+var appVersion = "1.3.2"
 
 func init() {
 	application.RegisterEvent[domain.LogLine]("hub:logs:line")
